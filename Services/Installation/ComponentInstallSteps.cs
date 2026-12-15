@@ -121,6 +121,17 @@ public sealed class MainDllStep : IComponentInstallStep
             bool injIsOptiCreated = context.PriorCreatedByOptiScaler.Contains(plan.InjectionDllName);
             string? injectionPreHash = null;
 
+            // An existing manual OptiScaler install at the injection DLL name (e.g. version.dll)
+            // contains "ReShade" strings for plugin support. Treat it as OptiScaler-managed so it
+            // is neither preserved as ReShade64.dll (double OptiScaler crash) nor backed up as an
+            // original game file.
+            if (injectionExisted && !injIsOriginal && !injIsOptiCreated &&
+                InstallationFileOps.LooksLikeOptiScalerDll(injectionDllPath))
+            {
+                injIsOptiCreated = true;
+                AppServices.Diagnostics.Log($"[Install] Detected an existing manual OptiScaler DLL at '{plan.InjectionDllName}' — replacing without treating it as ReShade or an original game file");
+            }
+
             // Always check — not just when RenoDX is selected — because OptiScaler and ReShade
             // both default to the same proxy DLL name. Preserving ReShade as ReShade64.dll is the
             // fix documented on OptiScaler's wiki for this collision.

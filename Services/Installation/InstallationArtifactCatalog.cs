@@ -144,24 +144,38 @@ public static class InstallationFileOps
         }
     }
 
-    /// <summary>ReShade binaries always embed the literal ASCII "ReShade"; a raw Latin1 byte scan
-    /// is a dependency-free way to distinguish an existing ReShade from a game's own dxgi.dll.</summary>
-    public static bool LooksLikeReshadeDll(string path)
+    private static bool TryReadPeLatin1(string path, out string text)
     {
+        text = string.Empty;
         try
         {
             var bytes = File.ReadAllBytes(path);
             if (bytes.Length < 2 || bytes[0] != 'M' || bytes[1] != 'Z')
                 return false;
 
-            var text = System.Text.Encoding.Latin1.GetString(bytes);
-            return text.Contains("ReShade", StringComparison.Ordinal);
+            text = System.Text.Encoding.Latin1.GetString(bytes);
+            return true;
         }
         catch
         {
             return false;
         }
     }
+
+    /// <summary>OptiScaler binaries always embed the literal ASCII "OptiScaler" (banner, log, INI
+    /// names). Detecting it prevents an existing manual OptiScaler proxy DLL from being misclassified
+    /// as ReShade or backed up as an original game file.</summary>
+    public static bool LooksLikeOptiScalerDll(string path)
+        => TryReadPeLatin1(path, out var text) &&
+           text.Contains("OptiScaler", StringComparison.Ordinal);
+
+    /// <summary>ReShade binaries always embed the literal ASCII "ReShade"; a raw Latin1 byte scan
+    /// is a dependency-free way to distinguish an existing ReShade from a game's own dxgi.dll.
+    /// Rejects OptiScaler binaries, which also contain "ReShade" strings for plugin support.</summary>
+    public static bool LooksLikeReshadeDll(string path)
+        => TryReadPeLatin1(path, out var text) &&
+           text.Contains("ReShade", StringComparison.Ordinal) &&
+           !text.Contains("OptiScaler", StringComparison.Ordinal);
 
     /// <summary>Deletes a file, retrying briefly on a sharing violation (the game may still hold a
     /// handle on its proxy DLL just after its window closes).</summary>
