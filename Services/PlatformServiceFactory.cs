@@ -27,6 +27,11 @@ namespace OptiscalerClient.Services;
 /// </summary>
 public static class PlatformServiceFactory
 {
+    private static readonly Lazy<IPlatformCapabilities> _platformCapabilities = new(() => new PlatformCapabilities());
+
+    /// <summary>Returns the cached capability snapshot; callers need no OS guards of their own.</summary>
+    public static IPlatformCapabilities CreatePlatformCapabilities() => _platformCapabilities.Value;
+
     /// <summary>Returns the <see cref="IShellService"/> for the current OS.</summary>
     public static IShellService CreateShellService()
     {
@@ -47,6 +52,19 @@ public static class PlatformServiceFactory
     /// <summary>Returns the cached <see cref="IGpuDetectionService"/> for the current OS,
     /// or <c>null</c> on unsupported platforms. The instance is created once and reused.</summary>
     public static IGpuDetectionService? CreateGpuDetectionService() => _gpuDetectionService.Value;
+
+    /// <summary>Returns the ordered set of game scanners for the current OS. Windows uses the
+    /// native launcher scanners; Linux uses Steam, Heroic and Lutris (no Windows registry).</summary>
+    public static IScannerProvider CreateScannerProvider()
+    {
+        var isWindows = OperatingSystem.IsWindows();
+        var descriptors = ScannerRegistry.CreateDescriptors(isWindows);
+        IReadOnlyList<IGameScanner> scanners = isWindows
+            ? [new SteamScanner(), new HeroicScanner(), new EpicScanner(), new GogScanner(),
+               new XboxScanner(), new EaScanner(), new BattleNetScanner(), new UbisoftScanner()]
+            : [new SteamScanner(), new HeroicScanner(), new LutrisScanner()];
+        return new ScannerRegistry(descriptors, scanners);
+    }
 
     /// <summary>Returns the <see cref="IGamepadDetectionService"/> for the current OS,
     /// or <c>null</c> on unsupported platforms.</summary>

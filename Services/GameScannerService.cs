@@ -14,56 +14,81 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Text.Json;
 
 namespace OptiscalerClient.Services;
 
 public class GameScannerService
 {
-    private readonly IGameScanner _steamScanner;
-    private readonly IGameScanner _heroicScanner;
-    private readonly IGameScanner? _epicScanner;
-    private readonly IGameScanner? _gogScanner;
-    private readonly IGameScanner? _xboxScanner;
-    private readonly IGameScanner? _eaScanner;
-    private readonly IGameScanner? _battleNetScanner;
-    private readonly IGameScanner? _ubisoftScanner;
-    private readonly IGameScanner? _lutrisScanner;
+    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
+    private readonly IReadOnlyList<ScannerRegistration> _registrations;
+    private readonly IReadOnlyList<IGameScanner> _scanners;
     private readonly ExclusionService _exclusions;
 
     public GameScannerService()
+        : this(PlatformServiceFactory.CreateScannerProvider())
     {
-        _steamScanner = new SteamScanner();
-        _heroicScanner = new HeroicScanner();
-
-        if (OperatingSystem.IsWindows())
-        {
-            _epicScanner = new EpicScanner();
-            _gogScanner = new GogScanner();
-            _xboxScanner = new XboxScanner();
-            _eaScanner = new EaScanner();
-            _battleNetScanner = new BattleNetScanner();
-            _ubisoftScanner = new UbisoftScanner();
-        }
-        else
-        {
-            // Lutris has no Windows client — only relevant when scanning a Linux game library.
-            _lutrisScanner = new LutrisScanner();
-        }
-
-        // config.json lives next to the executable (copied by the build)
-        var configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
-        _exclusions = new ExclusionService(configPath);
     }
 
-    public async Task<List<Game>> ScanAllGamesAsync(ScanSourcesConfig? scanConfig = null, IReadOnlyCollection<string>? allowedDriveRoots = null)
+    public GameScannerService(IScannerProvider provider)
+        : this(provider.GetScanners())
+    {
+    }
+
+    /// <summary>Runs the supplied scanners in order with no source filters.</summary>
+    public GameScannerService(IReadOnlyList<IGameScanner> scanners)
+        : this(ScannerRegistry.AllEnabled(scanners))
+    {
+    }
+
+    public GameScannerService(
+        IReadOnlyList<ScannerRegistration> registrations,
+        IDiagnosticSink? diagnostics = null,
+        ExclusionService? exclusions = null)
+    {
+        ArgumentNullException.ThrowIfNull(registrations);
+        _diagnostics = diagnostics ?? AppServices.Diagnostics;
+        _registrations = registrations;
+        _scanners = registrations.Select(registration => registration.Scanner).ToArray();
+
+        // The install-dir config.json is only the shipped template. The effective exclusion
+        // list lives in the AppData config the user actually edits (see ComponentManagementService).
+        // Fall back to the template on a fresh install, and also when an older AppData config
+        // has no ScanExclusions key: ComponentManagementService merges the template rules into
+        // its in-memory config, but ExclusionService would otherwise use only five hard-coded
+        // defaults here. An explicitly empty array is a real user choice and is left alone.
+        var appDataConfig = Path.Combine(AppPaths.GetAppDataRoot(), "config.json");
+        var templateConfig = Path.Combine(AppContext.BaseDirectory, "config.json");
+        var configPath = File.Exists(appDataConfig) && HasScanExclusions(appDataConfig)
+            ? appDataConfig
+            : templateConfig;
+        _exclusions = exclusions ?? AppServices.CreateExclusions(configPath);
+    }
+
+    private static bool HasScanExclusions(string configPath)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(configPath));
+            return doc.RootElement.TryGetProperty("ScanExclusions", out var arr) &&
+                   arr.ValueKind == JsonValueKind.Array;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public async Task<List<Game>> ScanAllGamesAsync(ScanSourcesConfig? scanConfig = null, IReadOnlyCollection<string>? allowedDriveRoots = null, CancellationToken cancellationToken = default)
     {
         return await Task.Run(async () =>
         {
-            DebugWindow.Log("[Scanner] Executing global game scan across all platforms...");
+            _diagnostics.Log("[Scanner] Executing global game scan across all platforms...");
             GameAnalyzerService.LoadCacheFromDisk();
 
             if (scanConfig == null)
@@ -83,28 +108,20 @@ public class GameScannerService
             }
 
             // ── 1. Parallel platform scanner discovery ───────────────────────────
+            // The registry defines the order; run every enabled scanner in parallel, exactly
+            // as before, but pass the caller's token through to each scanner.
             var platformTasks = new List<Task<List<Game>>>();
 
-            if (scanConfig.ScanSteam)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning Steam library..."); return await _steamScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] Steam scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (scanConfig.ScanHeroic)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning Heroic library..."); return await _heroicScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] Heroic scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (scanConfig.ScanEpic && _epicScanner != null)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning Epic Games library..."); return await _epicScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] Epic scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (scanConfig.ScanGOG && _gogScanner != null)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning GOG library..."); return await _gogScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] GOG scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (scanConfig.ScanXbox && _xboxScanner != null)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning Xbox library (MS Store)..."); return await _xboxScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] Xbox scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (scanConfig.ScanEA && _eaScanner != null)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning EA App library..."); return await _eaScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] EA scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (_battleNetScanner != null)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning Battle.net library..."); return await _battleNetScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] Battle.net scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (scanConfig.ScanUbisoft && _ubisoftScanner != null)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning Ubisoft Connect library..."); return await _ubisoftScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] Ubisoft scan error: {ex.Message}"); return new List<Game>(); } }));
-            if (scanConfig.ScanLutris && _lutrisScanner != null)
-                platformTasks.Add(Task.Run(async () => { try { DebugWindow.Log("[Scanner] Scanning Lutris library..."); return await _lutrisScanner.ScanAsync(); } catch (Exception ex) { DebugWindow.Log($"[Scanner] Lutris scan error: {ex.Message}"); return new List<Game>(); } }));
+            for (var i = 0; i < _registrations.Count; i++)
+            {
+                var registration = _registrations[i];
+                if (!registration.Descriptor.IsEnabled(scanConfig))
+                    continue;
 
-            var platformResults = await Task.WhenAll(platformTasks);
+                platformTasks.Add(ScanPlatformAsync(_scanners[i], registration.Descriptor, cancellationToken));
+            }
+
+            var platformResults = await Task.WhenAll(platformTasks).ConfigureAwait(false);
 
             // ── 2. Merge, filter, and add custom folder games ───────────────────
             var allScannedGames = platformResults
@@ -114,24 +131,29 @@ public class GameScannerService
 
             if (scanConfig.CustomFolders != null && scanConfig.CustomFolders.Count > 0)
             {
-                DebugWindow.Log($"[Scanner] Scanning {scanConfig.CustomFolders.Count} custom folder(s)...");
+                _diagnostics.Log($"[Scanner] Scanning {scanConfig.CustomFolders.Count} custom folder(s)...");
                 foreach (var customFolder in scanConfig.CustomFolders)
                 {
                     try
                     {
                         var customGames = ScanCustomFolder(customFolder);
-                        DebugWindow.Log($"[Scanner] Found {customGames.Count} games in '{customFolder}'");
+                        _diagnostics.Log($"[Scanner] Found {customGames.Count} games in '{customFolder}'");
                         allScannedGames.AddRange(customGames.Where(g => !_exclusions.IsExcluded(g) && IsDriveAllowed(g)));
                     }
                     catch (Exception ex)
                     {
-                        DebugWindow.Log($"[Scanner] Error scanning custom folder '{customFolder}': {ex.Message}");
+                        _diagnostics.Log($"[Scanner] Error scanning custom folder '{customFolder}': {ex.Message}");
                     }
                 }
             }
 
+            // Launchers can report the same install dir (Heroic vs. native Epic/GOG, Lutris
+            // shortcuts into Steam, overlapping custom folders). Collapse them before analysis
+            // so a single installation is not shown twice with different AppIds.
+            allScannedGames = ScanGameListHelper.Deduplicate(allScannedGames);
+
             // ── 3. Parallel game analysis (up to 4 concurrent) ─────────────────
-            var analyzer = new GameAnalyzerService();
+            var analyzer = AppServices.Analyzer;
             var games = new Game[allScannedGames.Count];
             Parallel.For(0, allScannedGames.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
             {
@@ -142,10 +164,26 @@ public class GameScannerService
 
             GameAnalyzerService.FlushCacheToDisk();
 
-            var result = games.OrderBy(g => g.Platform).ThenBy(g => g.Name).ToList();
-            DebugWindow.Log($"[Scanner] Scan completed. Found {result.Count} games (UpscalerFilter={scanConfig.UpscalerFilter}).");
+            var result = ScanGameListHelper.Order(games);
+            _diagnostics.Log($"[Scanner] Scan completed. Found {result.Count} games (UpscalerFilter={scanConfig.UpscalerFilter}).");
             return result;
-        });
+        }, cancellationToken);
+    }
+
+    private static async Task<List<Game>> ScanPlatformAsync(
+        IGameScanner scanner, ScannerDescriptor descriptor, CancellationToken cancellationToken)
+    {
+        try
+        {
+            AppServices.Diagnostics.Log($"[Scanner] Scanning {descriptor.LibraryLabel}...");
+            return await scanner.ScanAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // One broken platform must not discard the others' results.
+            AppServices.Diagnostics.Log($"[Scanner] {descriptor.ErrorLabel} scan error: {ex.Message}");
+            return new List<Game>();
+        }
     }
 
     private List<Game> ScanCustomFolder(string rootFolder)
@@ -154,7 +192,7 @@ public class GameScannerService
 
         if (!Directory.Exists(rootFolder))
         {
-            DebugWindow.Log($"[Scanner] Custom folder does not exist: {rootFolder}");
+            _diagnostics.Log($"[Scanner] Custom folder does not exist: {rootFolder}");
             return games;
         }
 
@@ -201,7 +239,7 @@ public class GameScannerService
                         };
 
                         games.Add(game);
-                        DebugWindow.Log($"[Scanner] Found custom game: {gameName} ({Path.GetFileName(exePath)})");
+                        _diagnostics.Log($"[Scanner] Found custom game: {gameName} ({Path.GetFileName(exePath)})");
 
                         // Only take the first valid exe per game folder to avoid duplicates
                         break;
@@ -209,13 +247,13 @@ public class GameScannerService
                 }
                 catch (Exception ex)
                 {
-                    DebugWindow.Log($"[Scanner] Error scanning game folder '{gameFolder}': {ex.Message}");
+                    _diagnostics.Log($"[Scanner] Error scanning game folder '{gameFolder}': {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Scanner] Error accessing custom folder '{rootFolder}': {ex.Message}");
+            _diagnostics.Log($"[Scanner] Error accessing custom folder '{rootFolder}': {ex.Message}");
         }
 
         return games;

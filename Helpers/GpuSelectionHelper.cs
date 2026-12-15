@@ -11,6 +11,15 @@ namespace OptiscalerClient.Helpers
             return $"{gpu.Vendor}|{gpu.Name}";
         }
 
+        /// <summary>
+        /// Shared expiry rule for both GPU detection services. A detection result is only good for
+        /// a bounded window: a GPU swap or driver update changes the name/VRAM/driver reported by
+        /// WMI or nvidia-smi, and a failed first probe must not be cached for the whole session.
+        /// Clock jumps backwards (e.g. after resume) are treated as expired too.
+        /// </summary>
+        public static bool ShouldRefreshCache(DateTime cachedAtUtc, DateTime nowUtc, TimeSpan lifetime)
+            => cachedAtUtc == default || nowUtc < cachedAtUtc || nowUtc - cachedAtUtc >= lifetime;
+
         public static GpuInfo? GetPreferredGpu(IGpuDetectionService? gpuService, string? defaultGpuId)
         {
             if (gpuService == null) return null;

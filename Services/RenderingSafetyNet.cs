@@ -15,7 +15,6 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services
 {
@@ -48,13 +47,13 @@ namespace OptiscalerClient.Services
         {
             try
             {
-                var componentService = new ComponentManagementService();
+                var componentService = AppServices.Components;
                 var config = componentService.Config;
 
                 if (config.RunInProgress)
                 {
                     config.UncleanShutdownStreak++;
-                    DebugWindow.Log($"[RenderingSafetyNet] Previous run did not shut down cleanly (streak={config.UncleanShutdownStreak}).");
+                    AppServices.Diagnostics.Log($"[RenderingSafetyNet] Previous run did not shut down cleanly (streak={config.UncleanShutdownStreak}).");
                 }
 
                 config.RunInProgress = true;
@@ -83,7 +82,7 @@ namespace OptiscalerClient.Services
                     forceSoftware = true;
                     config.RenderingModePreference = "software";
                     config.ForcedSoftwareRenderingActive = true;
-                    DebugWindow.Log("[RenderingSafetyNet] Auto-switching to software rendering after repeated crashes.");
+                    AppServices.Diagnostics.Log("[RenderingSafetyNet] Auto-switching to software rendering after repeated crashes.");
                 }
 
                 componentService.SaveConfiguration();
@@ -91,7 +90,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[RenderingSafetyNet] Failed to evaluate rendering safety net: {ex.Message}");
+                AppServices.Diagnostics.Log($"[RenderingSafetyNet] Failed to evaluate rendering safety net: {ex.Message}");
                 return false;
             }
         }
@@ -104,14 +103,14 @@ namespace OptiscalerClient.Services
         {
             try
             {
-                var componentService = new ComponentManagementService();
+                var componentService = AppServices.Components;
                 componentService.Config.RunInProgress = false;
                 componentService.Config.UncleanShutdownStreak = 0;
                 componentService.SaveConfiguration();
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[RenderingSafetyNet] Failed to mark clean shutdown: {ex.Message}");
+                AppServices.Diagnostics.Log($"[RenderingSafetyNet] Failed to mark clean shutdown: {ex.Message}");
             }
         }
     }

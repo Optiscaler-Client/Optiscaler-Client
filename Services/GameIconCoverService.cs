@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 using SkiaSharp;
 
 namespace OptiscalerClient.Services;
@@ -19,6 +18,13 @@ namespace OptiscalerClient.Services;
 /// </summary>
 public sealed partial class GameIconCoverService
 {
+    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
+    public GameIconCoverService(IDiagnosticSink? diagnostics = null)
+    {
+        _diagnostics = diagnostics ?? AppServices.Diagnostics;
+    }
+
     private const int CoverWidth = 600;
     private const int CoverHeight = 900;
     private const int MaxIconSize = 256;
@@ -40,7 +46,7 @@ public sealed partial class GameIconCoverService
             if (icon is null)
             {
                 File.WriteAllBytes(missMarkerPath, Array.Empty<byte>());
-                DebugWindow.Log(() => $"[Icon] No exe icon found for: \"{game.Name}\"");
+                _diagnostics.Log(() => $"[Icon] No exe icon found for: \"{game.Name}\"");
                 return null;
             }
 
@@ -48,12 +54,12 @@ public sealed partial class GameIconCoverService
                 ? icon.Copy()
                 : icon.Resize(new SKImageInfo(MaxIconSize, MaxIconSize, SKColorType.Rgba8888, SKAlphaType.Premul), SKFilterQuality.High);
             SavePng(scaled, iconPath);
-            DebugWindow.Log(() => $"[Icon] Extracted exe icon for: \"{game.Name}\"");
+            _diagnostics.Log(() => $"[Icon] Extracted exe icon for: \"{game.Name}\"");
             return iconPath;
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Icon] Icon extraction failed for \"{game.Name}\": {ex.Message}");
+            _diagnostics.Log(() => $"[Icon] Icon extraction failed for \"{game.Name}\": {ex.Message}");
             return null;
         }
     }
@@ -71,12 +77,12 @@ public sealed partial class GameIconCoverService
             if (icon is null) return null;
             using var cover = Compose(icon);
             SavePng(cover, outputPath);
-            DebugWindow.Log(() => $"[Cover] Generated icon cover for: \"{game.Name}\"");
+            _diagnostics.Log(() => $"[Cover] Generated icon cover for: \"{game.Name}\"");
             return outputPath;
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover] Icon cover failed for \"{game.Name}\": {ex.Message}");
+            _diagnostics.Log(() => $"[Cover] Icon cover failed for \"{game.Name}\": {ex.Message}");
             return null;
         }
     }

@@ -48,7 +48,7 @@
         };
         packages.default = pkgs.buildDotnetModule rec {
           pname = "OptiscalerClient";
-          version = "1.0.9";
+          version = "1.1.0";
           src = ./.;
 
           inherit dotnet-sdk dotnet-runtime;

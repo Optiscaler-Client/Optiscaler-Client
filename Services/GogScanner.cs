@@ -8,14 +8,11 @@ namespace OptiscalerClient.Services;
 
 [SupportedOSPlatform("windows")]
 
-public class GogScanner : IGameScanner
+public class GogScanner : GameScannerBase
 {
     private const string REGISTRY_PATH = @"SOFTWARE\WOW6432Node\GOG.com\Games";
 
-    public Task<List<Game>> ScanAsync(CancellationToken cancellationToken = default)
-    => Task.Run(() => Scan(cancellationToken), cancellationToken);
-
-    private List<Game> Scan(CancellationToken cancellationToken = default)
+    protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
 

@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:OptiscalerClient.Views.Controls"
         x:Class="OptiscalerClient.Views.ManageScanSourcesWindow"
         Title="Manage Scan Sources"
         Width="640"
@@ -62,24 +63,16 @@
                     
                     <Grid RowDefinitions="Auto, *, Auto">
 
-                        <!-- Title Bar -->
-                        <Border Grid.Row="0"
-                                Name="TitleBar"
-                                Background="{StaticResource BrBgDeep}"
-                                Padding="24,18"
-                                BorderBrush="{StaticResource BrBorderSubtle}"
-                                BorderThickness="0,0,0,1">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource TxtManageScanSources}"
-                                           FontSize="18"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource BrTextPrimary}"/>
-                                <TextBlock Text="{DynamicResource TxtManageScanSourcesDesc}"
-                                           FontSize="{StaticResource FontSizeCaption}"
-                                           Foreground="{StaticResource BrTextSecondary}"
-                                           Margin="0,4,0,0"/>
-                            </StackPanel>
-                        </Border>
+                        <!-- Shared title bar: same title/subtitle content and drag behavior. -->
+                        <controls:WindowChrome Grid.Row="0"
+                                               Name="Chrome"
+                                               RegisterDim="False"
+                                               Title="{DynamicResource TxtManageScanSources}"
+                                               Subtitle="{DynamicResource TxtManageScanSourcesDesc}"
+                                               TitleFontSize="18"
+                                               Padding="24,18"
+                                               BorderBrush="{StaticResource BrBorderSubtle}"
+                                               BorderThickness="0,0,0,1"/>
 
                         <!-- Content -->
                         <ScrollViewer Name="MainScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">

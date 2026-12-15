@@ -19,8 +19,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.Versioning;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services;
 
@@ -68,9 +69,13 @@ public static class WindowsDefenderExclusionHelper
         try
         {
             var quoted = string.Join(",", paths.Select(p => "'" + p.Replace("'", "''") + "'"));
-            var command = $"Add-MpPreference -ExclusionPath {quoted}";
+            var script = $"Add-MpPreference -ExclusionPath @({quoted})";
+            // UseShellExecute + runas is required for the UAC prompt, so the command cannot be
+            // passed via ArgumentList. -EncodedCommand (UTF-16LE base64) keeps paths containing
+            // quotes/specials from being reinterpreted as PowerShell command-line arguments.
+            var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
             var psi = new ProcessStartInfo("powershell.exe",
-                $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"{command}\"")
+                $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {encoded}")
             {
                 UseShellExecute = true,
                 Verb = "runas",
@@ -80,7 +85,17 @@ public static class WindowsDefenderExclusionHelper
 
             using var proc = Process.Start(psi);
             if (proc == null) return false;
-            if (!proc.WaitForExit(20000)) return false;
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+                await proc.WaitForExitAsync(cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                AppServices.Diagnostics.Log("[WindowsDefenderExclusion] Timed out waiting for the elevated PowerShell command.");
+                return false;
+            }
             if (proc.ExitCode != 0) return false;
 
             await Task.Delay(ExclusionPropagationDelay);
@@ -88,12 +103,12 @@ public static class WindowsDefenderExclusionHelper
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
         {
-            DebugWindow.Log("[WindowsDefenderExclusion] User declined the elevation prompt.");
+            AppServices.Diagnostics.Log("[WindowsDefenderExclusion] User declined the elevation prompt.");
             return false;
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[WindowsDefenderExclusion] Could not add exclusion: {ex.Message}");
+            AppServices.Diagnostics.Log($"[WindowsDefenderExclusion] Could not add exclusion: {ex.Message}");
             return false;
         }
     }

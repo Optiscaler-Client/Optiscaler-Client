@@ -47,6 +47,7 @@
     <binary>OptiscalerClient</binary>
   </provides>
   <releases>
+    <release version="1.1.0" date="2026-12-15"/>
     <release version="1.0.9" date="2026-12-06"/>
   </releases>
 </component>

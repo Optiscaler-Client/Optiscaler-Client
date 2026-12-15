@@ -18,19 +18,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
-using static OptiscalerClient.Helpers.HttpRetryHelper;
+using OptiscalerClient.Services.DlssNr;
 
 namespace OptiscalerClient.Services
 {
@@ -55,277 +51,67 @@ namespace OptiscalerClient.Services
         private const string AssetPrefix = "AMD-NR-bridge-";
         public const string BridgeAsiFileName = "AMD-NR-bridge.asi";
 
-        // Same rationale as DlssNrOnAmdService.ReleasesCacheTtl.
-        private static readonly TimeSpan ReleasesCacheTtl = TimeSpan.FromHours(12);
-
-        private readonly string _cacheDir;
-        private readonly string _releasesCacheFile;
-        private static HttpClient HttpClient => NetworkService.GetHttpClient();
-
-        private static List<DlssNrOnAmdRelease>? _cachedReleases;
-        private static DateTime _cachedReleasesLastUpdated = DateTime.MinValue;
-        private static bool _releasesLoadedFromDisk;
-        private static readonly object _releasesCacheLock = new();
-
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Task<string>> _inFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
+        private readonly IReleaseCatalog _releases;
+        private readonly IReleaseDownloader _downloads;
+        private readonly IDiagnosticSink _log = AppServices.Diagnostics;
 
         public AmdNrBridgeService()
         {
             var baseDir = AppPaths.GetAppDataRoot();
-            _cacheDir = Path.Combine(baseDir, "Cache", "AmdNrBridge");
-            _releasesCacheFile = Path.Combine(baseDir, "amd_nr_bridge_releases_cache.json");
+            var cacheDir = Path.Combine(baseDir, "Cache", "AmdNrBridge");
+            var releasesCacheFile = Path.Combine(baseDir, "amd_nr_bridge_releases_cache.json");
 
-            lock (_releasesCacheLock)
-            {
-                if (_releasesLoadedFromDisk) return;
-                _releasesLoadedFromDisk = true;
-                try
-                {
-                    if (File.Exists(_releasesCacheFile))
-                    {
-                        var loaded = JsonSerializer.Deserialize(File.ReadAllText(_releasesCacheFile), OptimizerContext.Default.DlssNrOnAmdReleasesCache);
-                        if (loaded != null && loaded.Releases.Count > 0)
-                        {
-                            _cachedReleases = loaded.Releases;
-                            _cachedReleasesLastUpdated = loaded.LastUpdated;
-                        }
-                    }
-                }
-                catch (Exception ex) { DebugWindow.Log($"[AmdNrBridge] Failed to load releases cache: {ex.Message}"); }
-            }
+            var policy = new AmdNrBridgeReleasePolicy();
+            Func<HttpClient> httpClient = () => NetworkService.GetHttpClient();
+            _releases = new ReleaseCatalog(policy, httpClient, _log, releasesCacheFile);
+            _downloads = new ReleaseDownloader(_releases, policy, httpClient, _log, cacheDir);
         }
 
         // ── Release listing ──────────────────────────────────────────────────────────
 
-        public async Task<List<DlssNrOnAmdRelease>> GetReleasesAsync(bool forceRefresh = false)
-        {
-            if (!forceRefresh && _cachedReleases != null && DateTime.UtcNow - _cachedReleasesLastUpdated < ReleasesCacheTtl)
-                return _cachedReleases;
-
-            try
-            {
-                var url = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(() => HttpClient, url);
-                DebugWindow.Log($"[AmdNrBridge] GET {url} -> HTTP {(int)response.StatusCode}");
-                response.EnsureSuccessStatusCode();
-
-                var releases = ParseReleases(await response.Content.ReadAsStringAsync());
-                DebugWindow.Log($"[AmdNrBridge] {RepoOwner}/{RepoName} -> {releases.Count} usable release(s)");
-                _cachedReleases = releases;
-                if (releases.Count > 0)
-                {
-                    try
-                    {
-                        _cachedReleasesLastUpdated = DateTime.UtcNow;
-                        var cache = new DlssNrOnAmdReleasesCache { LastUpdated = _cachedReleasesLastUpdated, Releases = releases };
-                        File.WriteAllText(_releasesCacheFile, JsonSerializer.Serialize(cache, OptimizerContext.Default.DlssNrOnAmdReleasesCache));
-                    }
-                    catch (Exception ex) { DebugWindow.Log($"[AmdNrBridge] Failed to save releases cache: {ex.Message}"); }
-                }
-                return releases;
-            }
-            catch (Exception ex)
-            {
-                DebugWindow.Log($"[AmdNrBridge] Release listing failed: {ex.Message}");
-                return _cachedReleases ?? new List<DlssNrOnAmdRelease>();
-            }
-        }
+        public Task<List<DlssNrOnAmdRelease>> GetReleasesAsync(bool forceRefresh = false)
+            => _releases.GetReleasesAsync(forceRefresh);
 
         /// <summary>Parses a GitHub "list releases" response into usable releases, newest-first as
         /// GitHub returns them. Drafts and releases without an "AMD-NR-bridge-*.zip" asset are
         /// skipped. The SHA-256 comes from the release notes — the bridge publishes no checksums
         /// file.</summary>
         internal static List<DlssNrOnAmdRelease> ParseReleases(string json)
-        {
-            var releases = new List<DlssNrOnAmdRelease>();
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return releases;
+            => ReleaseCatalog.ParseReleases(json, new AmdNrBridgeReleasePolicy());
 
-            foreach (var element in doc.RootElement.EnumerateArray())
-            {
-                if (element.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True) continue;
-                if (!element.TryGetProperty("tag_name", out var tagProp)) continue;
-                var version = tagProp.GetString();
-                if (string.IsNullOrEmpty(version)) continue;
-                if (version.StartsWith("v", StringComparison.OrdinalIgnoreCase))
-                    version = version.Substring(1);
-
-                if (!element.TryGetProperty("assets", out var assets)) continue;
-                string? zipUrl = null, zipName = null;
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    if (!asset.TryGetProperty("name", out var nameProp) ||
-                        !asset.TryGetProperty("browser_download_url", out var urlProp))
-                        continue;
-                    var name = nameProp.GetString() ?? "";
-                    if (name.StartsWith(AssetPrefix, StringComparison.OrdinalIgnoreCase) &&
-                        name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    {
-                        zipUrl = urlProp.GetString();
-                        zipName = name;
-                        break;
-                    }
-                }
-                if (zipUrl == null || zipName == null) continue;
-
-                var body = element.TryGetProperty("body", out var bodyProp) ? bodyProp.GetString() : null;
-                releases.Add(new DlssNrOnAmdRelease(version, zipUrl, zipName, ExtractSha256FromBody(body, zipName)));
-            }
-            return releases;
-        }
-
-        /// <summary>Finds the SHA-256 published for <paramref name="assetName"/> in a release's notes
-        /// ("SHA-256 of AMD-NR-bridge-0.4.0.zip: `1F32…`") — the first 64-hex token after the asset
-        /// name. Null when the notes don't mention that asset, rather than guessing at an unrelated
-        /// hash.</summary>
+        /// <summary>Finds the SHA-256 published for <paramref name="assetName"/> in a release's notes.
+        /// Null when the notes don't mention that asset, rather than guessing at an unrelated hash.</summary>
         internal static string? ExtractSha256FromBody(string? body, string assetName)
-        {
-            if (string.IsNullOrEmpty(body)) return null;
-            var idx = body.IndexOf(assetName, StringComparison.OrdinalIgnoreCase);
-            if (idx < 0) return null;
-            var match = Regex.Match(body.Substring(idx + assetName.Length), @"\b[0-9A-Fa-f]{64}\b");
-            return match.Success ? match.Value.ToLowerInvariant() : null;
-        }
+            => AmdNrBridgeReleasePolicy.ExtractSha256FromBody(body, assetName);
 
         // ── Download + cache ─────────────────────────────────────────────────────────
 
-        public string CacheRootPath => _cacheDir;
-        public string GetCachePath(string version) => Path.Combine(_cacheDir, SanitizeVersionName(version));
-        public string GetCachedAsiPath(string version) => Path.Combine(GetCachePath(version), BridgeAsiFileName);
-        public bool IsCached(string version) => File.Exists(GetCachedAsiPath(version));
-        public bool IsDownloading(string version) => _inFlightDownloads.ContainsKey(version);
+        public string CacheRootPath => _downloads.CacheRootPath;
 
-        public void DeleteCache(string version)
-        {
-            var dir = GetCachePath(version);
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
-        }
+        public string GetCachePath(string version) => _downloads.GetCachePath(version);
 
-        public List<string> GetDownloadedVersions()
-        {
-            if (!Directory.Exists(_cacheDir)) return new List<string>();
-            return Directory.GetDirectories(_cacheDir)
-                .Where(d => File.Exists(Path.Combine(d, BridgeAsiFileName)))
-                .Select(Path.GetFileName)
-                .Where(n => n != null)
-                .Select(n => n!)
-                .ToList();
-        }
+        public string GetCachedAsiPath(string version) => _downloads.GetCachedAssetPath(version);
+
+        public bool IsCached(string version) => _downloads.IsCached(version);
+
+        public bool IsDownloading(string version) => _downloads.IsDownloading(version);
+
+        public void DeleteCache(string version) => _downloads.DeleteCache(version);
+
+        public List<string> GetDownloadedVersions() => _downloads.GetDownloadedVersions();
 
         /// <summary>Downloads and extracts the given release if not already cached, verifying it
         /// against the SHA-256 in its release notes when one is published (a mismatch throws and
         /// nothing is kept). Returns the path of the cached plugin. Concurrent calls for the
         /// same version share one download.</summary>
         public Task<string> DownloadAsync(string version, IProgress<double>? progress = null)
-        {
-            if (IsCached(version))
-                return Task.FromResult(GetCachedAsiPath(version));
+            => _downloads.DownloadAsync(version, progress);
 
-            return _inFlightDownloads.GetOrAdd(version, v => DownloadCoreAsync(v, progress));
-        }
-
-        private async Task<string> DownloadCoreAsync(string version, IProgress<double>? progress)
-        {
-            try
-            {
-                return await DownloadCoreInnerAsync(version, progress);
-            }
-            finally
-            {
-                _inFlightDownloads.TryRemove(version, out _);
-            }
-        }
-
-        private async Task<string> DownloadCoreInnerAsync(string version, IProgress<double>? progress)
-        {
-            var releases = await GetReleasesAsync();
-            var release = releases.FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
-                ?? throw new VersionUnavailableException(version, "Release not found or has no AMD-NR-bridge .zip asset.");
-
-            var tempZip = Path.Combine(Path.GetTempPath(), $"AmdNrBridge_{Guid.NewGuid():N}.zip");
-            var destDir = GetCachePath(version);
-            try
-            {
-                DebugWindow.Log($"[AmdNrBridge] Downloading {release.DownloadUrl}");
-                await ComponentManagementService.StreamToFileAsync(() => NetworkService.GetHttpClient(), release.DownloadUrl, tempZip, progress);
-
-                if (!string.IsNullOrEmpty(release.Sha256))
-                {
-                    var actual = ComputeSha256(tempZip);
-                    if (!string.Equals(actual, release.Sha256, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException(
-                            $"Downloaded file hash mismatch for {release.AssetName} — expected {release.Sha256}, got {actual}. Discarded.");
-                    DebugWindow.Log($"[AmdNrBridge] SHA256 verified for {release.AssetName}");
-                }
-                else
-                {
-                    DebugWindow.Log($"[AmdNrBridge] No published checksum for {release.AssetName} — skipped verification.");
-                }
-
-                if (Directory.Exists(destDir)) Directory.Delete(destDir, recursive: true);
-                await Task.Run(() => ExtractBridgeZip(tempZip, destDir));
-
-                var asiPath = GetCachedAsiPath(version);
-                if (!File.Exists(asiPath))
-                    throw new InvalidOperationException(
-                        $"{release.AssetName} does not contain {BridgeAsiFileName} — unsupported release layout.");
-                return asiPath;
-            }
-            catch
-            {
-                try { if (Directory.Exists(destDir)) Directory.Delete(destDir, recursive: true); } catch { /* best effort */ }
-                throw;
-            }
-            finally
-            {
-                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { /* best effort */ }
-            }
-        }
-
-        /// <summary>Extracts the release zip flat into <paramref name="destDir"/>, dropping its single
-        /// top-level folder ("AMD-NR-bridge\"). The zip is written with backslash separators, which
-        /// ZipFile.ExtractToDirectory on Linux would turn into literal file names — so entries are
-        /// normalized by hand, with a path-traversal guard.</summary>
+        /// <summary>Extracts the release zip flat into <paramref name="destDir"/>, validated with the
+        /// shared SafeArchivePath guard (its old local OrdinalIgnoreCase StartsWith check accepted
+        /// case-variant siblings on Linux).</summary>
         internal static void ExtractBridgeZip(string zipPath, string destDir)
-        {
-            Directory.CreateDirectory(destDir);
-            var root = Path.GetFullPath(destDir) + Path.DirectorySeparatorChar;
-
-            using var archive = ZipFile.OpenRead(zipPath);
-            var entries = archive.Entries
-                .Select(e => (Entry: e, Key: e.FullName.Replace('\\', '/').TrimStart('/')))
-                .Where(e => e.Key.Length > 0 && !e.Key.EndsWith('/'))
-                .ToList();
-
-            var firstSegments = entries.Select(e => e.Key.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var stripPrefix = firstSegments.Count == 1 && entries.All(e => e.Key.Contains('/')) ? firstSegments[0] + "/" : "";
-
-            foreach (var (entry, key) in entries)
-            {
-                var relative = key.Substring(stripPrefix.Length).Replace('/', Path.DirectorySeparatorChar);
-                var destPath = Path.GetFullPath(Path.Combine(destDir, relative));
-                if (!destPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
-
-                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                entry.ExtractToFile(destPath, overwrite: true);
-            }
-        }
-
-        private static string ComputeSha256(string filePath)
-        {
-            using var sha256 = SHA256.Create();
-            using var stream = File.OpenRead(filePath);
-            return Convert.ToHexString(sha256.ComputeHash(stream)).ToLowerInvariant();
-        }
-
-        private static string SanitizeVersionName(string name)
-        {
-            var invalid = Path.GetInvalidFileNameChars();
-            var sb = new StringBuilder(name.Length);
-            foreach (var c in name)
-                sb.Append(invalid.Contains(c) ? '_' : c);
-            return sb.ToString();
-        }
+            => ReleaseArchiveExtractor.ExtractZip(zipPath, destDir);
 
         // ── Game-level helpers (used by Manage / Quick Install / Bulk Install) ────────
 
@@ -394,7 +180,7 @@ namespace OptiscalerClient.Services
             if (game.AmdNrBridgeVersion != null || game.IsAmdNrBridgeInstalled || IsInstalledIn(gameDir))
             {
                 try { Remove(gameDir, game.AmdNrBridgeIniChanges); }
-                catch (Exception ex) { DebugWindow.Log($"[AmdNrBridge] Remove failed for '{gameDir}': {ex.Message}"); }
+                catch (Exception ex) { AppServices.Diagnostics.Log($"[AmdNrBridge] Remove failed for '{gameDir}': {ex.Message}"); }
             }
             game.AmdNrBridgeVersion = null;
             game.AmdNrBridgeIniChanges = null;
@@ -481,7 +267,7 @@ namespace OptiscalerClient.Services
             if (changes.Count > 0)
             {
                 File.WriteAllText(iniPath, text, new UTF8Encoding(false));
-                DebugWindow.Log($"[AmdNrBridge] Linux NR settings in '{iniPath}': {string.Join(", ", changes.Select(c => $"[{c.Section}] {c.Key}={c.Value}"))}");
+                AppServices.Diagnostics.Log($"[AmdNrBridge] Linux NR settings in '{iniPath}': {string.Join(", ", changes.Select(c => $"[{c.Section}] {c.Key}={c.Value}"))}");
             }
             GameInstallationService.RecordExternalIniValues(gameDir, changes.Select(c => (c.Section, c.Key, c.Value)));
         }
@@ -521,7 +307,7 @@ namespace OptiscalerClient.Services
             var asiTarget = Path.Combine(pluginDir, BridgeAsiFileName);
             File.Copy(asiSource, asiTarget, overwrite: true);
 
-            DebugWindow.Log($"[AmdNrBridge] Applied {version} to '{gameDir}' (own FSR: {ownFsr}, plugin: {asiTarget}, " +
+            _log.Log($"[AmdNrBridge] Applied {version} to '{gameDir}' (own FSR: {ownFsr}, plugin: {asiTarget}, " +
                 $"ini: {(changes.Count == 0 ? "already set" : string.Join(", ", changes.Select(c => $"{c.Key}={c.Value}")))})");
 
             if (OperatingSystem.IsWindows())
@@ -542,7 +328,7 @@ namespace OptiscalerClient.Services
                 var asi = Path.Combine(dir, BridgeAsiFileName);
                 if (!File.Exists(asi)) continue;
                 File.Delete(asi);
-                DebugWindow.Log($"[AmdNrBridge] Removed {asi}");
+                AppServices.Diagnostics.Log($"[AmdNrBridge] Removed {asi}");
                 try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch (IOException) { }
             }
 
@@ -554,7 +340,7 @@ namespace OptiscalerClient.Services
             if (!ReferenceEquals(restored, text))
             {
                 File.WriteAllText(iniPath, restored, new UTF8Encoding(false));
-                DebugWindow.Log($"[AmdNrBridge] Restored OptiScaler.ini values in '{gameDir}'");
+                AppServices.Diagnostics.Log($"[AmdNrBridge] Restored OptiScaler.ini values in '{gameDir}'");
             }
         }
 
@@ -622,8 +408,8 @@ namespace OptiscalerClient.Services
                     if (cached == 2) continue; // DLSS-NR-on-AMD's own setup
                     if (cached == 1) return true;
                 }
-                catch (IOException ex) { DebugWindow.Log($"[AmdNrBridge] Could not scan {exe}: {ex.Message}"); }
-                catch (UnauthorizedAccessException ex) { DebugWindow.Log($"[AmdNrBridge] Could not scan {exe}: {ex.Message}"); }
+                catch (IOException ex) { AppServices.Diagnostics.Log($"[AmdNrBridge] Could not scan {exe}: {ex.Message}"); }
+                catch (UnauthorizedAccessException ex) { AppServices.Diagnostics.Log($"[AmdNrBridge] Could not scan {exe}: {ex.Message}"); }
             }
             return false;
         }
@@ -681,72 +467,23 @@ namespace OptiscalerClient.Services
                 try { await proc.WaitForExitAsync(cts.Token); }
                 catch (OperationCanceledException) { try { proc.Kill(entireProcessTree: true); } catch { /* best effort */ } }
             }
-            catch (Exception ex) { DebugWindow.Log($"[AmdNrBridge] ProbeDxgi skipped: {ex.Message}"); }
+            catch (Exception ex) { AppServices.Diagnostics.Log($"[AmdNrBridge] ProbeDxgi skipped: {ex.Message}"); }
         }
 
         // ── OptiScaler.ini text editing ──────────────────────────────────────────────
         // Accepts both "Key=Value" and "Key = Value" (OptiScaler writes the latter when it saves its
-        // ini from its menu) and only replaces the value, keeping each line's own spacing.
+        // ini from its menu) and only replaces the value, keeping each line's own spacing. The
+        // layout rules live in IniDocument; these methods are thin string-in/string-out adapters
+        // so the bridge can keep applying changes in memory before writing the file once.
 
-        internal static string? GetIniValue(string text, string section, string key)
-        {
-            var lines = text.Split('\n');
-            var (start, end) = FindSection(lines, section);
-            if (start < 0) return null;
-            for (int i = start + 1; i < end; i++)
-                if (TryParseKeyLine(lines[i], key, out var valueStart))
-                    return lines[i].Substring(valueStart).Trim();
-            return null;
-        }
+        internal static string? GetIniValue(string text, string section, string key) =>
+            IniDocument.Parse(text).GetValue(section, key);
 
         internal static string SetIniValue(string text, string section, string key, string value)
         {
-            var newline = text.Contains("\r\n") ? "\r\n" : "\n";
-            var lines = text.Split('\n').ToList();
-            var (start, end) = FindSection(lines, section);
-            if (start < 0)
-                return text.TrimEnd() + newline + newline + $"[{section}]" + newline + $"{key}={value}" + newline;
-
-            for (int i = start + 1; i < end; i++)
-            {
-                if (!TryParseKeyLine(lines[i], key, out var valueStart)) continue;
-                var line = lines[i];
-                var cr = line.EndsWith('\r') ? "\r" : "";
-                var prefix = line.Substring(0, valueStart);
-                var afterEq = line.Substring(valueStart).TrimEnd('\r');
-                var leading = afterEq.Length - afterEq.TrimStart().Length;
-                lines[i] = prefix + afterEq.Substring(0, leading) + value + cr;
-                return string.Join('\n', lines);
-            }
-
-            lines.Insert(start + 1, $"{key}={value}" + (newline == "\r\n" ? "\r" : ""));
-            return string.Join('\n', lines);
-        }
-
-        /// <summary>Header index of <paramref name="section"/> and the index where its body ends (the
-        /// next header or the end of the file); (-1, -1) when absent.</summary>
-        private static (int Start, int End) FindSection(IList<string> lines, string section)
-        {
-            var header = $"[{section}]";
-            for (int i = 0; i < lines.Count; i++)
-            {
-                if (!lines[i].Trim().Equals(header, StringComparison.OrdinalIgnoreCase)) continue;
-                var end = i + 1;
-                while (end < lines.Count && !lines[end].TrimStart().StartsWith('[')) end++;
-                return (i, end);
-            }
-            return (-1, -1);
-        }
-
-        private static bool TryParseKeyLine(string line, string key, out int valueStart)
-        {
-            valueStart = -1;
-            var eq = line.IndexOf('=');
-            if (eq <= 0) return false;
-            var name = line.Substring(0, eq).Trim();
-            if (name.StartsWith(';') || !name.Equals(key, StringComparison.OrdinalIgnoreCase)) return false;
-            valueStart = eq + 1;
-            return true;
+            var document = IniDocument.Parse(text);
+            document.SetValue(section, key, value, IniWriteOptions.AmdNrBridge);
+            return document.ToText();
         }
 
         // ── Detection ────────────────────────────────────────────────────────────────

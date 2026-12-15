@@ -7,7 +7,7 @@ using System.Runtime.Versioning;
 namespace OptiscalerClient.Services;
 
 [SupportedOSPlatform("windows")]
-public class EaScanner : IGameScanner
+public class EaScanner : GameScannerBase
 {
     private readonly string[] REGISTRY_PATHS = new[]
     {
@@ -15,10 +15,7 @@ public class EaScanner : IGameScanner
         @"SOFTWARE\Electronic Arts\EA Games"
     };
 
-    public Task<List<Game>> ScanAsync(CancellationToken cancellationToken = default)
-    => Task.Run(() => Scan(cancellationToken), cancellationToken);
-
-    private List<Game> Scan(CancellationToken cancellationToken = default)
+    protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
 

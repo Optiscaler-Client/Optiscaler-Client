@@ -12,38 +12,36 @@ using Avalonia.Platform.Storage;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
+using OptiscalerClient.Views.Controls;
 
 namespace OptiscalerClient.Views
 {
-    public partial class ManageScanSourcesWindow : Window, IGamepadInputHost
+    public partial class ManageScanSourcesWindow : DialogWindowBase, IGamepadInputHost
     {
+        private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
         private readonly List<string> _customFolders = new();
         private GamepadDialogNavigationHelper? _gamepadHelper;
+        private WindowChromeBehavior? _chromeBehavior;
 
         GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
 
         public ManageScanSourcesWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior();
             _componentService = new ComponentManagementService();
         }
 
         public ManageScanSourcesWindow(Window owner, ComponentManagementService componentService)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
             _componentService = componentService;
 
             this.Opacity = 0;
 
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-            }
+            // Title-bar dragging is provided by WindowChromeBehavior (auto-attached).
 
             this.Opened += (s, e) =>
             {
@@ -57,10 +55,11 @@ namespace OptiscalerClient.Views
                 if (_gamepadHelper == null)
                 {
                     _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
+                    _chromeBehavior ??= this.FindControl<WindowChrome>("Chrome")?.Behavior;
+                    _chromeBehavior?.AttachGamepadBack(_gamepadHelper);
                 }
 
-                if (owner is IGamepadInputHost host)
-                    host.SuspendInput();
+                // Owner gamepad suspension is handled by DialogWindowBase.
 
                 // Cap the window's height at "Default Sources" so it never grows to show
                 // Filter Options/Custom Folders too - everything below scrolls instead.
@@ -77,13 +76,10 @@ namespace OptiscalerClient.Views
             };
 
             // Registered after the Opened handler above so it runs once the height cap is applied.
-            DialogCenterHelper.Register(this, owner);
+            InitializeDialogBehavior(owner, dimOwner: true, centerOnOwner: true, suspendOwnerGamepad: true);
 
             this.Closed += (s, e) =>
             {
-                if (owner is IGamepadInputHost closedHost)
-                    closedHost.ResumeInput();
-
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };
@@ -120,7 +116,7 @@ namespace OptiscalerClient.Views
 
             SetFilterMode(config.UpscalerFilter);
 
-            var isWindows = OperatingSystem.IsWindows();
+            var isWindows = _platform.IsWindows();
             var gridEpic = this.FindControl<Border>("GridEpic");
             var gridGOG = this.FindControl<Border>("GridGOG");
             var gridXbox = this.FindControl<Border>("GridXbox");

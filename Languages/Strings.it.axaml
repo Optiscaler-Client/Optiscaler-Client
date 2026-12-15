@@ -61,6 +61,7 @@
     <x:String x:Key="TxtRemoveGameTip">Rimuovi gioco aggiunto manualmente</x:String>
     <x:String x:Key="TxtRemoveGameTitle">Rimuovi gioco</x:String>
     <x:String x:Key="TxtRemoveGameConfirm">Sei sicuro di voler rimuovere '{0}' dall'elenco?</x:String>
+    <x:String x:Key="TxtLinuxSteamOnlyNotice">Su Linux vengono rilevati automaticamente solo i giochi Steam. Le altre piattaforme non sono supportate.</x:String>
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">Gestisci versioni locali</x:String>
@@ -296,17 +297,9 @@
     <x:String x:Key="TxtUpdateAvailableTitle">Aggiornamento disponibile</x:String>
     <x:String x:Key="TxtUpdateAvailablePopupMessage">È disponibile una nuova versione di OptiScaler Client: v{0}. Stai attualmente usando la v{1}.</x:String>
     <x:String x:Key="TxtUpdateAvailableViewGithub">Vedi su GitHub</x:String>
-    <x:String x:Key="TxtUpdateAvailableMsg">Una nuova versione di Optiscaler Client è disponibile (v{0}).&#x0a;Vuoi scaricarla e installarla ora?</x:String>
-    <x:String x:Key="TxtUpdatingApp">Aggiornando app...</x:String>
-    <x:String x:Key="TxtUpdateReady">Aggiornamento pronto</x:String>
-    <x:String x:Key="TxtUpdateReadyMsg">L'aggiornamento è stato scaricato. L'applicazione ora si riavvierà per completare l'installazione.</x:String>
     <x:String x:Key="TxtUpdateError">Errore aggiornamento</x:String>
     <x:String x:Key="TxtNoUpdateFound">L'applicazione è già aggiornata.</x:String>
     <x:String x:Key="TxtUpdateCheckError">C'è stato un problema nel controllo degli aggiornamenti. Riprova più tardi.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsg">È disponibile una nuova versione (v{0}), ma questa installazione sembra essere gestita da un gestore di pacchetti (es. AUR, Nix). Aggiornala da lì invece che dall'app.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsgGeneric">Questa installazione sembra essere gestita da un gestore di pacchetti (es. AUR, Nix). Aggiornala da lì invece che dall'app.</x:String>
 
     <x:String x:Key="TxtBtnBulkInstall">Installazione di massa</x:String>
     <x:String x:Key="TxtBtnFilters">Filtri</x:String>
@@ -1088,11 +1081,11 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Il programma è passato alla modalità di rendering software a causa di più arresti anomali ricorrenti.&#x0a;&#x0a;Puoi tornare al rendering hardware (consigliato) dalle Impostazioni.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Modalità di rendering modificata</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nuovo: supporto sperimentale a HelixSR, e build dell'SDK FSR 4.1.2 come swap INT8 per RX 6000 e RX 7000.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Nuovo: i giochi installati con il nuovo Epic Games Launcher ora vengono rilevati, con titoli e copertine.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Corretto: lo sblocco di XeSS MFG (XeFGUnlock) ora viene caricato, e XeSS Frame Generation viene offerto con il runtime incluso in OptiScaler.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Corretto: aggiornare o disinstallare OptiScaler non elimina più altre mod dalla cartella plugins del gioco (ad esempio Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …e molte altre correzioni e miglioramenti delle prestazioni. Consulta il changelog completo su GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Nuovo: Supporto per la lingua ucraina (Українська), portando l&apos;interfaccia a 15 lingue complete.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Migliorato: Importante revisione di stabilità, sicurezza e architettura — estrazione sicura degli archivi, verifica degli hash, scrittura atomica della configurazione Steam e migliore protezione nei rollback.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Migliorato: Runtime Flatpak standalone aggiornato a Freedesktop 26.08, con packaging riproducibile e checksum SHA-256.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Risolto: Installare o cambiare versione sopra una DLL OptiScaler manuale (es. version.dll) non la classifica più come ReShade evitando il crash da doppio OptiScaler.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …e molte altre correzioni per proxy, configurazione e interfaccia. Vedi il changelog completo su GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
@@ -1181,4 +1174,9 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtDlssgSm86BadgeTooltip">sdli1995/dlssg_for_sm86 — non ufficiale, sperimentale, a tuo rischio</x:String>
     <x:String x:Key="TxtDlssgSm86CacheEmpty">Nessuna build di DLSS FG per RTX 20/30 in cache.</x:String>
     <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · runtime {1}</x:String>
+    <x:String x:Key="TxtAdd">Aggiungi</x:String>
+    <x:String x:Key="TxtProfileSavedToast">Profilo creato e selezionato correttamente.</x:String>
+    <x:String x:Key="TxtSetupNrDanielInstallFailed">Impossibile installare la mod di danielblnc.</x:String>
+    <x:String x:Key="TxtTooltipFakenvapi">Emula l'API Nvidia su GPU AMD/Intel così i giochi possono usare Nvidia Reflex, tradotto in AMD Anti-Lag 2 o LatencyFleX. Alcune configurazioni di frame generation ne hanno bisogno.&#10;&#10;Mostrato solo per versioni di OptiScaler precedenti alla 0.9 o build personalizzate; le versioni recenti lo includono già.</x:String>
+    <x:String x:Key="TxtTooltipNukemFG">Mod di Nukem (dlssg-to-fsr3) che sostituisce DLSS Frame Generation con FSR 3 Frame Generation, così i giochi con DLSS-G possono usare la frame generation su qualsiasi GPU.&#10;&#10;Mostrato solo per versioni di OptiScaler precedenti alla 0.9 o build personalizzate; le versioni recenti lo includono già.</x:String>
 </ResourceDictionary>

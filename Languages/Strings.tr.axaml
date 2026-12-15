@@ -61,6 +61,7 @@
     <x:String x:Key="TxtRemoveGameTip">Manuel eklenen oyunu kaldır</x:String>
     <x:String x:Key="TxtRemoveGameTitle">Oyunu Kaldır</x:String>
     <x:String x:Key="TxtRemoveGameConfirm">'{0}' öğesini listeden kaldırmak istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtLinuxSteamOnlyNotice">Linux'ta yalnızca Steam oyunları otomatik olarak algılanır. Diğer platformlar desteklenmez.</x:String>
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">Yerel Sürümleri Yönet</x:String>
@@ -296,17 +297,9 @@
     <x:String x:Key="TxtUpdateAvailableTitle">Güncelleme Mevcut</x:String>
     <x:String x:Key="TxtUpdateAvailablePopupMessage">OptiScaler Client'ın yeni bir sürümü mevcut: v{0}. Şu anda v{1} sürümünü kullanıyorsunuz.</x:String>
     <x:String x:Key="TxtUpdateAvailableViewGithub">GitHub'da Görüntüle</x:String>
-    <x:String x:Key="TxtUpdateAvailableMsg">Optiscaler Client'ın yeni bir sürümü mevcut (v{0}).&#x0a;Şimdi indirmek ve yüklemek ister misiniz?</x:String>
-    <x:String x:Key="TxtUpdatingApp">Uygulama güncelleniyor...</x:String>
-    <x:String x:Key="TxtUpdateReady">Güncelleme Hazır</x:String>
-    <x:String x:Key="TxtUpdateReadyMsg">Güncelleme indirildi. Uygulama şimdi kurulumu tamamlamak için yeniden başlayacak.</x:String>
     <x:String x:Key="TxtUpdateError">Güncelleme Hatası</x:String>
     <x:String x:Key="TxtNoUpdateFound">Uygulama zaten güncel.</x:String>
     <x:String x:Key="TxtUpdateCheckError">Güncellemeler kontrol edilirken bir sorun oluştu. Lütfen daha sonra tekrar deneyin.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsg">Yeni bir sürüm mevcut (v{0}), ancak bu kurulum bir paket yöneticisi (ör. AUR, Nix) tarafından yönetiliyor gibi görünüyor. Lütfen uygulama içinden değil, oradan güncelleyin.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsgGeneric">Bu kurulum bir paket yöneticisi (ör. AUR, Nix) tarafından yönetiliyor gibi görünüyor. Lütfen uygulama içinden değil, oradan güncelleyin.</x:String>
 
     <x:String x:Key="TxtBtnBulkInstall">Toplu Yükleme</x:String>
     <x:String x:Key="TxtBtnFilters">Filtreler</x:String>
@@ -328,7 +321,7 @@
 
 
     <!-- SteamGridDB -->
-    <x:String x:Key="TxtSteamGridGuideStep1Title">1. Open the SteamGridDB API page</x:String>
+    <x:String x:Key="TxtSteamGridGuideStep1Title">1. SteamGridDB API sayfasını açın</x:String>
     <x:String x:Key="TxtSteamGridApiKeyDesc">Kapak eşleştirme doğruluğunu artırmak için kullanılır. Opsiyonel, ancak önerilir.</x:String>
     <x:String x:Key="TxtSteamGridGuideStep2Title">2. API anahtarınızı oluşturun</x:String>
     <x:String x:Key="TxtSteamGridGuideStep1Desc">https://www.steamgriddb.com/profile/preferences/api adresine gidin ve oturum açın.</x:String>
@@ -337,15 +330,15 @@
     <x:String x:Key="TxtSteamGridGuideStep2Desc">O sayfada yeni bir API anahtarı oluşturun ve kopyalayın.</x:String>
     <x:String x:Key="TxtSteamGridGuideOpenPage">Sayfayı aç</x:String>
     <x:String x:Key="TxtSteamGridGuideStep4Title">4. Oyunlarınızı tekrar tarayın</x:String>
-    <x:String x:Key="TxtSteamGridGuideHeader">Get your SteamGridDB API Key</x:String>
-    <x:String x:Key="TxtSteamGridGuideTitle">SteamGridDB API Key</x:String>
+    <x:String x:Key="TxtSteamGridGuideHeader">SteamGridDB API Anahtarınızı alın</x:String>
+    <x:String x:Key="TxtSteamGridGuideTitle">SteamGridDB API Anahtarı</x:String>
     <x:String x:Key="TxtSteamGridGuideHeaderDesc">Oyun kapak algılamasını iyileştirmek için hızlı rehber.</x:String>
-    <x:String x:Key="TxtSteamGridApiKey">SteamGridDB API Key</x:String>
-    <x:String x:Key="TxtSteamGridApiKeyPlaceholder">Paste your SteamGridDB API key here</x:String>
+    <x:String x:Key="TxtSteamGridApiKey">SteamGridDB API Anahtarı</x:String>
+    <x:String x:Key="TxtSteamGridApiKeyPlaceholder">SteamGridDB API anahtarınızı buraya yapıştırın</x:String>
     <x:String x:Key="TxtInvalidSteamGridApiKeyToast">Lütfen geçerli bir SteamGridDB API anahtarı girin.</x:String>
     <x:String x:Key="TxtMissingCoversConfigureApiKeyToast">Eksik kapaklar: Ayarlar'da bir SteamGridDB API anahtarı yapılandırın.</x:String>
     <x:String x:Key="TxtSteamGridGuideStep3Title">3. Ayarlara yapıştırın</x:String>
-    <x:String x:Key="TxtSteamGridGuideStep3Desc">Return to the app and paste the key into the SteamGridDB API Key field.</x:String>
+    <x:String x:Key="TxtSteamGridGuideStep3Desc">Uygulamaya dönün ve anahtarı SteamGridDB API Anahtarı alanına yapıştırın.</x:String>
 
     <x:String x:Key="TxtSteamGridGuideStep1Prefix">Şu adrese gidin </x:String>
     <x:String x:Key="TxtSteamGridGuideStep1Suffix"> ve oturum açın.</x:String>
@@ -353,7 +346,7 @@
     <x:String x:Key="TxtViewGrid">Izgara görünümü</x:String>
     <x:String x:Key="TxtViewList">Liste görünümü</x:String>
     <x:String x:Key="TxtLoadingResources">Kaynaklar yükleniyor...</x:String>
-    <x:String x:Key="TxtLoadingResourcesDesc">Fetching version data from GitHub</x:String>
+    <x:String x:Key="TxtLoadingResourcesDesc">GitHub'dan sürüm verileri alınıyor</x:String>
     <x:String x:Key="TxtEditImage">Görseli düzenle</x:String>
     <x:String x:Key="TxtCoverUpdateTitle">Kapak güncelle</x:String>
     <x:String x:Key="TxtCoverUpdateDesc">Oyun için özel bir görsel seçin.</x:String>
@@ -772,7 +765,7 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtNetworkUseSystemProxyDesc">Etkinse, işletim sistemi proxy ayarları ve HTTP_PROXY / HTTPS_PROXY ortam değişkenleri kullanılır. Özel proxy ayarlamak için devre dışı bırakın.</x:String>
     <x:String x:Key="TxtNetworkProxyConfig">Proxy Yapılandırması</x:String>
     <x:String x:Key="TxtNetworkProxyType">Tür</x:String>
-    <x:String x:Key="TxtNetworkProxyHost">Host</x:String>
+    <x:String x:Key="TxtNetworkProxyHost">Sunucu</x:String>
     <x:String x:Key="TxtNetworkProxyHostPlaceholder">proxy.ornek.com</x:String>
     <x:String x:Key="TxtNetworkProxyPort">Port</x:String>
     <x:String x:Key="TxtNetworkProxyPortPlaceholder">3128</x:String>
@@ -983,7 +976,7 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtFgAdvancedRoutesTooltip">Manuel ve deneysel yolları gösterir. Bir oyun belirli bir yol gerektirmedikçe bunu kapalı bırakın.</x:String>
     <x:String x:Key="TxtFgAdvancedOptions">Gelişmiş seçenekler</x:String>
     <x:String x:Key="TxtApplyFgConfiguration">FG yapılandırmasını uygula</x:String>
-    <x:String x:Key="TxtFgRouteAuto">Auto</x:String>
+    <x:String x:Key="TxtFgRouteAuto">Otomatik</x:String>
     <x:String x:Key="TxtFgRouteDisabled">Devre dışı</x:String>
     <x:String x:Key="TxtFgRouteDlssStreamline">Streamline üzerinden DLSS-G</x:String>
     <x:String x:Key="TxtFgRouteNukem">Nukem DLSS-G → FSR3</x:String>
@@ -1026,7 +1019,7 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtDlssEnablerVersionTooltip">Kullanılacak bir DLSS Enabler sürümü seçin veya özel bir sürüm içe aktarın.</x:String>
     <x:String x:Key="TxtStreamlineVersionLbl">Streamline sürümü</x:String>
     <x:String x:Key="TxtStreamlineVersionTooltip">DLSS-G Frame Generation için kullanılacak bir Streamline SDK sürümü seçin veya Latest olarak bırakın.</x:String>
-    <x:String x:Key="TxtDlssEnablerTabMirror">Mirror</x:String>
+    <x:String x:Key="TxtDlssEnablerTabMirror">Ayna</x:String>
     <x:String x:Key="TxtDlssEnablerTabCustom">Özel</x:String>
     <x:String x:Key="TxtDlssEnablerMirrorInfoTooltip">Resmi olmayan DLSS Enabler mirror'ı. Belirli bir sürüme mi ihtiyacınız var? Özel sekmesinden ekleyin.</x:String>
     <x:String x:Key="TxtSelectVersion">-- Sürüm seçin --</x:String>
@@ -1082,19 +1075,19 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtUpscalingQualityApplyError">Upscaling kalite yapılandırması uygulanamadı:</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Çıkış çözünürlüğünden dahili giriş çözünürlüğünü hesaplamak için kullanılan böleni seçin.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Özel Upscaling Kalitesi</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: Deneysel HelixSR desteği ve RX 6000 ile RX 7000 için INT8 takası olarak FSR 4.1.2 SDK derlemeleri.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Yeni: Yeni Epic Games Launcher ile kurulan oyunlar artık başlıkları ve kapaklarıyla birlikte algılanıyor.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Düzeltildi: XeSS MFG kilidi (XeFGUnlock) artık yükleniyor ve XeSS Frame Generation, OptiScaler ile gelen runtime ile sunuluyor.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: OptiScaler'ı güncellemek veya kaldırmak artık oyunun plugins klasöründeki diğer modları silmiyor (ör. Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve daha birçok düzeltme ve performans iyileştirmesi. Tam değişiklik günlüğü GitHub'da.</x:String>
-    <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
-    <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
-    <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
-    <x:String x:Key="TxtViewIniSaveOverride">Override current profile</x:String>
-    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Cannot overwrite the standard profile</x:String>
-    <x:String x:Key="TxtViewIniSaveAsNew">As new profile</x:String>
-    <x:String x:Key="TxtPromptNewProfileTitle">New Profile</x:String>
-    <x:String x:Key="TxtPromptNewProfileLabel">Enter a name for the new profile:</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: Ukraynaca dil desteği (Українська) eklendi; arayüz artık toplam 15 dilde tam olarak çevrili.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• İyileştirildi: Büyük kararlılık, güvenlik ve mimari yenilemesi — güvenli arşiv çıkarma, hash doğrulaması, atomik Steam yapılandırma yazımı ve daha güçlü geri alma koruması.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• İyileştirildi: Bağımsız Flatpak çalışma zamanı Freedesktop 26.08 sürümüne güncellendi; tekrarlanabilir paketleme ve SHA-256 sağlama toplamları eklendi.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: Manuel OptiScaler DLL (ör. version.dll) üzerine kurulum veya sürüm değişikliği artık bunu yanlışlıkla ReShade sanıp çift OptiScaler çökmesine yol açmıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve çok daha fazla proxy, yapılandırma ve arayüz düzeltmesi. Tam değişiklik günlüğünü GitHub&apos;da görüntüleyin.</x:String>
+    <x:String x:Key="TxtViewIniRestoreAll">Değerleri geri yükle</x:String>
+    <x:String x:Key="TxtViewIniRestoreRowTooltip">Özgün değeri geri yükle</x:String>
+    <x:String x:Key="TxtViewIniSavePlaceholder">Kaydet</x:String>
+    <x:String x:Key="TxtViewIniSaveOverride">Geçerli profilin üzerine yaz</x:String>
+    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Standart profilin üzerine yazılamaz</x:String>
+    <x:String x:Key="TxtViewIniSaveAsNew">Yeni profil olarak</x:String>
+    <x:String x:Key="TxtPromptNewProfileTitle">Yeni Profil</x:String>
+    <x:String x:Key="TxtPromptNewProfileLabel">Yeni profil için bir ad girin:</x:String>
     <!-- Anti-cheat warnings, FSR runtime version, OptiScaler.ini verification -->
     <x:String x:Key="TxtAntiCheatTitle">Hile önleyici tespit edildi</x:String>
     <x:String x:Key="TxtAntiCheatDesc">Bu oyun hile önleyici koruma kullanıyor. OptiScaler enjekte etmek veya DLL değiştirmek çevrimiçi modlarda hesabınızın yasaklanmasına yol açabilir. Riski size aittir.</x:String>
@@ -1171,8 +1164,13 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtDlssgSm86InstallFailed">DLSS FG for RTX 20/30 yüklenemedi: {0}</x:String>
     <x:String x:Key="TxtDlssgSm86UninstallFailed">DLSS FG for RTX 20/30 kaldırılamadı: {0}</x:String>
     <x:String x:Key="TxtDlssgSm86CollisionMsg">{0} bu oyun klasöründe zaten DLSS FG for RTX 20/30 tarafından kullanılıyor ({1}). Başka bir enjeksiyon yöntemi seçin veya DLSS FG (RTX 20/30) seçimini “Yok” yapın.</x:String>
-    <x:String x:Key="TxtDlssgSm86Badge">DLSS FG for RTX 20/30: v{0} ({1})</x:String>
+    <x:String x:Key="TxtDlssgSm86Badge">RTX 20/30 için DLSS FG: v{0} ({1})</x:String>
     <x:String x:Key="TxtDlssgSm86BadgeTooltip">sdli1995/dlssg_for_sm86 — resmi değil, deneysel, sorumluluk size ait</x:String>
     <x:String x:Key="TxtDlssgSm86CacheEmpty">Önbellekte DLSS FG for RTX 20/30 derlemesi yok.</x:String>
-    <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · runtime {1}</x:String>
+    <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · çalışma zamanı {1}</x:String>
+    <x:String x:Key="TxtAdd">Ekle</x:String>
+    <x:String x:Key="TxtProfileSavedToast">Profil başarıyla oluşturuldu ve seçildi.</x:String>
+    <x:String x:Key="TxtSetupNrDanielInstallFailed">danielblnc modu yüklenemedi.</x:String>
+    <x:String x:Key="TxtTooltipFakenvapi">AMD/Intel GPU'larda Nvidia API'sini taklit ederek oyunların AMD Anti-Lag 2 veya LatencyFleX'e çevrilen Nvidia Reflex'i kullanmasını sağlar. Bazı kare oluşturma kurulumları buna ihtiyaç duyar.&#10;&#10;Yalnızca 0.9'dan eski OptiScaler sürümlerinde veya özel derlemelerde gösterilir; yeni sürümler bunu zaten içerir.</x:String>
+    <x:String x:Key="TxtTooltipNukemFG">DLSS Frame Generation'ı FSR 3 Frame Generation ile değiştiren Nukem modu (dlssg-to-fsr3); böylece DLSS-G içeren oyunlar her GPU'da kare oluşturmayı kullanabilir.&#10;&#10;Yalnızca 0.9'dan eski OptiScaler sürümlerinde veya özel derlemelerde gösterilir; yeni sürümler bunu zaten içerir.</x:String>
 </ResourceDictionary>

@@ -3,10 +3,20 @@ name: Release
 on:
   push:
     branches: [main, pre-release]
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+      - .gitattributes
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
+
+# A second push while a release is being assembled must not start an overlapping
+# run that races to create the same tag (false: wait instead of cancelling a publish).
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   prepare:
@@ -20,6 +30,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # Advisory only: hand-maintained version strings can lag behind the csproj;
+      # this must never block a release (the script always exits 0).
+      - name: Check version drift (warnings only)
+        run: bash scripts/check-version-drift.sh
 
       - name: Check for version bump
         id: gate
@@ -48,25 +63,20 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Validate changelog block
+        if: steps.gate.outputs.should_release == 'true'
+        run: bash scripts/check-changelog.sh "${{ steps.gate.outputs.version }}"
+
       - name: Extract changelog block
         if: steps.gate.outputs.should_release == 'true'
         run: |
           VERSION="${{ steps.gate.outputs.version }}"
           MARKER="#### [$VERSION] ####"
-          if ! grep -qxF "$MARKER" CHANGELOG.md; then
-            echo "::error::Falta el changelog de la version $VERSION. Agrega un bloque '$MARKER' a CHANGELOG.md (con # What's Changed y # Changelog) antes de mergear el bump."
-            exit 1
-          fi
           awk -v m="$MARKER" '
             $0 == m { found=1; next }
             found && /^#### \[/ { exit }
             found { print }
           ' CHANGELOG.md > changelog_block.txt
-
-          if ! grep -qx '# Changelog' changelog_block.txt; then
-            echo "::error::El bloque de $VERSION en CHANGELOG.md no tiene una linea '# Changelog' donde insertar el bloque de soporte."
-            exit 1
-          fi
 
           awk '
             $0 == "#### [SUPPORT] ####" { found=1; next }
@@ -107,6 +117,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: OptiscalerClient.csproj
 
       - name: Publish win-x64
         run: dotnet publish OptiscalerClient.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/win-x64
@@ -117,24 +129,54 @@ jobs:
       - name: Publish linux-arm64
         run: dotnet publish OptiscalerClient.csproj -c Release -r linux-arm64 --self-contained true -p:PublishSingleFile=true -o dist/linux-arm64
 
+      # The packaging scripts verify this marker before wrapping the publish output,
+      # so a stale build directory can never be released as the current version.
+      - name: Record published version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: printf '%s\n' "$VERSION" > dist/linux-x64/optiscaler-client.version
+
+      # Reuse the linux-x64 publish above; build.sh would otherwise publish it a second time.
       - name: Build AppImage
+        env:
+          PUBLISH_DIR: ${{ github.workspace }}/dist/linux-x64
         run: bash packaging/appimage/build.sh
+
+      # Hand the same publish output to the Flatpak job so it doesn't pay for another
+      # self-contained publish either.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: publish-linux-x64
+          path: dist/linux-x64/
+          if-no-files-found: error
 
       - name: Package artifacts
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
+          # The version marker is only needed by the packaging guard; keep it out of release archives.
+          rm -f dist/linux-x64/optiscaler-client.version
           ( cd dist/win-x64 && zip -r "../OptiscalerClient-$VERSION-win-x64.zip" . )
           ( cd dist/linux-x64 && zip -r "../OptiscalerClient-$VERSION-linux-x64.zip" . && tar -czf "../OptiscalerClient-$VERSION-linux-x64.tar.gz" . )
           ( cd dist/linux-arm64 && zip -r "../OptiscalerClient-$VERSION-linux-arm64.zip" . && tar -czf "../OptiscalerClient-$VERSION-linux-arm64.tar.gz" . )
-          mv "OptiscalerClient-$VERSION-x86_64.AppImage" dist/
-          chmod +x "dist/OptiscalerClient-$VERSION-x86_64.AppImage"
+          # Both packaging scripts write straight into dist/ now; no root-level move.
+          test -x "dist/OptiscalerClient-$VERSION-x86_64.AppImage"
           rm -rf dist/win-x64 dist/linux-x64 dist/linux-arm64
+
+      - name: Generate checksums
+        run: |
+          ( cd dist && sha256sum * > ../SHA256SUMS )
+          cat SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checksums
+          path: SHA256SUMS
 
   nix-build:
     needs: prepare
@@ -142,9 +184,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
+      # The flake supplies its own .NET SDK and nix-deps.json is committed, so a
+      # runner-level setup-dotnet here would only add an unused installation.
       - uses: cachix/install-nix-action@v27
         with:
           extra_nix_config: experimental-features = nix-command flakes
@@ -160,15 +201,19 @@ jobs:
       - run: nix build .#default -L
 
   flatpak-build:
-    needs: prepare
+    needs: [prepare, build]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+      # Use the linux-x64 publish from the build job instead of installing an SDK
+      # and publishing a third time. The path matches the `build/publish` source in
+      # packaging/flatpak/*.yml.
+      - uses: actions/download-artifact@v4
         with:
-          dotnet-version: "10.0.x"
+          name: publish-linux-x64
+          path: packaging/flatpak/build/publish
 
       - name: Install flatpak-builder and runtimes
         run: |
@@ -177,20 +222,25 @@ jobs:
           # --user: the runner has no polkit session, so system-wide flatpak operations
           # are refused with "ConfigureRemote not allowed for user".
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
 
       - name: Build flatpak bundle
+        env:
+          PUBLISH_DIR: ${{ github.workspace }}/packaging/flatpak/build/publish
         run: bash packaging/flatpak/build.sh
 
       - uses: actions/upload-artifact@v4
         with:
           name: flatpak
-          path: OptiscalerClient-*-x86_64.flatpak
+          path: dist/OptiscalerClient-*-x86_64.flatpak
 
   release:
     needs: [prepare, build, nix-build, flatpak-build]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    # Only this job pushes the tag and publishes the release; every other job stays read-only.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -206,6 +256,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: flatpak
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: checksums
           path: dist
 
       - name: Tag and publish release

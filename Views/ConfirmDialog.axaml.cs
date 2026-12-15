@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using OptiscalerClient.Models;
 using Avalonia.Markup.Xaml;
 using OptiscalerClient.Helpers;
+using OptiscalerClient.Views.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using System;
@@ -15,16 +16,32 @@ using System.Threading.Tasks;
 
 namespace OptiscalerClient.Views
 {
-    public partial class ConfirmDialog : Window
+    public partial class ConfirmDialog : DialogWindowBase
     {
         private GamepadDialogNavigationHelper? _gamepadHelper;
+        private WindowChrome? _chrome;
+        private WindowChromeBehavior? _chromeBehavior;
         private string? _linkUrl;
         private string? _copyableText;
+
+        // Matches App.axaml's BrAccent (AccentPrimaryColor #8B73F8) when the resource is unavailable.
+        private static readonly IBrush AccentFallbackBrush = new SolidColorBrush(Color.Parse("#8B73F8"));
 
         public ConfirmDialog()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior();
+            HookChrome();
+        }
+
+        /// <summary>Wires the shared title bar with the dialog's animated "false" close, so the
+        /// close button and gamepad B behave exactly like BtnCancel.</summary>
+        private void HookChrome()
+        {
+            _chrome = this.FindControl<WindowChrome>("Chrome");
+            if (_chrome == null) return;
+            _chrome.AutoAttachBehavior = false;
+            _chromeBehavior = _chrome.AttachBehavior(this, () => _ = CloseAnimated(false), registerDim: false);
         }
 
         /// <summary>True once the optional third button (see <paramref name="thirdButtonText"/> on the
@@ -43,8 +60,9 @@ namespace OptiscalerClient.Views
         public ConfirmDialog(Window? owner, string title, string message, bool isAlert = false, string? iconOverride = null, string? confirmText = null, string? linkUrl = null, string? linkText = null, string? thirdButtonText = null, string? badgeText = null, string? copyableText = null)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
-            
+            InitializeDialogBehavior(owner, dimOwner: true, centerOnOwner: false, suspendOwnerGamepad: true);
+            HookChrome();
+
             // 100% Flicker-free startup strategy:
             // 1. Invisible and at targeted position before becoming visible.
             // 2. No SystemDecorations to avoid OS frame jumps.
@@ -63,14 +81,11 @@ namespace OptiscalerClient.Views
                 this.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
             }
 
-            var txtTitle = this.FindControl<TextBlock>("TxtTitle");
             var txtMessage = this.FindControl<TextBlock>("TxtMessage");
             var btnCancel = this.FindControl<Button>("BtnCancel");
             var btnConfirm = this.FindControl<Button>("BtnConfirm");
-            var txtIcon = this.FindControl<TextBlock>("TxtIcon");
-            var titleBar = this.FindControl<Border>("TitleBar");
 
-            if (txtTitle != null) txtTitle.Text = title;
+            if (_chrome != null) _chrome.Title = title;
             if (txtMessage != null) txtMessage.Text = message;
 
             _linkUrl = linkUrl;
@@ -98,19 +113,12 @@ namespace OptiscalerClient.Views
                 pnlCopyable.IsVisible = true;
             }
 
-            // Manual Dragging implementation for BorderOnly windows
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) => 
-                {
-                    this.BeginMoveDrag(e);
-                };
-            }
+            // Title-bar dragging, close button and gamepad back are owned by WindowChromeBehavior.
 
             var defaultIcon = isAlert ? "\uE783" : "\uF63E";
             var defaultBrush = isAlert
                 ? (Application.Current?.FindResource("BrAccentWarm") as IBrush ?? Brushes.Orange)
-                : (Application.Current?.FindResource("BrAccentPrimary") as IBrush ?? Brushes.DeepSkyBlue);
+                : (Application.Current?.FindResource("BrAccent") as IBrush ?? AccentFallbackBrush);
 
             if (isAlert)
             {
@@ -133,11 +141,11 @@ namespace OptiscalerClient.Views
                 btnThird.IsVisible = true;
             }
 
-            if (txtIcon != null)
+            if (_chrome != null)
             {
-                txtIcon.Text = iconOverride ?? defaultIcon;
-                txtIcon.Foreground = iconOverride != null
-                    ? (Application.Current?.FindResource("BrAccentPrimary") as IBrush ?? Brushes.DeepSkyBlue)
+                _chrome.Icon = iconOverride ?? defaultIcon;
+                _chrome.IconBrush = iconOverride != null
+                    ? (Application.Current?.FindResource("BrAccent") as IBrush ?? AccentFallbackBrush)
                     : defaultBrush;
             }
 
@@ -169,6 +177,10 @@ namespace OptiscalerClient.Views
                     // gamepad_implementation_log.md, section 25.
                     if (owner is IGamepadInputHost seedHost)
                         _gamepadHelper.SeedGamepadModeActive(seedHost.IsGamepadModeActive);
+
+                    // 'B' now goes through the shared behavior's animated false-close,
+                    // matching the title-bar close button and BtnCancel.
+                    _chromeBehavior?.AttachGamepadBack(_gamepadHelper, () => _ = CloseAnimated(false));
                 }
 
                 // Give an explicit starting focus so the first D-Pad/A press
@@ -176,22 +188,12 @@ namespace OptiscalerClient.Views
                 // (if anything) Avalonia auto-focused on open.
                 (btnConfirm ?? btnCancel)?.Focus(NavigationMethod.Directional);
 
-                // Deterministically stop the owner window's own gamepad helper
-                // from reacting while this dialog is open. Two independent
-                // polling loops (owner's + this dialog's) both see the same
-                // physical button press; without this, whichever one's queued
-                // callback happens to run last after the dialog closes itself
-                // can still process that same press (e.g. 'B' closing the
-                // owner too). See gamepad_implementation_log.md, section 18.
-                if (owner is IGamepadInputHost host)
-                    host.SuspendInput();
+                // Owner gamepad suspension is handled by DialogWindowBase for the
+                // exact lifetime of the dialog (see InitializeDialogBehavior).
             };
 
             this.Closed += (s, e) =>
             {
-                if (owner is IGamepadInputHost closedHost)
-                    closedHost.ResumeInput();
-
                 if (_gamepadHelper != null)
                     _gamepadHelper.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
                 _gamepadHelper?.Dispose();
@@ -284,10 +286,8 @@ namespace OptiscalerClient.Views
 
         private void OnGamepadModeActiveChanged(object? sender, bool isGamepadModeActive)
         {
-            var txtX = this.FindControl<TextBlock>("TxtCloseIconX");
-            var badgeB = this.FindControl<Border>("BadgeCloseGamepadB");
-            if (txtX != null) txtX.IsVisible = !isGamepadModeActive;
-            if (badgeB != null) badgeB.IsVisible = isGamepadModeActive;
+            // The X -> B badge swap now lives in the shared title bar control.
+            _chromeBehavior?.SetGamepadModeActive(isGamepadModeActive);
         }
 
         private bool _isAnimatingClose = false;
@@ -334,7 +334,7 @@ namespace OptiscalerClient.Views
         {
             if (_isAnimatingClose) return;
             _isAnimatingClose = true;
-            DialogDimHelper.HideDimNow(this);
+            HideOwnerDimNow();
             var rootPanel = this.FindControl<Panel>("RootPanel");
             if (rootPanel != null) rootPanel.Opacity = 0;
             await Task.Delay(220);

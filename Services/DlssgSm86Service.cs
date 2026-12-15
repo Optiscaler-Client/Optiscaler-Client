@@ -28,7 +28,6 @@ using Avalonia.Controls;
 using Microsoft.Win32;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services
 {
@@ -74,6 +73,10 @@ namespace OptiscalerClient.Services
         /// <summary>Removes the mod and restores anything it replaced. Files changed since install are left
         /// alone and reported; <paramref name="keepModifiedIni"/> decides that for the INI.</summary>
         DlssgSm86UninstallResult Uninstall(Game game, bool keepModifiedIni);
+
+        /// <summary>Same as <see cref="Uninstall"/>, but also reports originals that could not be
+        /// restored. The backup store is kept on disk whenever that list is not empty.</summary>
+        DlssgSm86UninstallOutcome UninstallWithOutcome(Game game, bool keepModifiedIni);
     }
 
     /// <summary>Thrown by <see cref="IDlssgSm86Service.InstallAsync"/> when the game turned out to be blocked
@@ -147,14 +150,14 @@ namespace OptiscalerClient.Services
         {
             try
             {
-                var manifest = LoadCommitted(new BackupStoreService(), game);
+                var manifest = LoadCommitted(AppServices.Backups, game);
                 if (manifest == null || !SameDirectory(manifest.InstalledGameDirectory, gameDir))
                     return Array.Empty<string>();
                 return manifest.DlssgSm86ProxyNames;
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssgSm86] Could not read install record: {ex.Message}");
+                AppServices.Diagnostics.Log($"[DlssgSm86] Could not read install record: {ex.Message}");
                 return Array.Empty<string>();
             }
         }
@@ -179,12 +182,28 @@ namespace OptiscalerClient.Services
             Application.Current?.TryFindResource(key, out var value) == true && value is string text ? text : fallback;
     }
 
+    /// <summary>Uninstall outcome that also tells the caller which originals could not be restored,
+    /// so it knows the backup store was deliberately kept on disk for a retry.</summary>
+    public sealed record DlssgSm86UninstallOutcome(
+        IReadOnlyList<string> KeptModifiedFiles,
+        IReadOnlyList<string> FailedRestores)
+    {
+        public bool BackupRetained => FailedRestores.Count > 0;
+    }
+
     [SupportedOSPlatform("windows")]
     internal sealed class DlssgSm86Service : IDlssgSm86Service
     {
+        private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
         private const string TempSuffix = ".dlssg_tmp";
 
-        private readonly BackupStoreService _backupStore = new();
+        private readonly BackupStoreService _backupStore = AppServices.Backups;
+
+        public DlssgSm86Service(IDiagnosticSink? diagnostics = null)
+        {
+            _diagnostics = diagnostics ?? AppServices.Diagnostics;
+        }
 
         public DlssgSm86PackageService Packages { get; } = new();
 
@@ -219,7 +238,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssgSm86] Could not read HAGS state: {ex.Message}");
+                _diagnostics.Log($"[DlssgSm86] Could not read HAGS state: {ex.Message}");
                 return HagsState.Unknown;
             }
         }
@@ -268,7 +287,7 @@ namespace OptiscalerClient.Services
             if (game.HasAntiCheat || AntiCheatHelper.IsPresent(game.InstallPath))
                 return new DlssgSm86Eligibility { Blocker = DlssgSm86Blocker.AntiCheat, TargetDirectory = targetDir };
 
-            var caps = new FrameGenerationConfigurationService().DetectCapabilities(game);
+            var caps = AppServices.FrameGeneration.DetectCapabilities(game);
             // The mod hooks the game's own Streamline DLSS-G path; DetectCapabilities only looks for
             // nvngx_dlssg.dll, so also accept the Streamline plugin itself.
             bool hasStreamlineDlssG = caps.HasNativeDlssG || ContainsFile(game.InstallPath, "sl.dlss_g.dll");
@@ -314,7 +333,7 @@ namespace OptiscalerClient.Services
         {
             if (Directory.Exists(ours?.InstalledGameDirectory)) return ours!.InstalledGameDirectory;
             if (Directory.Exists(opti?.InstalledGameDirectory)) return opti!.InstalledGameDirectory;
-            var detected = new GameInstallationService().DetermineInstallDirectory(game);
+            var detected = AppServices.Installations.DetermineInstallDirectory(game);
             return Directory.Exists(detected) ? detected : null;
         }
 
@@ -398,7 +417,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssgSm86] Could not inspect '{path}': {ex.Message}");
+                AppServices.Diagnostics.Log($"[DlssgSm86] Could not inspect '{path}': {ex.Message}");
             }
             return false;
         }
@@ -491,7 +510,16 @@ namespace OptiscalerClient.Services
                 var priorIniPath = Path.Combine(prior.InstalledGameDirectory ?? targetDir, DlssgSm86Records.IniFileName);
                 if (DlssgSm86Records.IsCommitted(prior) && File.Exists(priorIniPath))
                     carried = DlssgSm86Ini.ReadAll(priorIniPath);
-                UninstallRecord(store, storeKey, prior, keepModifiedIni: false);
+
+                var priorOutcome = UninstallRecord(store, storeKey, prior, keepModifiedIni: false);
+                if (!RestoreSafety.CanDeleteBackup(priorOutcome.FailedRestores))
+                {
+                    // Starting the new install now would overwrite the prior manifest/backups that
+                    // are still the only copy of these originals. Leave everything as-is and abort.
+                    throw new InvalidOperationException(
+                        "Could not restore the previous dlssg_for_sm86 install; its backup was kept. Retry after closing the game. Failed: " +
+                        string.Join(", ", priorOutcome.FailedRestores));
+                }
             }
 
             var proxyNames = files.Where(f => f.IsProxy).Select(f => f.Name).ToList();
@@ -575,23 +603,38 @@ namespace OptiscalerClient.Services
                 record.FinishedAtUtc = DateTime.UtcNow.ToString("O");
                 store.SaveManifest(storeKey, record);
 
-                DebugWindow.Log($"[DlssgSm86] Installed {package.ModVersion} ({build.Id}) into '{targetDir}' as [{string.Join(", ", proxyNames)}], MaxGeneratedFrames={applied}");
+                _diagnostics.Log($"[DlssgSm86] Installed {package.ModVersion} ({build.Id}) into '{targetDir}' as [{string.Join(", ", proxyNames)}], MaxGeneratedFrames={applied}");
                 return new DlssgSm86InstallResult(proxyNames, applied, applied != maxGeneratedFrames);
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssgSm86] Install failed, rolling back: {ex.Message}");
+                _diagnostics.Log($"[DlssgSm86] Install failed, rolling back: {ex.Message}");
+                var failedRollbackPaths = new List<string>();
                 foreach (var path in staged.Concat(created.Select(name => Path.Combine(targetDir, name))))
                 {
                     try { DeleteFileWithRetry(path); }
-                    catch { /* logged; keep rolling back the rest */ }
+                    catch (Exception deleteEx)
+                    {
+                        failedRollbackPaths.Add(path);
+                        _diagnostics.Log($"[DlssgSm86] Rollback could not delete '{path}': {deleteEx.Message}");
+                    }
                 }
-                foreach (var name in replaced)
+
+                failedRollbackPaths.AddRange(RestoreSafety.RestoreAll(replaced, name =>
                 {
-                    try { store.RestoreFile(storeKey, targetDir, name); }
-                    catch (Exception restoreEx) { DebugWindow.Log($"[DlssgSm86] Rollback could not restore '{name}': {restoreEx.Message}"); }
-                }
-                store.DeleteBackup(storeKey);
+                    try { return store.RestoreFile(storeKey, targetDir, name); }
+                    catch (Exception restoreEx)
+                    {
+                        _diagnostics.Log($"[DlssgSm86] Rollback could not restore '{name}': {restoreEx.Message}");
+                        throw;
+                    }
+                }));
+
+                if (RestoreSafety.CanDeleteBackup(failedRollbackPaths))
+                    store.DeleteBackup(storeKey);
+                else
+                    _diagnostics.Log($"[DlssgSm86] Backup store KEPT after failed rollback: {string.Join(", ", failedRollbackPaths)}");
+
                 throw;
             }
         }
@@ -636,14 +679,24 @@ namespace OptiscalerClient.Services
 
         public DlssgSm86UninstallResult Uninstall(Game game, bool keepModifiedIni)
         {
+            var outcome = UninstallWithOutcome(game, keepModifiedIni);
+            if (outcome.BackupRetained)
+                _diagnostics.Log($"[DlssgSm86] Backup store kept because {outcome.FailedRestores.Count} path(s) could not be restored: {string.Join(", ", outcome.FailedRestores)}");
+            return new DlssgSm86UninstallResult(outcome.KeptModifiedFiles);
+        }
+
+        /// <summary>Same as <see cref="Uninstall"/>, but reports which originals failed to restore.
+        /// The backup store is kept on disk in that case instead of being deleted.</summary>
+        public DlssgSm86UninstallOutcome UninstallWithOutcome(Game game, bool keepModifiedIni)
+        {
             var store = _backupStore;
             var record = DlssgSm86Records.Load(store, game);
             if (record == null)
-                return new DlssgSm86UninstallResult(Array.Empty<string>());
+                return new DlssgSm86UninstallOutcome(Array.Empty<string>(), Array.Empty<string>());
 
-            var kept = UninstallRecord(store, DlssgSm86Records.StoreKey(game), record, keepModifiedIni);
+            var outcome = UninstallRecord(store, DlssgSm86Records.StoreKey(game), record, keepModifiedIni);
             RefreshGame(game);
-            return new DlssgSm86UninstallResult(kept);
+            return outcome;
         }
 
         /// <summary>
@@ -654,14 +707,18 @@ namespace OptiscalerClient.Services
         /// leftovers, then drops the record. %LOCALAPPDATA%\DlssgSm86 (the mod's own runtime cache) is
         /// left alone, as upstream recommends.
         /// </summary>
-        private static List<string> UninstallRecord(BackupStoreService store, string storeKey, InstallationManifest record, bool keepModifiedIni)
+        private static DlssgSm86UninstallOutcome UninstallRecord(BackupStoreService store, string storeKey, InstallationManifest record, bool keepModifiedIni)
         {
             var kept = new List<string>();
+            var failedRestores = new List<string>();
             var targetDir = record.InstalledGameDirectory;
             if (string.IsNullOrEmpty(targetDir) || !Directory.Exists(targetDir))
             {
-                store.DeleteBackup(storeKey);
-                return kept;
+                // The originals cannot be put back, so the backup (and its manifest) must survive
+                // for a later retry instead of being deleted along with the only remaining copy.
+                failedRestores.Add(targetDir ?? string.Empty);
+                AppServices.Diagnostics.Log($"[DlssgSm86] Game directory missing; backup kept for '{storeKey}'.");
+                return new DlssgSm86UninstallOutcome(kept, failedRestores);
             }
 
             bool IsUnchanged(ManifestFileRecord entry, string path) =>
@@ -680,8 +737,15 @@ namespace OptiscalerClient.Services
             foreach (var entry in record.FilesCreated)
             {
                 var path = Path.Combine(targetDir, entry.RelativePath);
-                if (File.Exists(path) && ShouldRemove(entry, path))
-                    DeleteFileWithRetry(path);
+                if (!File.Exists(path) || !ShouldRemove(entry, path))
+                    continue;
+
+                try { DeleteFileWithRetry(path); }
+                catch (Exception ex)
+                {
+                    failedRestores.Add(entry.RelativePath);
+                    AppServices.Diagnostics.Log($"[DlssgSm86] Could not delete '{entry.RelativePath}': {ex.Message}");
+                }
             }
 
             foreach (var entry in record.FilesOverwritten)
@@ -689,19 +753,35 @@ namespace OptiscalerClient.Services
                 var path = Path.Combine(targetDir, entry.RelativePath);
                 if (File.Exists(path) && !ShouldRemove(entry, path))
                     continue;
-                try
+
+                failedRestores.AddRange(RestoreSafety.RestoreAll([entry.RelativePath], relativePath =>
                 {
-                    if (!store.RestoreFile(storeKey, targetDir, entry.RelativePath, entry.BackupRelativePath))
-                        DebugWindow.Log($"[DlssgSm86] No backup to restore for '{entry.RelativePath}'.");
-                }
-                catch (Exception ex) { DebugWindow.Log($"[DlssgSm86] Could not restore '{entry.RelativePath}': {ex.Message}"); }
+                    try
+                    {
+                        if (store.RestoreFile(storeKey, targetDir, relativePath, entry.BackupRelativePath))
+                            return true;
+
+                        AppServices.Diagnostics.Log($"[DlssgSm86] No backup to restore for '{relativePath}'.");
+                        return false;
+                    }
+                    catch (Exception ex)
+                    {
+                        AppServices.Diagnostics.Log($"[DlssgSm86] Could not restore '{relativePath}': {ex.Message}");
+                        throw;
+                    }
+                }));
             }
 
             // An interrupted install can leave staged copies behind.
             foreach (var name in DlssgSm86Records.ProxyNames.Append(DlssgSm86Records.IniFileName))
             {
                 var tmp = Path.Combine(targetDir, name + TempSuffix);
-                if (File.Exists(tmp)) DeleteFileWithRetry(tmp);
+                try { if (File.Exists(tmp)) DeleteFileWithRetry(tmp); }
+                catch (Exception ex)
+                {
+                    failedRestores.Add(name + TempSuffix);
+                    AppServices.Diagnostics.Log($"[DlssgSm86] Could not delete staged copy '{name + TempSuffix}': {ex.Message}");
+                }
             }
 
             // Runtime output only the mod writes (default [Logging] Directory=dlssg_sm86\logs), removed
@@ -716,12 +796,20 @@ namespace OptiscalerClient.Services
                     if (Directory.Exists(logsRoot) && !Directory.EnumerateFileSystemEntries(logsRoot).Any())
                         Directory.Delete(logsRoot);
                 }
-                catch (Exception ex) { DebugWindow.Log($"[DlssgSm86] Could not remove the mod's logs: {ex.Message}"); }
+                catch (Exception ex) { AppServices.Diagnostics.Log($"[DlssgSm86] Could not remove the mod's logs: {ex.Message}"); }
             }
 
-            store.DeleteBackup(storeKey);
-            DebugWindow.Log($"[DlssgSm86] Uninstalled from '{targetDir}'" + (kept.Count > 0 ? $", kept modified: {string.Join(", ", kept)}" : ""));
-            return kept;
+            if (RestoreSafety.CanDeleteBackup(failedRestores))
+            {
+                store.DeleteBackup(storeKey);
+                AppServices.Diagnostics.Log($"[DlssgSm86] Uninstalled from '{targetDir}'" + (kept.Count > 0 ? $", kept modified: {string.Join(", ", kept)}" : ""));
+            }
+            else
+            {
+                AppServices.Diagnostics.Log($"[DlssgSm86] Backup store KEPT: {failedRestores.Count} path(s) could not be restored: {string.Join(", ", failedRestores)}");
+            }
+
+            return new DlssgSm86UninstallOutcome(kept, failedRestores);
         }
 
         // ── Helpers ──────────────────────────────────────────────────────────────
@@ -735,10 +823,10 @@ namespace OptiscalerClient.Services
             try
             {
                 GameAnalyzerService.InvalidateCacheForPath(game.InstallPath);
-                new GameAnalyzerService().AnalyzeGame(game);
+                AppServices.Analyzer.AnalyzeGame(game);
                 GameAnalyzerService.FlushCacheToDisk();
             }
-            catch (Exception ex) { DebugWindow.Log($"[DlssgSm86] Re-analysis failed: {ex.Message}"); }
+            catch (Exception ex) { AppServices.Diagnostics.Log($"[DlssgSm86] Re-analysis failed: {ex.Message}"); }
         }
 
         /// <summary>The game can hold its proxy for a moment after its window closes; retry briefly
@@ -752,7 +840,7 @@ namespace OptiscalerClient.Services
                 {
                     if (attempt >= maxAttempts)
                     {
-                        DebugWindow.Log($"[DlssgSm86] Could not delete '{path}': {ex.Message}");
+                        AppServices.Diagnostics.Log($"[DlssgSm86] Could not delete '{path}': {ex.Message}");
                         throw;
                     }
                     Thread.Sleep(delayMs);
@@ -762,93 +850,28 @@ namespace OptiscalerClient.Services
     }
 
     /// <summary>
-    /// Minimal line-preserving INI editor for dlssg_sm86.ini: changes one value in place and keeps
-    /// every comment, blank line and the file's line endings, so the documented factory INI stays
-    /// readable for users who tune it by hand.
+    /// Thin adapter over <see cref="IniDocument"/> for dlssg_sm86.ini: changes one value in place
+    /// and keeps every comment, blank line, BOM and the file's own line endings, so the documented
+    /// factory INI stays readable for users who tune it by hand.
     /// </summary>
     internal static class DlssgSm86Ini
     {
         public static string? GetValue(string path, string section, string key)
         {
             if (!File.Exists(path)) return null;
-            try
-            {
-                return ReadAll(path).FirstOrDefault(e =>
-                    string.Equals(e.Section, section, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(e.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
-            }
+            try { return IniDocument.Load(path).GetValue(section, key); }
             catch { return null; }
         }
 
-        public static List<(string Section, string Key, string Value)> ReadAll(string path)
-        {
-            var result = new List<(string, string, string)>();
-            string section = string.Empty;
-            foreach (var raw in File.ReadAllLines(path))
-            {
-                var line = raw.Trim();
-                if (line.Length == 0 || line[0] == ';' || line[0] == '#') continue;
-                if (line[0] == '[' && line.EndsWith(']')) { section = line[1..^1].Trim(); continue; }
-                var eq = line.IndexOf('=');
-                if (eq <= 0) continue;
-                result.Add((section, line[..eq].Trim(), line[(eq + 1)..].Trim()));
-            }
-            return result;
-        }
+        public static List<(string Section, string Key, string Value)> ReadAll(string path) =>
+            IniDocument.Load(path).Entries.Select(e => (e.Section, e.Key, e.Value)).ToList();
 
         public static void SetValue(string path, string section, string key, string value)
         {
-            // The factory INI is UTF-8 without a BOM; keep whichever form is on disk (an editor may
-            // have added one).
-            var bytes = File.Exists(path) ? File.ReadAllBytes(path) : Array.Empty<byte>();
-            bool hasBom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-            var text = Encoding.UTF8.GetString(bytes, hasBom ? 3 : 0, bytes.Length - (hasBom ? 3 : 0));
-            var newline = text.Contains("\r\n") ? "\r\n" : "\n";
-            var lines = text.Length == 0 ? new List<string>() : text.Split(newline).ToList();
-            bool endsWithNewline = text.EndsWith(newline);
-            if (endsWithNewline) lines.RemoveAt(lines.Count - 1);
-
-            int sectionStart = -1, sectionEnd = lines.Count; // [start, end) = lines after the header
-            for (int i = 0; i < lines.Count; i++)
-            {
-                var t = lines[i].Trim();
-                if (t.StartsWith('[') && t.EndsWith(']'))
-                {
-                    if (sectionStart >= 0) { sectionEnd = i; break; }
-                    if (string.Equals(t[1..^1].Trim(), section, StringComparison.OrdinalIgnoreCase))
-                        sectionStart = i + 1;
-                }
-            }
-
-            if (sectionStart < 0)
-            {
-                if (lines.Count > 0 && lines[^1].Trim().Length > 0) lines.Add(string.Empty);
-                lines.Add($"[{section}]");
-                lines.Add($"{key}={value}");
-            }
-            else
-            {
-                int insertAt = sectionStart;
-                bool replaced = false;
-                for (int i = sectionStart; i < sectionEnd; i++)
-                {
-                    var t = lines[i].Trim();
-                    if (t.Length == 0 || t[0] == ';' || t[0] == '#') continue;
-                    insertAt = i + 1;
-                    var eq = t.IndexOf('=');
-                    if (eq > 0 && string.Equals(t[..eq].Trim(), key, StringComparison.OrdinalIgnoreCase))
-                    {
-                        lines[i] = $"{key}={value}";
-                        replaced = true;
-                        break;
-                    }
-                }
-                if (!replaced) lines.Insert(insertAt, $"{key}={value}");
-            }
-
-            var output = new StringBuilder(string.Join(newline, lines));
-            if (endsWithNewline || text.Length == 0) output.Append(newline);
-            File.WriteAllText(path, output.ToString(), new UTF8Encoding(hasBom));
+            // The factory INI has no BOM; keep whichever form is on disk (an editor may add one).
+            var document = File.Exists(path) ? IniDocument.Load(path) : IniDocument.Empty();
+            document.SetValue(section, key, value, IniWriteOptions.DlssgSm86);
+            document.Save(path);
         }
     }
 }

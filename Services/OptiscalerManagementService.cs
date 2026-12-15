@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SharpCompress.Archives;
 using SharpCompress.Common;
+using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Services;
 
@@ -147,66 +148,58 @@ public class OptiscalerManagementService
         if (asset == null) asset = release.assets.FirstOrDefault(a => a.name != null && a.name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
         if (asset == null) asset = release.assets[0]; // Fallback
 
-        var archiveName = asset.name ?? "update.zip";
+        // asset.name comes from the GitHub API — strip any directory components before using it
+        // as a file name so a malicious release entry cannot redirect the download target.
+        var archiveName = SafePath.SanitizeSegment(Path.GetFileName(asset.name ?? "update.zip"));
+        if (string.IsNullOrWhiteSpace(archiveName)) archiveName = "update.zip";
         var archivePath = Path.Combine(Path.GetTempPath(), $"OptiScalerLegacy_{Guid.NewGuid()}_{archiveName}");
 
-        // Stream download with per-attempt timeout
-        using (var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5)))
-        using (var dlResponse = await _httpClient.GetAsync(asset.browser_download_url, HttpCompletionOption.ResponseHeadersRead, cts.Token))
+        if (string.IsNullOrWhiteSpace(asset.browser_download_url))
+            throw new Exception("The release asset has no download URL.");
+
+        try
         {
-            dlResponse.EnsureSuccessStatusCode();
-            var totalBytes = dlResponse.Content.Headers.ContentLength ?? 20 * 1024 * 1024;
-            long totalRead = 0;
-            using var fs = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None, 65536);
-            using var stream = await dlResponse.Content.ReadAsStreamAsync(cts.Token);
-            var buffer = new byte[65536];
-            int read;
-            while ((read = await stream.ReadAsync(buffer.AsMemory(), cts.Token)) > 0)
+            // Stream with the shared helper: a failed attempt never publishes a truncated archive.
+            await HttpRetryHelper.DownloadToFileAsync(
+                () => _httpClient, asset.browser_download_url, archivePath,
+                maxRetries: 2, timeoutSeconds: 300);
+
+            // Clear old cache content ensures clean install
+            foreach (var file in Directory.GetFiles(_cacheDir))
             {
-                await fs.WriteAsync(buffer.AsMemory(0, read), cts.Token);
-                totalRead += read;
+                try { File.Delete(file); } catch { }
             }
-        }
-
-        try
-        {
-        // Clear old cache content ensures clean install
-        foreach (var file in Directory.GetFiles(_cacheDir))
-        {
-            try { File.Delete(file); } catch { }
-        }
-        foreach (var dir in Directory.GetDirectories(_cacheDir))
-        {
-            try { Directory.Delete(dir, true); } catch { }
-        }
-
-        // Extract with path traversal validation
-        try
-        {
-            using (var archive = ArchiveFactory.OpenArchive(archivePath))
+            foreach (var dir in Directory.GetDirectories(_cacheDir))
             {
-                foreach (var entry in archive.Entries)
+                try { Directory.Delete(dir, true); } catch { }
+            }
+
+            // Extract with path traversal validation
+            try
+            {
+                using (var archive = ArchiveFactory.OpenArchive(archivePath))
                 {
-                    if (!entry.IsDirectory)
+                    foreach (var entry in archive.Entries)
                     {
-                        var entryKey = entry.Key ?? string.Empty;
-                        var fullDest = Path.GetFullPath(Path.Combine(_cacheDir, entryKey));
-                        var root = Path.GetFullPath(_cacheDir);
-                        if (!fullDest.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidOperationException($"Archive entry '{entryKey}' would extract outside cache directory.");
-                        var destDir = Path.GetDirectoryName(fullDest);
-                        if (destDir != null) Directory.CreateDirectory(destDir);
-                        using var entryStream = entry.OpenEntryStream();
-                        using var fileStream = File.Create(fullDest);
-                        entryStream.CopyTo(fileStream, 81920);
+                        if (!entry.IsDirectory)
+                        {
+                            var entryKey = entry.Key ?? string.Empty;
+                            // Rejects absolute paths, ".." traversal, Windows separators and
+                            // case-variant siblings on case-sensitive filesystems.
+                            var fullDest = SafeArchivePath.Resolve(_cacheDir, entryKey);
+                            var destDir = Path.GetDirectoryName(fullDest);
+                            if (destDir != null) Directory.CreateDirectory(destDir);
+                            using var entryStream = entry.OpenEntryStream();
+                            using var fileStream = File.Create(fullDest);
+                            entryStream.CopyTo(fileStream, 81920);
+                        }
                     }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            throw new Exception($"Extraction failed: {ex.Message}");
-        }
+            catch (Exception ex)
+            {
+                throw new Exception($"Extraction failed: {ex.Message}");
+            }
         }
         finally
         {

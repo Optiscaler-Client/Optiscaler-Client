@@ -6,20 +6,19 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
-using OptiscalerClient.Views;
 using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services;
 
 public class GameMetadataService
 {
-    private static readonly HttpClient SharedHttpClient = CreateHttpClient();
     private readonly HttpClient _httpClient;
+    private readonly IDiagnosticSink _diagnostics;
     private readonly string _coversCachePath;
     private readonly string _iconsCachePath;
     private readonly ComponentManagementService? _componentService;
-    private readonly GameIconCoverService _iconCovers = new();
-    private readonly LauncherCoverLocator _launcherCovers = new();
+    private readonly GameIconCoverService _iconCovers;
+    private readonly LauncherCoverLocator _launcherCovers;
 
     // Sentinels carry the version of the source chain that gave up on the game; bumping it whenever a
     // source is added retries those "no cover" verdicts once. Legacy sentinels are empty files.
@@ -37,28 +36,30 @@ public class GameMetadataService
     public static bool IsIconCover(string? coverPath) =>
         coverPath?.EndsWith(IconCoverSuffix, StringComparison.OrdinalIgnoreCase) == true;
 
-    public GameMetadataService(ComponentManagementService? componentService = null)
+    /// <summary>
+    /// The network client comes from the configured factory (proxy settings included) instead of
+    /// a private static client; cover lookups keep their shorter timeout and own User-Agent.
+    /// Both seams are injectable for headless tests and default to the production singletons.
+    /// </summary>
+    public GameMetadataService(
+        ComponentManagementService? componentService = null,
+        INetworkClientFactory? networkClientFactory = null,
+        IDiagnosticSink? diagnostics = null,
+        GameIconCoverService? iconCovers = null,
+        LauncherCoverLocator? launcherCovers = null)
     {
-        _httpClient = SharedHttpClient;
+        var factory = networkClientFactory ?? NetworkService.ClientFactory;
+        _httpClient = factory.CreateClient(TimeSpan.FromSeconds(10), "OptiscalerClient/1.0");
+        _diagnostics = diagnostics ?? NullDiagnosticSink.Instance;
         _componentService = componentService;
+        _iconCovers = iconCovers ?? AppServices.IconCovers;
+        _launcherCovers = launcherCovers ?? AppServices.LauncherCovers;
 
         // Caching covers in AppData
         _coversCachePath = Path.Combine(AppPaths.GetAppDataRoot(), "Covers");
         Directory.CreateDirectory(_coversCachePath);
         _iconsCachePath = Path.Combine(AppPaths.GetAppDataRoot(), "Icons");
         Directory.CreateDirectory(_iconsCachePath);
-    }
-
-    private static HttpClient CreateHttpClient()
-    {
-        var handler = new HttpClientHandler
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All
-        };
-        var client = new HttpClient(handler);
-        client.DefaultRequestHeaders.Add("User-Agent", "OptiscalerClient/1.0");
-        client.Timeout = TimeSpan.FromSeconds(10);
-        return client;
     }
 
     /// <summary>
@@ -74,7 +75,7 @@ public class GameMetadataService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover] Failed to delete sentinel for '{appIdKey}': {ex.Message}");
+            _diagnostics.Log(() => $"[Cover] Failed to delete sentinel for '{appIdKey}': {ex.Message}");
         }
     }
 
@@ -138,11 +139,11 @@ public class GameMetadataService
             {
                 File.Delete(file);
             }
-            DebugWindow.Log(() => $"[Cover] Deleted {files.Length} sentinels.");
+            _diagnostics.Log(() => $"[Cover] Deleted {files.Length} sentinels.");
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover] Failed to delete sentinels: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover] Failed to delete sentinels: {ex.Message}");
         }
     }
 
@@ -168,7 +169,7 @@ public class GameMetadataService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover] Failed to delete cover cache for '{appIdKey}': {ex.Message}");
+            _diagnostics.Log(() => $"[Cover] Failed to delete cover cache for '{appIdKey}': {ex.Message}");
         }
     }
 
@@ -188,19 +189,19 @@ public class GameMetadataService
         // Already downloaded
         if (File.Exists(localPath))
         {
-            DebugWindow.Log(() => $"[Cover] HIT cache: {gameName}");
+            _diagnostics.Log(() => $"[Cover] HIT cache: {gameName}");
             return localPath;
         }
 
         // Previously determined no cover exists — skip all network calls
         if (IsCurrentSentinel(sentinelPath))
         {
-            DebugWindow.Log(() => $"[Cover] HIT sentinel (no cover): {gameName}");
+            _diagnostics.Log(() => $"[Cover] HIT sentinel (no cover): {gameName}");
             return await GetIconCoverAsync(game, sanitized);
         }
 
         var sw = Stopwatch.StartNew();
-        DebugWindow.Log(() => $"[Cover] START fetching: \"{gameName}\" (key: {appIdKey})");
+        _diagnostics.Log(() => $"[Cover] START fetching: \"{gameName}\" (key: {appIdKey})");
 
         string? result = null;
         int? triedSteamAppId = null;
@@ -211,7 +212,7 @@ public class GameMetadataService
             result = await TryFetchFromLauncherCache(game, localPath, sw);
             if (result != null)
             {
-                DebugWindow.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via launcher cache: \"{gameName}\"");
+                _diagnostics.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via launcher cache: \"{gameName}\"");
                 return result;
             }
         }
@@ -220,14 +221,14 @@ public class GameMetadataService
         if (int.TryParse(appIdKey, out int steamAppId))
         {
             triedSteamAppId = steamAppId;
-            DebugWindow.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Trying Steam AppId {steamAppId} directly...");
+            _diagnostics.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Trying Steam AppId {steamAppId} directly...");
             result = await TryDownloadSteamCoverByAppId(steamAppId, localPath, gameName, sw);
             if (result != null)
             {
-                DebugWindow.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via AppId: \"{gameName}\"");
+                _diagnostics.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via AppId: \"{gameName}\"");
                 return result;
             }
-            DebugWindow.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] AppId direct failed, falling back...");
+            _diagnostics.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] AppId direct failed, falling back...");
         }
 
         // Try 3: GOG GamesDB resolves the store's own ID (Steam/GOG/Epic/Ubisoft) to a portrait cover
@@ -236,7 +237,7 @@ public class GameMetadataService
             result = await TryFetchFromGamesDb(game.Platform, game.AppId, localPath, sw);
             if (result != null)
             {
-                DebugWindow.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via GamesDB: \"{gameName}\"");
+                _diagnostics.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via GamesDB: \"{gameName}\"");
                 return result;
             }
         }
@@ -250,13 +251,13 @@ public class GameMetadataService
         // Try 4: Searches by name (Steam, GOG, then Lutris.net for other stores' exclusives), primary name first
         foreach (var name in names)
         {
-            DebugWindow.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Trying store search for: \"{name}\"");
+            _diagnostics.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Trying store search for: \"{name}\"");
             result = await TryFetchFromSteamSearch(name, localPath, sw, skipAppId: triedSteamAppId)
                      ?? await TryFetchFromGogSearch(name, localPath, sw)
                      ?? await TryFetchFromLutrisSearch(name, localPath, sw);
             if (result != null)
             {
-                DebugWindow.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via store search: \"{name}\"");
+                _diagnostics.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via store search: \"{name}\"");
                 return result;
             }
         }
@@ -264,18 +265,18 @@ public class GameMetadataService
         // Try 5: SteamGridDB by name (only if API key configured)
         foreach (var name in names)
         {
-            DebugWindow.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Trying SteamGridDB for: \"{name}\"");
+            _diagnostics.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Trying SteamGridDB for: \"{name}\"");
             result = await TryFetchFromSteamGridDB(name, localPath, sw);
             if (result != null)
             {
-                DebugWindow.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via SteamGridDB: \"{name}\"");
+                _diagnostics.Log(() => $"[Cover] DONE in {sw.ElapsedMilliseconds}ms via SteamGridDB: \"{name}\"");
                 return result;
             }
         }
 
-        DebugWindow.Log(() => $"[Cover] FAIL in {sw.ElapsedMilliseconds}ms — no cover found for: \"{gameName}\" — writing sentinel");
+        _diagnostics.Log(() => $"[Cover] FAIL in {sw.ElapsedMilliseconds}ms — no cover found for: \"{gameName}\" — writing sentinel");
         try { await File.WriteAllBytesAsync(sentinelPath, SentinelVersion); }
-        catch (Exception ex) { DebugWindow.Log(() => $"[Cover] Failed to write sentinel: {ex.Message}"); }
+        catch (Exception ex) { _diagnostics.Log(() => $"[Cover] Failed to write sentinel: {ex.Message}"); }
 
         return await GetIconCoverAsync(game, sanitized);
     }
@@ -310,7 +311,7 @@ public class GameMetadataService
         if (primaryResult.bytes != null)
         {
             await File.WriteAllBytesAsync(localPath, primaryResult.bytes);
-            DebugWindow.Log(() => $"[Cover]     OK {primaryResult.bytes.Length / 1024}KB — {primaryUrl}");
+            _diagnostics.Log(() => $"[Cover]     OK {primaryResult.bytes.Length / 1024}KB — {primaryUrl}");
             return localPath;
         }
 
@@ -321,7 +322,7 @@ public class GameMetadataService
             if (assetResult.bytes != null)
             {
                 await File.WriteAllBytesAsync(localPath, assetResult.bytes);
-                DebugWindow.Log(() => $"[Cover]     OK {assetResult.bytes.Length / 1024}KB — {assetUrl}");
+                _diagnostics.Log(() => $"[Cover]     OK {assetResult.bytes.Length / 1024}KB — {assetUrl}");
                 return localPath;
             }
         }
@@ -341,7 +342,7 @@ public class GameMetadataService
             try { result = await completed; }
             catch (Exception ex)
             {
-                DebugWindow.Log(() => $"[Cover] Fallback task failed: {ex.Message}");
+                _diagnostics.Log(() => $"[Cover] Fallback task failed: {ex.Message}");
                 continue;
             }
 
@@ -349,12 +350,12 @@ public class GameMetadataService
             {
                 cts.Cancel();
                 await File.WriteAllBytesAsync(localPath, result.bytes);
-                DebugWindow.Log(() => $"[Cover]     OK {result.bytes.Length / 1024}KB — {result.url}");
+                _diagnostics.Log(() => $"[Cover]     OK {result.bytes.Length / 1024}KB — {result.url}");
                 return localPath;
             }
         }
 
-        DebugWindow.Log(() => $"[Cover]     All CDN URLs failed for AppId {appId}");
+        _diagnostics.Log(() => $"[Cover]     All CDN URLs failed for AppId {appId}");
         return null;
     }
 
@@ -369,12 +370,12 @@ public class GameMetadataService
         {
             var input = $"{{\"ids\":[{{\"appid\":{appId}}}],\"context\":{{\"language\":\"english\",\"country_code\":\"US\"}},\"data_request\":{{\"include_assets\":true}}}}";
             var url = $"https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json={Uri.EscapeDataString(input)}";
-            DebugWindow.Log(() => $"[Cover]     GET Steam GetItems for AppId {appId}");
+            _diagnostics.Log(() => $"[Cover]     GET Steam GetItems for AppId {appId}");
             var t0 = sw?.ElapsedMilliseconds ?? 0;
             using var response = await _httpClient.GetAsync(url);
             if (!response.IsSuccessStatusCode)
             {
-                DebugWindow.Log(() => $"[Cover]     Steam GetItems {(int)response.StatusCode}");
+                _diagnostics.Log(() => $"[Cover]     Steam GetItems {(int)response.StatusCode}");
                 return urls;
             }
 
@@ -394,11 +395,11 @@ public class GameMetadataService
                 if (assets.TryGetProperty(key, out var fileEl) && fileEl.GetString() is { Length: > 0 } file)
                     urls.Add("https://shared.akamai.steamstatic.com/store_item_assets/" + format.Replace("${FILENAME}", file));
             }
-            DebugWindow.Log(() => $"[Cover]     Steam GetItems: {urls.Count} capsule(s) in {(sw?.ElapsedMilliseconds ?? 0) - t0}ms");
+            _diagnostics.Log(() => $"[Cover]     Steam GetItems: {urls.Count} capsule(s) in {(sw?.ElapsedMilliseconds ?? 0) - t0}ms");
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover]     Steam GetItems exception: {ex.GetType().Name}: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover]     Steam GetItems exception: {ex.GetType().Name}: {ex.Message}");
         }
         return urls;
     }
@@ -407,14 +408,14 @@ public class GameMetadataService
     {
         try
         {
-            DebugWindow.Log(() => $"[Cover]     GET {url}");
+            _diagnostics.Log(() => $"[Cover]     GET {url}");
             var t0 = sw?.ElapsedMilliseconds ?? 0;
             using var response = await _httpClient.GetAsync(url, ct);
             var t1 = sw?.ElapsedMilliseconds ?? 0;
 
             if (!response.IsSuccessStatusCode)
             {
-                DebugWindow.Log(() => $"[Cover]     {(int)response.StatusCode} in {t1 - t0}ms — {url}");
+                _diagnostics.Log(() => $"[Cover]     {(int)response.StatusCode} in {t1 - t0}ms — {url}");
                 return (url, null);
             }
 
@@ -423,11 +424,11 @@ public class GameMetadataService
 
             if (bytes.Length < 5000)
             {
-                DebugWindow.Log(() => $"[Cover]     200 but tiny ({bytes.Length}B) — skipping {url}");
+                _diagnostics.Log(() => $"[Cover]     200 but tiny ({bytes.Length}B) — skipping {url}");
                 return (url, null);
             }
 
-            DebugWindow.Log(() => $"[Cover]     {bytes.Length / 1024}KB in {t2 - t0}ms — {url}");
+            _diagnostics.Log(() => $"[Cover]     {bytes.Length / 1024}KB in {t2 - t0}ms — {url}");
             return (url, bytes);
         }
         catch (OperationCanceledException)
@@ -436,7 +437,7 @@ public class GameMetadataService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover]     ERROR on {url}: {ex.GetType().Name}: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover]     ERROR on {url}: {ex.GetType().Name}: {ex.Message}");
             return (url, null);
         }
     }
@@ -449,20 +450,20 @@ public class GameMetadataService
             string queryName = Uri.EscapeDataString(cleanName);
             string url = $"https://store.steampowered.com/api/storesearch/?term={queryName}&l=english&cc=US";
 
-            DebugWindow.Log(() => $"[Cover]     GET {url}");
+            _diagnostics.Log(() => $"[Cover]     GET {url}");
             var t0 = sw?.ElapsedMilliseconds ?? 0;
             var response = await _httpClient.GetAsync(url);
             var t1 = sw?.ElapsedMilliseconds ?? 0;
 
             if (!response.IsSuccessStatusCode)
             {
-                DebugWindow.Log(() => $"[Cover]     Steam search {(int)response.StatusCode} in {t1 - t0}ms");
+                _diagnostics.Log(() => $"[Cover]     Steam search {(int)response.StatusCode} in {t1 - t0}ms");
                 return null;
             }
 
             var json = await response.Content.ReadAsStringAsync();
             var t2 = sw?.ElapsedMilliseconds ?? 0;
-            DebugWindow.Log(() => $"[Cover]     Steam search 200 in {t1 - t0}ms, body read in {t2 - t1}ms");
+            _diagnostics.Log(() => $"[Cover]     Steam search 200 in {t1 - t0}ms, body read in {t2 - t1}ms");
 
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
@@ -479,23 +480,23 @@ public class GameMetadataService
 
                         if (skipAppId.HasValue && actualAppId == skipAppId.Value)
                         {
-                            DebugWindow.Log(() => $"[Cover]     Steam search matched same AppId {actualAppId} already tried — skipping CDN retry");
+                            _diagnostics.Log(() => $"[Cover]     Steam search matched same AppId {actualAppId} already tried — skipping CDN retry");
                             return null;
                         }
 
-                        DebugWindow.Log(() => $"[Cover]     Steam search matched: \"{matchedName}\" (AppId {actualAppId})");
+                        _diagnostics.Log(() => $"[Cover]     Steam search matched: \"{matchedName}\" (AppId {actualAppId})");
                         return await TryDownloadSteamCoverByAppId(actualAppId, localPath, matchedName, sw);
                     }
                 }
             }
             else
             {
-                DebugWindow.Log(() => $"[Cover]     Steam search returned 0 results for: \"{cleanName}\"");
+                _diagnostics.Log(() => $"[Cover]     Steam search returned 0 results for: \"{cleanName}\"");
             }
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover]     Steam search exception: {ex.GetType().Name}: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover]     Steam search exception: {ex.GetType().Name}: {ex.Message}");
         }
 
         return null;
@@ -509,21 +510,21 @@ public class GameMetadataService
             {
                 if (candidate.StartsWith("http", StringComparison.OrdinalIgnoreCase))
                 {
-                    DebugWindow.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Launcher metadata cover URL found");
+                    _diagnostics.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Launcher metadata cover URL found");
                     var (_, bytes) = await TryFetchImageBytesAsync(candidate, sw, CancellationToken.None);
                     if (bytes == null) continue;
                     await File.WriteAllBytesAsync(localPath, bytes);
                 }
                 else
                 {
-                    DebugWindow.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Launcher cache file: {candidate}");
+                    _diagnostics.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] Launcher cache file: {candidate}");
                     File.Copy(candidate, localPath, overwrite: true);
                 }
                 return localPath;
             }
             catch (Exception ex)
             {
-                DebugWindow.Log(() => $"[Cover]     Launcher cover '{candidate}' failed: {ex.Message}");
+                _diagnostics.Log(() => $"[Cover]     Launcher cover '{candidate}' failed: {ex.Message}");
             }
         }
         return null;
@@ -548,11 +549,11 @@ public class GameMetadataService
         try
         {
             var url = $"https://gamesdb.gog.com/platforms/{platformId}/external_releases/{Uri.EscapeDataString(storeId)}";
-            DebugWindow.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] GET {url}");
+            _diagnostics.Log(() => $"[Cover]   [T+{sw.ElapsedMilliseconds}ms] GET {url}");
             using var response = await _httpClient.GetAsync(url);
             if (!response.IsSuccessStatusCode)
             {
-                DebugWindow.Log(() => $"[Cover]     GamesDB {(int)response.StatusCode}");
+                _diagnostics.Log(() => $"[Cover]     GamesDB {(int)response.StatusCode}");
                 return null;
             }
 
@@ -562,7 +563,7 @@ public class GameMetadataService
                 || !cover.TryGetProperty("url_format", out var formatEl)
                 || formatEl.GetString() is not { Length: > 0 } format)
             {
-                DebugWindow.Log(() => "[Cover]     GamesDB has no vertical cover");
+                _diagnostics.Log(() => "[Cover]     GamesDB has no vertical cover");
                 return null;
             }
 
@@ -576,7 +577,7 @@ public class GameMetadataService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover]     GamesDB exception: {ex.GetType().Name}: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover]     GamesDB exception: {ex.GetType().Name}: {ex.Message}");
             return null;
         }
     }
@@ -588,18 +589,18 @@ public class GameMetadataService
             string cleanName = CleanGameName(gameName);
             string url = $"https://catalog.gog.com/v1/catalog?limit=20&query=like:{Uri.EscapeDataString(cleanName)}&productType=in:game,pack&order=desc:score";
 
-            DebugWindow.Log(() => $"[Cover]     GET {url}");
+            _diagnostics.Log(() => $"[Cover]     GET {url}");
             using var response = await _httpClient.GetAsync(url);
             if (!response.IsSuccessStatusCode)
             {
-                DebugWindow.Log(() => $"[Cover]     GOG search {(int)response.StatusCode}");
+                _diagnostics.Log(() => $"[Cover]     GOG search {(int)response.StatusCode}");
                 return null;
             }
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             if (!doc.RootElement.TryGetProperty("products", out var products) || products.GetArrayLength() == 0)
             {
-                DebugWindow.Log(() => $"[Cover]     GOG search returned 0 results for: \"{cleanName}\"");
+                _diagnostics.Log(() => $"[Cover]     GOG search returned 0 results for: \"{cleanName}\"");
                 return null;
             }
 
@@ -608,11 +609,11 @@ public class GameMetadataService
                 || !bestMatch.Value.TryGetProperty("coverVertical", out var coverEl)
                 || coverEl.GetString() is not { Length: > 0 } coverUrl)
             {
-                DebugWindow.Log(() => $"[Cover]     GOG search: no matching title for \"{cleanName}\"");
+                _diagnostics.Log(() => $"[Cover]     GOG search: no matching title for \"{cleanName}\"");
                 return null;
             }
 
-            DebugWindow.Log(() => $"[Cover]     GOG search matched: \"{bestMatch.Value.GetProperty("title").GetString()}\"");
+            _diagnostics.Log(() => $"[Cover]     GOG search matched: \"{bestMatch.Value.GetProperty("title").GetString()}\"");
             var (_, bytes) = await TryFetchImageBytesAsync(coverUrl, sw, CancellationToken.None);
             if (bytes == null) return null;
 
@@ -621,7 +622,7 @@ public class GameMetadataService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover]     GOG search exception: {ex.GetType().Name}: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover]     GOG search exception: {ex.GetType().Name}: {ex.Message}");
             return null;
         }
     }
@@ -637,18 +638,18 @@ public class GameMetadataService
             string cleanName = CleanGameName(gameName);
             string url = $"https://lutris.net/api/games?search={Uri.EscapeDataString(cleanName)}";
 
-            DebugWindow.Log(() => $"[Cover]     GET {url}");
+            _diagnostics.Log(() => $"[Cover]     GET {url}");
             using var response = await _httpClient.GetAsync(url);
             if (!response.IsSuccessStatusCode)
             {
-                DebugWindow.Log(() => $"[Cover]     Lutris search {(int)response.StatusCode}");
+                _diagnostics.Log(() => $"[Cover]     Lutris search {(int)response.StatusCode}");
                 return null;
             }
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0)
             {
-                DebugWindow.Log(() => $"[Cover]     Lutris search returned 0 results for: \"{cleanName}\"");
+                _diagnostics.Log(() => $"[Cover]     Lutris search returned 0 results for: \"{cleanName}\"");
                 return null;
             }
 
@@ -658,11 +659,11 @@ public class GameMetadataService
                 || coverEl.ValueKind != JsonValueKind.String
                 || coverEl.GetString() is not { Length: > 0 } coverUrl)
             {
-                DebugWindow.Log(() => $"[Cover]     Lutris search: no matching title with cover for \"{cleanName}\"");
+                _diagnostics.Log(() => $"[Cover]     Lutris search: no matching title with cover for \"{cleanName}\"");
                 return null;
             }
 
-            DebugWindow.Log(() => $"[Cover]     Lutris search matched: \"{bestMatch.Value.GetProperty("name").GetString()}\"");
+            _diagnostics.Log(() => $"[Cover]     Lutris search matched: \"{bestMatch.Value.GetProperty("name").GetString()}\"");
 
             // Lutris serves IGDB's 264x352 "cover_big"; IGDB itself has the 2x (528x704) variant.
             var igdb = System.Text.RegularExpressions.Regex.Match(coverUrl, @"/media/igdb/cover_big/(\w+\.jpg)$");
@@ -684,7 +685,7 @@ public class GameMetadataService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover]     Lutris search exception: {ex.GetType().Name}: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover]     Lutris search exception: {ex.GetType().Name}: {ex.Message}");
             return null;
         }
     }
@@ -695,7 +696,7 @@ public class GameMetadataService
 
         if (string.IsNullOrEmpty(apiKey))
         {
-            DebugWindow.Log(() => $"[Cover]   [T+{sw?.ElapsedMilliseconds ?? 0}ms] No SteamGridDB API key — skipping.");
+            _diagnostics.Log(() => $"[Cover]   [T+{sw?.ElapsedMilliseconds ?? 0}ms] No SteamGridDB API key — skipping.");
             return null;
         }
 
@@ -705,7 +706,7 @@ public class GameMetadataService
             string queryName = Uri.EscapeDataString(cleanName);
             string searchUrl = $"https://www.steamgriddb.com/api/v2/search/autocomplete/{queryName}";
 
-            DebugWindow.Log(() => $"[Cover]     GET {searchUrl}");
+            _diagnostics.Log(() => $"[Cover]     GET {searchUrl}");
             var t0 = sw?.ElapsedMilliseconds ?? 0;
             var request = new HttpRequestMessage(HttpMethod.Get, searchUrl);
             request.Headers.Add("Authorization", $"Bearer {apiKey}");
@@ -714,12 +715,12 @@ public class GameMetadataService
 
             if (!response.IsSuccessStatusCode)
             {
-                DebugWindow.Log(() => $"[Cover]     SteamGridDB search {(int)response.StatusCode} in {t1 - t0}ms");
+                _diagnostics.Log(() => $"[Cover]     SteamGridDB search {(int)response.StatusCode} in {t1 - t0}ms");
                 return null;
             }
 
             var json = await response.Content.ReadAsStringAsync();
-            DebugWindow.Log(() => $"[Cover]     SteamGridDB search 200 in {t1 - t0}ms");
+            _diagnostics.Log(() => $"[Cover]     SteamGridDB search 200 in {t1 - t0}ms");
             using var doc = JsonDocument.Parse(json);
 
             if (doc.RootElement.TryGetProperty("data", out var data) && data.GetArrayLength() > 0)
@@ -731,7 +732,7 @@ public class GameMetadataService
                     // Request up to 10 static grids — we'll prefer JPEG over PNG client-side
                     string gridsUrl = $"https://www.steamgriddb.com/api/v2/grids/game/{gridGameId}?dimensions=600x900&types=static&limit=10";
 
-                    DebugWindow.Log(() => $"[Cover]     GET {gridsUrl}");
+                    _diagnostics.Log(() => $"[Cover]     GET {gridsUrl}");
                     var t2 = sw?.ElapsedMilliseconds ?? 0;
                     var gridsRequest = new HttpRequestMessage(HttpMethod.Get, gridsUrl);
                     gridsRequest.Headers.Add("Authorization", $"Bearer {apiKey}");
@@ -741,7 +742,7 @@ public class GameMetadataService
                     if (gridsResponse.IsSuccessStatusCode)
                     {
                         var gridsJson = await gridsResponse.Content.ReadAsStringAsync();
-                        DebugWindow.Log(() => $"[Cover]     SteamGridDB grids 200 in {t3 - t2}ms");
+                        _diagnostics.Log(() => $"[Cover]     SteamGridDB grids 200 in {t3 - t2}ms");
                         using var gridsDoc = JsonDocument.Parse(gridsJson);
 
                         if (gridsDoc.RootElement.TryGetProperty("data", out var grids) && grids.GetArrayLength() > 0)
@@ -761,30 +762,30 @@ public class GameMetadataService
 
                             if (!string.IsNullOrEmpty(grid.url))
                             {
-                                DebugWindow.Log(() => $"[Cover]     GET {grid.url}");
+                                _diagnostics.Log(() => $"[Cover]     GET {grid.url}");
                                 var t4 = sw?.ElapsedMilliseconds ?? 0;
                                 var imgBytes = await _httpClient.GetByteArrayAsync(grid.url);
                                 var t5 = sw?.ElapsedMilliseconds ?? 0;
                                 await File.WriteAllBytesAsync(localPath, imgBytes);
-                                DebugWindow.Log(() => $"[Cover]     OK {imgBytes.Length / 1024}KB in {t5 - t4}ms — SteamGridDB image ({Path.GetExtension(grid.url)})");
+                                _diagnostics.Log(() => $"[Cover]     OK {imgBytes.Length / 1024}KB in {t5 - t4}ms — SteamGridDB image ({Path.GetExtension(grid.url)})");
                                 return localPath;
                             }
                         }
                     }
                     else
                     {
-                        DebugWindow.Log(() => $"[Cover]     SteamGridDB grids {(int)gridsResponse.StatusCode} in {t3 - t2}ms");
+                        _diagnostics.Log(() => $"[Cover]     SteamGridDB grids {(int)gridsResponse.StatusCode} in {t3 - t2}ms");
                     }
                 }
             }
             else
             {
-                DebugWindow.Log(() => $"[Cover]     SteamGridDB returned 0 results for: \"{cleanName}\"");
+                _diagnostics.Log(() => $"[Cover]     SteamGridDB returned 0 results for: \"{cleanName}\"");
             }
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover]     SteamGridDB exception: {ex.GetType().Name}: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover]     SteamGridDB exception: {ex.GetType().Name}: {ex.Message}");
         }
 
         return null;
@@ -903,7 +904,7 @@ public class GameMetadataService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log(() => $"[Cover] SteamGridDB search error: {ex.Message}");
+            _diagnostics.Log(() => $"[Cover] SteamGridDB search error: {ex.Message}");
         }
         return null;
     }

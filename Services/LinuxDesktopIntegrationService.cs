@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Avalonia.Platform;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services;
 
@@ -17,6 +16,13 @@ namespace OptiscalerClient.Services;
 /// </summary>
 public sealed class LinuxDesktopIntegrationService
 {
+    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
+    public LinuxDesktopIntegrationService(IDiagnosticSink? diagnostics = null)
+    {
+        _diagnostics = diagnostics ?? AppServices.Diagnostics;
+    }
+
     private const string DesktopId = "optiscaler-client.desktop";
     private const string WmClass = "OptiscalerClient";
     private const string GeneratedMarker = "X-OptiscalerClient-Generated=true";
@@ -53,11 +59,11 @@ public sealed class LinuxDesktopIntegrationService
 
             Directory.CreateDirectory(Path.GetDirectoryName(userDesktopPath)!);
             File.WriteAllText(userDesktopPath, content);
-            DebugWindow.Log($"[DesktopIntegration] Registered {userDesktopPath} -> {exePath}");
+            _diagnostics.Log($"[DesktopIntegration] Registered {userDesktopPath} -> {exePath}");
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[DesktopIntegration] Failed to register desktop entry: {ex.Message}");
+            _diagnostics.Log($"[DesktopIntegration] Failed to register desktop entry: {ex.Message}");
         }
     }
 
@@ -116,7 +122,7 @@ public sealed class LinuxDesktopIntegrationService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[DesktopIntegration] Failed to write icon: {ex.Message}");
+            AppServices.Diagnostics.Log($"[DesktopIntegration] Failed to write icon: {ex.Message}");
             return null;
         }
     }
@@ -144,7 +150,7 @@ public sealed class LinuxDesktopIntegrationService
         if (File.Exists(path) && File.ReadAllText(path).Contains(GeneratedMarker))
         {
             File.Delete(path);
-            DebugWindow.Log($"[DesktopIntegration] Removed {path}: a packaged entry now provides it.");
+            AppServices.Diagnostics.Log($"[DesktopIntegration] Removed {path}: a packaged entry now provides it.");
         }
     }
 

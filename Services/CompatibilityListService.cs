@@ -25,7 +25,6 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 using static OptiscalerClient.Helpers.HttpRetryHelper;
 
 namespace OptiscalerClient.Services
@@ -38,6 +37,8 @@ namespace OptiscalerClient.Services
     /// </summary>
     public class CompatibilityListService
     {
+        private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
         // Raw markdown source — a GitHub wiki page's raw content is served straight from a
         // static CDN host (not api.github.com), so it doesn't count against the GitHub REST API
         // rate limit used elsewhere in the app.
@@ -109,13 +110,14 @@ namespace OptiscalerClient.Services
         private static GameWikiDetailsCache _gameWikiCache = new();
         private static bool _gameWikiLoadedFromDisk;
 
-        public CompatibilityListService()
+        public CompatibilityListService(IDiagnosticSink? diagnostics = null)
         {
+            _diagnostics = diagnostics ?? AppServices.Diagnostics;
             _cacheFile = Path.Combine(AppPaths.GetAppDataRoot(), "compatibility_list_cache.json");
             _gameWikiCacheFile = Path.Combine(AppPaths.GetAppDataRoot(), "game_wiki_details_cache.json");
             // Reuses ComponentManagementService's already-loaded (and shared/static) AppConfiguration
             // instead of re-implementing config load/save just for one cooldown timestamp.
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
 
             lock (_lock)
             {
@@ -152,7 +154,7 @@ namespace OptiscalerClient.Services
                 if (GameNameMatcher.TryFuzzyMatch(gameName, _tokenizedEntries, out var fuzzyMatch) && fuzzyMatch != null)
                 {
                     entry = fuzzyMatch;
-                    DebugWindow.Log($"[CompatList] Fuzzy-matched '{gameName}' -> '{fuzzyMatch.GameName}'.");
+                    _diagnostics.Log($"[CompatList] Fuzzy-matched '{gameName}' -> '{fuzzyMatch.GameName}'.");
                     return true;
                 }
             }
@@ -179,7 +181,7 @@ namespace OptiscalerClient.Services
             lock (_lock) { hasUsableCache = _cache.Entries.Count > 0 && _cache.SchemaVersion >= CacheSchemaVersion; }
             if (hasUsableCache && lastCheck.HasValue && (DateTime.UtcNow - lastCheck.Value).TotalHours < CooldownHours)
             {
-                DebugWindow.Log($"[CompatList] Skipping refresh, last check was {(DateTime.UtcNow - lastCheck.Value):hh\\:mm\\:ss} ago.");
+                _diagnostics.Log($"[CompatList] Skipping refresh, last check was {(DateTime.UtcNow - lastCheck.Value):hh\\:mm\\:ss} ago.");
                 return;
             }
 
@@ -187,7 +189,7 @@ namespace OptiscalerClient.Services
             // than issuing another request for the same global list.
             if (System.Threading.Interlocked.CompareExchange(ref _refreshInProgress, 1, 0) != 0)
             {
-                DebugWindow.Log("[CompatList] Refresh already in progress — reusing it.");
+                _diagnostics.Log("[CompatList] Refresh already in progress — reusing it.");
                 return;
             }
 
@@ -202,7 +204,7 @@ namespace OptiscalerClient.Services
                 var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), RawMarkdownUrl, maxRetries: 2, timeoutSeconds: 20);
                 if (!response.IsSuccessStatusCode)
                 {
-                    DebugWindow.Log($"[CompatList] Fetch failed with HTTP {(int)response.StatusCode} — keeping existing cache.");
+                    _diagnostics.Log($"[CompatList] Fetch failed with HTTP {(int)response.StatusCode} — keeping existing cache.");
                     return;
                 }
 
@@ -213,7 +215,7 @@ namespace OptiscalerClient.Services
                 {
                     var preview = markdown.Length > 120 ? markdown.Substring(0, 120) : markdown;
                     preview = preview.Replace("\n", "\\n").Replace("\r", "");
-                    DebugWindow.Log($"[CompatList] Parsed 0 entries — HTTP {(int)response.StatusCode}, {markdown.Length} chars received, starts with: \"{preview}\". Assuming a transient/format issue, keeping existing cache.");
+                    _diagnostics.Log($"[CompatList] Parsed 0 entries — HTTP {(int)response.StatusCode}, {markdown.Length} chars received, starts with: \"{preview}\". Assuming a transient/format issue, keeping existing cache.");
                     return;
                 }
 
@@ -223,13 +225,13 @@ namespace OptiscalerClient.Services
                     SaveCache();
                     RebuildLookup();
                 }
-                DebugWindow.Log($"[CompatList] Refreshed: {entries.Count} entries.");
+                _diagnostics.Log($"[CompatList] Refreshed: {entries.Count} entries.");
             }
             catch (Exception ex)
             {
                 // Deliberately swallowed: this is a background refresh the user never asked for,
                 // so a network hiccup must never surface a dialog or break app startup.
-                DebugWindow.Log($"[CompatList] Refresh failed (will use existing cache): {ex.Message}");
+                _diagnostics.Log($"[CompatList] Refresh failed (will use existing cache): {ex.Message}");
             }
             finally
             {
@@ -269,7 +271,7 @@ namespace OptiscalerClient.Services
                 var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), rawUrl, maxRetries: 1, timeoutSeconds: 15);
                 if (!response.IsSuccessStatusCode)
                 {
-                    DebugWindow.Log($"[CompatList] No individual wiki page for '{slug}' (HTTP {(int)response.StatusCode}).");
+                    _diagnostics.Log($"[CompatList] No individual wiki page for '{slug}' (HTTP {(int)response.StatusCode}).");
                     return GetCachedGameWikiDetailsOrNull(slug);
                 }
 
@@ -277,7 +279,7 @@ namespace OptiscalerClient.Services
                 var details = ParseGameWikiPage(asciidoc, pageUrl);
                 if (details == null)
                 {
-                    DebugWindow.Log($"[CompatList] Could not parse individual wiki page for '{slug}'.");
+                    _diagnostics.Log($"[CompatList] Could not parse individual wiki page for '{slug}'.");
                     return GetCachedGameWikiDetailsOrNull(slug);
                 }
 
@@ -290,7 +292,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[CompatList] Failed to fetch individual wiki page for '{slug}': {ex.Message}");
+                _diagnostics.Log($"[CompatList] Failed to fetch individual wiki page for '{slug}': {ex.Message}");
                 return GetCachedGameWikiDetailsOrNull(slug);
             }
         }
@@ -423,12 +425,12 @@ namespace OptiscalerClient.Services
                 {
                     var json = File.ReadAllText(_gameWikiCacheFile);
                     _gameWikiCache = JsonSerializer.Deserialize(json, OptimizerContext.Default.GameWikiDetailsCache) ?? new();
-                    DebugWindow.Log($"[CompatList] Loaded {_gameWikiCache.BySlug.Count} cached game wiki page(s) from disk.");
+                    _diagnostics.Log($"[CompatList] Loaded {_gameWikiCache.BySlug.Count} cached game wiki page(s) from disk.");
                 }
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[CompatList] Failed to load game wiki details cache: {ex.Message}");
+                _diagnostics.Log($"[CompatList] Failed to load game wiki details cache: {ex.Message}");
             }
         }
 
@@ -443,7 +445,7 @@ namespace OptiscalerClient.Services
                 }
                 catch (Exception ex)
                 {
-                    DebugWindow.Log($"[CompatList] Failed to save game wiki details cache: {ex.Message}");
+                    _diagnostics.Log($"[CompatList] Failed to save game wiki details cache: {ex.Message}");
                 }
             }
         }
@@ -511,7 +513,7 @@ namespace OptiscalerClient.Services
                 catch (Exception ex)
                 {
                     // A single malformed row (hand-edited wiki) shouldn't abort the whole parse.
-                    DebugWindow.Log($"[CompatList] Skipped malformed row: {ex.Message}");
+                    AppServices.Diagnostics.Log($"[CompatList] Skipped malformed row: {ex.Message}");
                 }
             }
 
@@ -648,7 +650,7 @@ namespace OptiscalerClient.Services
                     }
                     else
                     {
-                        DebugWindow.Log($"[CompatList] Duplicate normalized name '{key}' — keeping first occurrence.");
+                        AppServices.Diagnostics.Log($"[CompatList] Duplicate normalized name '{key}' — keeping first occurrence.");
                     }
 
                     tokenized.Add((entry, GameNameMatcher.Tokenize(entry.GameName)));
@@ -670,12 +672,12 @@ namespace OptiscalerClient.Services
                         var json = File.ReadAllText(_cacheFile);
                         _cache = JsonSerializer.Deserialize(json, OptimizerContext.Default.CompatibilityListCache) ?? new();
                         RebuildLookup();
-                        DebugWindow.Log($"[CompatList] Loaded {_cache.Entries.Count} entries from local cache.");
+                        _diagnostics.Log($"[CompatList] Loaded {_cache.Entries.Count} entries from local cache.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    DebugWindow.Log($"[CompatList] Failed to load local cache: {ex.Message}");
+                    _diagnostics.Log($"[CompatList] Failed to load local cache: {ex.Message}");
                 }
             }
         }
@@ -691,7 +693,7 @@ namespace OptiscalerClient.Services
                 }
                 catch (Exception ex)
                 {
-                    DebugWindow.Log($"[CompatList] Failed to save local cache: {ex.Message}");
+                    _diagnostics.Log($"[CompatList] Failed to save local cache: {ex.Message}");
                 }
             }
         }

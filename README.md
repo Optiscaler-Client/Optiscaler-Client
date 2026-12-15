@@ -1,6 +1,6 @@
 # ✦ OptiScaler Client
 
-[![GitHub Release](https://img.shields.io/github/v/release/Optiscaler-Client/Optiscaler-Client?style=flat-square&color=8A2BE2)](https://github.com/Optiscaler-Client/Optiscaler-Client/releases/tag/OptiscalerClient-1.0.9)
+[![GitHub Release](https://img.shields.io/github/v/release/Optiscaler-Client/Optiscaler-Client?style=flat-square&color=8A2BE2)](https://github.com/Optiscaler-Client/Optiscaler-Client/releases/tag/OptiscalerClient-1.1.0)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-yellow.svg?style=flat-square)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D4?style=flat-square&logo=windows)](https://www.microsoft.com/windows)
 [![Platform: Linux](https://img.shields.io/badge/Platform-Linux-E95420?style=flat-square&logo=linux)](https://www.linux.org)
@@ -122,7 +122,7 @@ Optional integrations, enabled from **Settings → Experimental**:
 
 ### Localization
 
-Full interface translation in **14 languages**:
+Full interface translation in **15 languages**:
 
 | Language | Language |
 |---|---|
@@ -133,6 +133,7 @@ Full interface translation in **14 languages**:
 | 🇮🇹 Italian | 🇷🇺 Russian |
 | 🇧🇷 Portuguese (Brazil) | 🇹🇷 Turkish |
 | 🇨🇳 Chinese (Simplified) | 🇹🇼 Chinese (Traditional) |
+| 🇺🇦 Ukrainian | |
 
 ---
 
@@ -224,9 +225,13 @@ To generate self-contained, single-file binaries matching the official releases:
 
 - **Nix / NixOS:**
   ```bash
-  nix flake update
   nix build .#default -L
   ```
+
+  The committed `flake.lock` pins nixpkgs and flake-utils, so the default command above
+  reproduces the same inputs as CI. Running `nix flake update` is a deliberate maintenance
+  step: it rewrites `flake.lock` to newer revisions and should only be done when you
+  intend to move the whole flake forward (then build and test again).
 
 ---
 
@@ -274,6 +279,8 @@ We welcome contributions! If you'd like to improve OptiScaler Client:
 3. **Commit** your changes (`git commit -m 'Add some AmazingFeature'`).
 4. **Push** to the branch (`git push origin feature/AmazingFeature`).
 5. Open a **Pull Request**.
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the test commands, changelog format and localization requirements.
 
 ---
 

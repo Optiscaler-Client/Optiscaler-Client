@@ -80,6 +80,8 @@ dist/
 # Git worktrees
 .worktrees/
 
-# AppImage build artifacts
+# Packaging build artifacts (final outputs land in dist/)
 *.AppImage
+*.flatpak
 packaging/appimage/build/
+packaging/flatpak/build/

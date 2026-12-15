@@ -61,6 +61,7 @@
     <x:String x:Key="TxtRemoveGameTip">수동으로 추가된 게임 제거</x:String>
     <x:String x:Key="TxtRemoveGameTitle">게임 제거</x:String>
     <x:String x:Key="TxtRemoveGameConfirm">목록에서 '{0}'을(를) 제거하시겠습니까?</x:String>
+    <x:String x:Key="TxtLinuxSteamOnlyNotice">Linux에서는 Steam 게임만 자동으로 감지됩니다. 다른 플랫폼은 지원되지 않습니다.</x:String>
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">로컬 버전 관리</x:String>
@@ -296,17 +297,9 @@
     <x:String x:Key="TxtUpdateAvailableTitle">업데이트 가능</x:String>
     <x:String x:Key="TxtUpdateAvailablePopupMessage">OptiScaler Client의 새 버전을 사용할 수 있습니다: v{0}. 현재 v{1} 버전을 사용 중입니다.</x:String>
     <x:String x:Key="TxtUpdateAvailableViewGithub">GitHub에서 보기</x:String>
-    <x:String x:Key="TxtUpdateAvailableMsg">Optiscaler Client의 새 버전을 사용할 수 있습니다 (v{0}).&#x0a;지금 다운로드하여 설치하시겠습니까?</x:String>
-    <x:String x:Key="TxtUpdatingApp">응용 프로그램 업데이트 중...</x:String>
-    <x:String x:Key="TxtUpdateReady">업데이트 준비 완료</x:String>
-    <x:String x:Key="TxtUpdateReadyMsg">업데이트가 다운로드되었습니다. 설치를 완료하기 위해 응용 프로그램이 지금 다시 시작됩니다.</x:String>
     <x:String x:Key="TxtUpdateError">업데이트 오류</x:String>
     <x:String x:Key="TxtNoUpdateFound">응용 프로그램이 이미 최신 버전입니다.</x:String>
     <x:String x:Key="TxtUpdateCheckError">업데이트를 확인하는 데 문제가 발생했습니다. 나중에 다시 시도하세요.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsg">새 버전(v{0})을 사용할 수 있지만, 이 설치는 패키지 관리자(AUR, Nix 등)로 관리되는 것으로 보입니다. 앱 내에서가 아니라 그곳에서 업데이트해 주세요.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsgGeneric">이 설치는 패키지 관리자(AUR, Nix 등)로 관리되는 것으로 보입니다. 앱 내에서가 아니라 그곳에서 업데이트해 주세요.</x:String>
 
     <x:String x:Key="TxtBtnBulkInstall">일괄 설치</x:String>
     <x:String x:Key="TxtBtnFilters">필터</x:String>
@@ -1084,11 +1077,11 @@
     <x:String x:Key="TxtUpscalingQualityApplyError">업스케일링 품질 설정을 적용할 수 없습니다:</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">출력 해상도로부터 내부 입력 해상도를 계산할 때 사용할 배율을 선택하세요.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">사용자 지정 업스케일링 품질</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 새 기능: HelixSR 실험적 지원, RX 6000 및 RX 7000용 INT8 교체로 FSR 4.1.2 SDK 빌드 제공.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 새 기능: 새 Epic Games Launcher로 설치한 게임을 제목과 표지와 함께 감지합니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 수정: XeSS MFG 잠금 해제(XeFGUnlock)가 이제 로드되며, OptiScaler에 포함된 런타임으로도 XeSS 프레임 생성을 사용할 수 있습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: OptiScaler를 업데이트하거나 제거해도 게임의 plugins 폴더에 있는 다른 모드(예: Cyber Engine Tweaks)가 더 이상 삭제되지 않습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 밖에도 많은 수정과 성능 개선이 있습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 신규: 우크라이나어(Українська) 지원을 추가하여 총 15개 언어로 전체 UI를 제공합니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 개선: 안정성, 보안 및 아키텍처 대폭 개편 — 안전한 압축 해제, 해시 검증, 원자적 Steam 설정 저장 및 롤백 보호 강화.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 개선: 독립형 Flatpak 런타임을 Freedesktop 26.08로 업데이트하고 재현 가능한 패키징 및 SHA-256 체크섬을 추가했습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: 수동 설치된 OptiScaler DLL(예: version.dll) 위에 설치·변경 시 ReShade로 오인해 ReShade64.dll을 만들고 이중 로드 충돌이 발생하던 문제를 수정했습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 외 프록시, 설정 및 UI 관련 다수의 수정 사항이 포함되었습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
@@ -1177,4 +1170,9 @@
     <x:String x:Key="TxtDlssgSm86BadgeTooltip">sdli1995/dlssg_for_sm86 — 비공식·실험적, 사용 책임은 본인에게</x:String>
     <x:String x:Key="TxtDlssgSm86CacheEmpty">캐시된 DLSS FG for RTX 20/30 빌드가 없습니다.</x:String>
     <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · 런타임 {1}</x:String>
+    <x:String x:Key="TxtAdd">추가</x:String>
+    <x:String x:Key="TxtProfileSavedToast">프로필을 만들고 선택했습니다.</x:String>
+    <x:String x:Key="TxtSetupNrDanielInstallFailed">danielblnc 모드를 설치하지 못했습니다.</x:String>
+    <x:String x:Key="TxtTooltipFakenvapi">AMD/Intel GPU에서 Nvidia API를 에뮬레이션해 게임이 Nvidia Reflex를 쓸 수 있게 합니다(AMD Anti-Lag 2 또는 LatencyFleX로 변환). 일부 프레임 생성 구성에 필요합니다.&#10;&#10;OptiScaler 0.9 이전 버전이나 사용자 빌드에서만 표시됩니다. 최신 버전에는 이미 포함되어 있습니다.</x:String>
+    <x:String x:Key="TxtTooltipNukemFG">DLSS 프레임 생성을 FSR 3 프레임 생성으로 바꾸는 Nukem의 모드(dlssg-to-fsr3)로, DLSS-G를 지원하는 게임에서 어떤 GPU로든 프레임 생성을 쓸 수 있습니다.&#10;&#10;OptiScaler 0.9 이전 버전이나 사용자 빌드에서만 표시됩니다. 최신 버전에는 이미 포함되어 있습니다.</x:String>
 </ResourceDictionary>

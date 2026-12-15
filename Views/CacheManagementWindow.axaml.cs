@@ -22,8 +22,9 @@ namespace OptiscalerClient.Views
     public partial class CacheManagementWindow : Window, IGamepadInputHost
     {
         private static readonly FontFamily IconFont = new("avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular");
+        private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
-        private readonly DlssNrOnAmdService _dlssNrService = new();
+        private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
         private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
         private readonly AmdNrBridgeService _amdNrBridgeService = new();
         private bool _isAnimatingClose;
@@ -839,7 +840,7 @@ namespace OptiscalerClient.Views
             var versions = _dlssNrService.GetDownloadedVersions();
             var sizes = versions.ToDictionary(v => v, v => GetDirectorySizeBytes(_dlssNrService.GetCachePath(v)));
 
-            var isLinux = !OperatingSystem.IsWindows();
+            var isLinux = !_platform.IsWindows();
             var linuxVersions = isLinux ? _dlssNrLinuxWrapperService.GetDownloadedVersions() : new List<string>();
             var linuxSizes = linuxVersions.ToDictionary(v => v, v => GetDirectorySizeBytes(_dlssNrLinuxWrapperService.GetCachePath(v)));
             // AMD-NR-bridge ("Mod + OptiScaler") downloads — deleting one is harmless: installs

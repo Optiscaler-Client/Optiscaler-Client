@@ -8,12 +8,9 @@ namespace OptiscalerClient.Services;
 
 [SupportedOSPlatform("windows")]
 
-public class UbisoftScanner : IGameScanner
+public class UbisoftScanner : GameScannerBase
 {
-    public Task<List<Game>> ScanAsync(CancellationToken cancellationToken = default)
-    => Task.Run(() => Scan(cancellationToken), cancellationToken);
-
-    private List<Game> Scan(CancellationToken cancellationToken = default)
+    protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
 

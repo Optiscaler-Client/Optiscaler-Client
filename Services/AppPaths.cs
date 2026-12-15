@@ -14,9 +14,33 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+using System;
 using System.IO;
 
 namespace OptiscalerClient.Services;
+
+/// <summary>
+/// Minimal delegate seam for the two services whose source files are linked verbatim into the
+/// BCL-only unit-test assembly (BackupStoreService and SteamLaunchOptionsService). Those files
+/// cannot reference the app's IDiagnosticSink type, but they must not reference a UI window either.
+/// AppServices wires these delegates to the shared IDiagnosticSink at startup; in the test assembly
+/// they stay no-ops, exactly like NullDiagnosticSink.
+/// </summary>
+public static class ServiceLog
+{
+    private static Action<string>? _log;
+    private static Action<Func<string>>? _logLazy;
+
+    internal static void Use(Action<string> log, Action<Func<string>> logLazy)
+    {
+        _log = log;
+        _logLazy = logLazy;
+    }
+
+    public static void Log(string message) => _log?.Invoke(message);
+
+    public static void Log(Func<string> messageFactory) => _logLazy?.Invoke(messageFactory);
+}
 
 /// <summary>
 /// Resolves the app's per-user data directory (config, games.json, backups, cache, logs).
@@ -30,6 +54,26 @@ public static class AppPaths
 {
     private static readonly object _lock = new();
     private static volatile string? _cachedRoot;
+
+    /// <summary>
+    /// Pure path decision, separated from environment/directory side effects so every fallback
+    /// branch can be verified without touching the real user profile.
+    /// </summary>
+    internal static string ResolveAppDataRoot(
+        string? overrideRoot, string appData, string? xdgConfigHome, string? home, string baseDirectory)
+    {
+        if (!string.IsNullOrWhiteSpace(overrideRoot))
+            return overrideRoot;
+
+        if (string.IsNullOrEmpty(appData))
+        {
+            appData = !string.IsNullOrEmpty(xdgConfigHome) ? xdgConfigHome
+                    : !string.IsNullOrEmpty(home) ? Path.Combine(home, ".config")
+                    : baseDirectory;
+        }
+
+        return Path.Combine(appData, "OptiscalerClient");
+    }
 
     public static string GetAppDataRoot()
     {
@@ -45,26 +89,11 @@ public static class AppPaths
         // config.json and Backups\ — that clobbers their settings and makes tests depend on, and
         // interfere with, each other's leftovers. Unset in normal use.
         var overrideRoot = Environment.GetEnvironmentVariable("OPTISCALER_CLIENT_APPDATA");
-        if (!string.IsNullOrWhiteSpace(overrideRoot))
-        {
-            Directory.CreateDirectory(overrideRoot);
-            _cachedRoot = overrideRoot;
-            return _cachedRoot;
-        }
-
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        var home = Environment.GetEnvironmentVariable("HOME");
 
-        if (string.IsNullOrEmpty(appData))
-        {
-            var xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-            var home = Environment.GetEnvironmentVariable("HOME");
-
-            appData = !string.IsNullOrEmpty(xdgConfigHome) ? xdgConfigHome
-                    : !string.IsNullOrEmpty(home) ? Path.Combine(home, ".config")
-                    : AppContext.BaseDirectory;
-        }
-
-        var dir = Path.Combine(appData, "OptiscalerClient");
+        var dir = ResolveAppDataRoot(overrideRoot, appData, xdgConfigHome, home, AppContext.BaseDirectory);
         Directory.CreateDirectory(dir);
 
         _cachedRoot = dir;

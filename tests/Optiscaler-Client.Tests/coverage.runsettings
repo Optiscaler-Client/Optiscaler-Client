@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <!--
+            Production sources are linked into the test assembly itself, so the test assembly must be
+            instrumented. The test classes are then excluded by file so the percentage describes
+            shipped code only.
+          -->
+          <IncludeTestAssembly>true</IncludeTestAssembly>
+          <ExcludeByFile>**/Optiscaler-Client.Tests/*.cs</ExcludeByFile>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

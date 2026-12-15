@@ -4,12 +4,9 @@ using System.Linq;
 
 namespace OptiscalerClient.Services;
 
-public class XboxScanner : IGameScanner
+public class XboxScanner : GameScannerBase
 {
-    public Task<List<Game>> ScanAsync(CancellationToken cancellationToken = default)
-    => Task.Run(() => Scan(cancellationToken), cancellationToken);
-
-    private List<Game> Scan(CancellationToken cancellationToken = default)
+    protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
 

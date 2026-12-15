@@ -61,6 +61,7 @@
     <x:String x:Key="TxtRemoveGameTip">Verwijder handmatig toegevoegde game</x:String>
     <x:String x:Key="TxtRemoveGameTitle">Verwijder Game</x:String>
     <x:String x:Key="TxtRemoveGameConfirm">Weet u zeker dat u '{0}' uit de lijst wilt verwijderen?</x:String>
+    <x:String x:Key="TxtLinuxSteamOnlyNotice">Op Linux worden alleen Steam-games automatisch gedetecteerd. Andere platformen worden niet ondersteund.</x:String>
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">Beheer Lokale Versies</x:String>
@@ -330,17 +331,9 @@
     <x:String x:Key="TxtUpdateAvailableTitle">Update Beschikbaar</x:String>
     <x:String x:Key="TxtUpdateAvailablePopupMessage">Er is een nieuwe versie van OptiScaler Client beschikbaar: v{0}. Je gebruikt momenteel v{1}.</x:String>
     <x:String x:Key="TxtUpdateAvailableViewGithub">Bekijk op GitHub</x:String>
-    <x:String x:Key="TxtUpdateAvailableMsg">Een nieuwe versie van Optiscaler Client is beschikbaar (v{0}).&#x0a;Wilt u deze nu downloaden en installeren?</x:String>
-    <x:String x:Key="TxtUpdatingApp">App updaten...</x:String>
-    <x:String x:Key="TxtUpdateReady">Update Klaar</x:String>
-    <x:String x:Key="TxtUpdateReadyMsg">De update is gedownload. De applicatie zal nu herstarten om de installatie te voltooien.</x:String>
     <x:String x:Key="TxtUpdateError">Update Fout</x:String>
     <x:String x:Key="TxtNoUpdateFound">De applicatie is al up-to-date.</x:String>
     <x:String x:Key="TxtUpdateCheckError">Er was een probleem bij het controleren op updates. Probeer het later opnieuw.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsg">Er is een nieuwe versie beschikbaar (v{0}), maar deze installatie lijkt te worden beheerd door een pakketbeheerder (bijv. AUR, Nix). Werk deze daar bij in plaats van in de app.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsgGeneric">Deze installatie lijkt te worden beheerd door een pakketbeheerder (bijv. AUR, Nix). Werk deze daar bij in plaats van in de app.</x:String>
 
     <x:String x:Key="TxtBtnBulkInstall">Bulk Installatie</x:String>
     <x:String x:Key="TxtBtnFilters">Filters</x:String>
@@ -1088,11 +1081,11 @@ Deze versie is niet beschikbaar om te downloaden. Controleer uw internetverbindi
     <x:String x:Key="TxtUpscalingQualityApplyError">De upscaling-kwaliteitsconfiguratie kon niet worden toegepast:</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Kies de deler die wordt gebruikt om de interne invoerresolutie te berekenen op basis van de outputresolutie.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Aangepaste upscaling-kwaliteit</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nieuw: experimentele ondersteuning voor HelixSR, en FSR 4.1.2 SDK-builds als INT8-swaps voor RX 6000 en RX 7000.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Nieuw: games die met de nieuwe Epic Games Launcher zijn geïnstalleerd, worden nu gedetecteerd, met titels en covers.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Opgelost: de XeSS MFG-ontgrendeling (XeFGUnlock) wordt nu geladen, en XeSS Frame Generation wordt aangeboden met de runtime die bij OptiScaler zit.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Opgelost: OptiScaler bijwerken of verwijderen wist geen andere mods meer uit de plugins-map van de game (bijv. Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …en nog veel meer oplossingen en prestatieverbeteringen. Bekijk het volledige changelog op GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Nieuw: Ondersteuning voor Oekraïens (Українська), waarmee de interface nu volledig beschikbaar is in 15 talen.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Verbeterd: Grote stabiliteits-, veiligheids- en architectuurverbetering — veilig uitpakken, hashverificatie, atomaire Steam-configuratieschrijfacties en sterkere rollback-bescherming.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbeterd: Standalone Flatpak-runtime bijgewerkt naar Freedesktop 26.08, met reproduceerbare releases en SHA-256-checksums.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Opgelost: Installeren of wisselen over een handmatige OptiScaler-DLL (zoals version.dll) herkent deze niet langer foutief als ReShade en voorkomt een dubbele-OptiScaler-crash.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …en nog veel meer proxy-, configuratie- en UI-oplossingen. Bekijk de volledige changelog op GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
@@ -1181,4 +1174,9 @@ Deze versie is niet beschikbaar om te downloaden. Controleer uw internetverbindi
     <x:String x:Key="TxtDlssgSm86BadgeTooltip">sdli1995/dlssg_for_sm86 — onofficieel, experimenteel, op eigen risico</x:String>
     <x:String x:Key="TxtDlssgSm86CacheEmpty">Geen builds van DLSS FG voor RTX 20/30 in de cache.</x:String>
     <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · runtime {1}</x:String>
+    <x:String x:Key="TxtAdd">Toevoegen</x:String>
+    <x:String x:Key="TxtProfileSavedToast">Profiel is aangemaakt en geselecteerd.</x:String>
+    <x:String x:Key="TxtSetupNrDanielInstallFailed">Kan de mod van danielblnc niet installeren.</x:String>
+    <x:String x:Key="TxtTooltipFakenvapi">Emuleert de Nvidia-API op AMD/Intel-GPU's zodat games Nvidia Reflex kunnen gebruiken, vertaald naar AMD Anti-Lag 2 of LatencyFleX. Sommige frame generation-configuraties hebben het nodig.&#10;&#10;Alleen zichtbaar bij OptiScaler-versies ouder dan 0.9 of aangepaste builds; nieuwere versies bevatten het al.</x:String>
+    <x:String x:Key="TxtTooltipNukemFG">Nukems mod (dlssg-to-fsr3) die DLSS Frame Generation vervangt door FSR 3 Frame Generation, zodat games met DLSS-G frame generation op elke GPU kunnen gebruiken.&#10;&#10;Alleen zichtbaar bij OptiScaler-versies ouder dan 0.9 of aangepaste builds; nieuwere versies bevatten het al.</x:String>
 </ResourceDictionary>

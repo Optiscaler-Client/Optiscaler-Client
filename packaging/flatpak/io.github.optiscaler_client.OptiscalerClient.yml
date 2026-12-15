@@ -1,6 +1,6 @@
 app-id: io.github.optiscaler_client.OptiscalerClient
 runtime: org.freedesktop.Platform
-runtime-version: "24.08"
+runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 command: OptiscalerClient
 finish-args:
@@ -16,6 +16,7 @@ modules:
     build-commands:
       - mkdir -p /app/bin
       - cp -r publish/. /app/bin/
+      - rm -f /app/bin/optiscaler-client.version
       - chmod +x /app/bin/OptiscalerClient
       - install -Dm644 optiscaler-client.desktop /app/share/applications/io.github.optiscaler_client.OptiscalerClient.desktop
       - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/io.github.optiscaler_client.OptiscalerClient.png

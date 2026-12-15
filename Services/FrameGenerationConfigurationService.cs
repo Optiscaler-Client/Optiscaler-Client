@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 
@@ -64,7 +65,10 @@ public sealed class FrameGenerationConfigurationService : IFrameGenerationConfig
         bool dx12 = files.Contains("d3d12.dll") || files.Contains("d3d12core.dll") ||
                     !string.IsNullOrEmpty(game.DlssFrameGenVersion) || hasFsr3 || hasXeFg;
         bool vulkan = files.Contains("vulkan-1.dll") || files.Contains("amd_fidelityfx_vk.dll");
-        bool antiCheat = files.Overlaps(AntiCheatHelper.Files);
+        // Steam install scripts can declare Denuvo/Elytra without dropping a known DLL into the
+        // game folder. Treat that as anti-cheat too — GameAnalyzerService already does; this gate
+        // must not be more permissive or it would offer FG injection to a protected game.
+        bool antiCheat = files.Overlaps(AntiCheatHelper.Files) || AntiCheatHelper.DeclaredInSteamScript(root);
         bool arc = gpu?.Vendor == GpuVendor.Intel &&
                    (gpu.Name.Contains("Arc", StringComparison.OrdinalIgnoreCase) || gpu.Name.Contains("Battlemage", StringComparison.OrdinalIgnoreCase));
         bool supportsDynamicMfg = gpu != null && gpu.Vendor switch
@@ -394,6 +398,23 @@ public sealed class FrameGenerationConfigurationService : IFrameGenerationConfig
         return parsed >= new Version(0, 10);
     }
 
+    // The linked-source test assembly supplies a tiny ComponentManagementService stand-in whose
+    // CacheRootOverride redirects this probe. Look the override up by name instead of constructing
+    // that service: in production there is no override and the path is the real Cache/OptiScaler/{
+    // version} layout, computed with the same pure sanitizer the component facade uses.
+    private static readonly PropertyInfo? CacheRootOverrideProperty = typeof(FrameGenerationConfigurationService).Assembly
+        .GetType("OptiscalerClient.Services.ComponentManagementService")?
+        .GetProperty("CacheRootOverride", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+
+    private static string ResolveCachedIniPath(string version)
+    {
+        var cacheRoot = CacheRootOverrideProperty?.GetValue(null) as string;
+        var cacheDir = string.IsNullOrEmpty(cacheRoot)
+            ? Path.Combine(AppPaths.GetAppDataRoot(), "Cache")
+            : cacheRoot!;
+        return Path.Combine(cacheDir, "OptiScaler", SafePath.SanitizeSegment(version), "OptiScaler.ini");
+    }
+
     /// <summary>Looks for the exact release's own OptiScaler.ini in the local download cache and
     /// checks whether it ships the FGNvngxReplacement key. Returns false (nothing to report) if the
     /// release hasn't been downloaded/cached yet.</summary>
@@ -402,7 +423,7 @@ public sealed class FrameGenerationConfigurationService : IFrameGenerationConfig
         supportsNvngxReplacement = false;
         try
         {
-            var cachedIniPath = Path.Combine(new ComponentManagementService().GetOptiScalerCachePath(optiscalerVersion), "OptiScaler.ini");
+            var cachedIniPath = ResolveCachedIniPath(optiscalerVersion);
             if (!File.Exists(cachedIniPath))
                 return false;
 
@@ -427,7 +448,16 @@ public sealed class FrameGenerationConfigurationService : IFrameGenerationConfig
     {
         try
         {
-            return Directory.Exists(path) ? Directory.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+            if (!Directory.Exists(path)) return DateTime.MinValue;
+            var stamp = Directory.GetLastWriteTimeUtc(path);
+            // A script's contents can change without the directory changing (no files added or
+            // removed), so its own mtime must invalidate cached capabilities as well.
+            foreach (var vdf in Directory.EnumerateFiles(path, "*.vdf"))
+            {
+                var vdfStamp = File.GetLastWriteTimeUtc(vdf);
+                if (vdfStamp > stamp) stamp = vdfStamp;
+            }
+            return stamp;
         }
         catch
         {

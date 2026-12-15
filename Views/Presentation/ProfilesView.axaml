@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:OptiscalerClient"
+             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
+             xmlns:models="clr-namespace:OptiscalerClient.Models"
+             mc:Ignorable="d"
+             x:Class="OptiscalerClient.Views.Presentation.ProfilesView">
+    <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+        <converters:BitmapValueConverter x:Key="BitmapValueConverter"/>
+        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+    </UserControl.Resources>
+             <Grid Name="ViewProfiles" Opacity="0" IsHitTestVisible="False">
+                 <Grid.Transitions>
+                     <Transitions>
+                         <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                     </Transitions>
+                 </Grid.Transitions>
+                 <Grid.RowDefinitions>
+                     <RowDefinition Height="Auto"/>
+                     <RowDefinition Height="*"/>
+                 </Grid.RowDefinitions>
+
+                 <!-- Header -->
+                 <Border Grid.Row="0"
+                         Background="{StaticResource BrBgDeep}"
+                         BorderBrush="{StaticResource BrBorderSubtle}"
+                         BorderThickness="0,0,0,1"
+                         Padding="24,18">
+                     <Grid ColumnDefinitions="*,Auto">
+                     <StackPanel VerticalAlignment="Center">
+                         <TextBlock Text="{DynamicResource TxtProfViewTitle}"
+                                    FontSize="20"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource BrTextPrimary}"/>
+                         <TextBlock Text="{DynamicResource TxtProfViewDesc}"
+                                    FontSize="12"
+                                    Foreground="{StaticResource BrTextSecondary}"
+                                    Margin="0,2,0,0"/>
+                     </StackPanel>
+                     <Button Grid.Column="1"
+                                 Classes="ContextHelpBtn"
+                                 Tag="profiles"
+                                 VerticalAlignment="Center"
+                                 ToolTip.Tip="{DynamicResource TxtContextHelpTip}"
+                                 Click="BtnContextHelp_Click"/>
+                     </Grid>
+                 </Border>
+
+                 <!-- Content: action sidebar (left) + profile list (right) -->
+                 <Grid Grid.Row="1" ColumnDefinitions="Auto, *">
+
+                     <!-- Action sidebar -->
+                     <Border Grid.Column="0"
+                             Background="{StaticResource BrBgDeep}"
+                             BorderBrush="{StaticResource BrBorderSubtle}"
+                             BorderThickness="0,0,1,0"
+                             Padding="16,24"
+                             Width="230">
+                         <StackPanel Spacing="8" VerticalAlignment="Top">
+                             <Button Name="BtnNewProfileView"
+                                     Content="{DynamicResource TxtBtnNewProfile}"
+                                     Classes="BtnPrimary"
+                                     HorizontalAlignment="Stretch"
+                                     Padding="12,8"
+                                     Click="BtnNewProfileView_Click"/>
+                             <Button Name="BtnImportProfileView"
+                                     Content="{DynamicResource TxtBtnImportIni}"
+                                     Classes="BtnSecondary"
+                                     HorizontalAlignment="Stretch"
+                                     Padding="12,8"
+                                     Click="BtnImportProfileView_Click"/>
+                             <Border Height="1"
+                                     Background="{StaticResource BrBorderSubtle}"
+                                     Margin="0,4"/>
+                             <Button Name="BtnSetDefaultView"
+                                     Content="{DynamicResource TxtBtnSetDefault}"
+                                     Classes="BtnSecondary"
+                                     HorizontalAlignment="Stretch"
+                                     Padding="12,8"
+                                     IsEnabled="False"
+                                     Click="BtnSetDefaultView_Click"/>
+                             <Button Name="BtnEditProfileView"
+                                     Content="{DynamicResource TxtBtnEdit}"
+                                     Classes="BtnSecondary"
+                                     HorizontalAlignment="Stretch"
+                                     Padding="12,8"
+                                     IsEnabled="False"
+                                     Click="BtnEditProfileView_Click"/>
+                             <Button Name="BtnDuplicateProfileView"
+                                     Content="{DynamicResource TxtBtnDuplicate}"
+                                     Classes="BtnSecondary"
+                                     HorizontalAlignment="Stretch"
+                                     Padding="12,8"
+                                     IsEnabled="False"
+                                     Click="BtnDuplicateProfileView_Click"/>
+                             <Button Name="BtnExportProfileView"
+                                     Content="{DynamicResource TxtBtnExportIni}"
+                                     Classes="BtnSecondary"
+                                     HorizontalAlignment="Stretch"
+                                     Padding="12,8"
+                                     IsEnabled="False"
+                                     Click="BtnExportProfileView_Click"/>
+                             <Button Name="BtnDeleteProfileView"
+                                     Content="{DynamicResource TxtDeletePlain}"
+                                     Classes="BtnSecondary"
+                                     HorizontalAlignment="Stretch"
+                                     Padding="12,8"
+                                     IsEnabled="False"
+                                     Click="BtnDeleteProfileView_Click"/>
+                             <Border Height="1"
+                                     Background="{StaticResource BrBorderSubtle}"
+                                     Margin="0,4"/>
+                             <TextBlock Name="TxtProfileInfoView"
+                                        FontSize="11"
+                                        Foreground="{StaticResource BrTextSecondary}"
+                                        TextWrapping="Wrap"/>
+                         </StackPanel>
+                     </Border>
+
+                     <!-- Profile list -->
+                     <Grid Grid.Column="1" RowDefinitions="Auto, *">
+                         <Border Grid.Row="0" Padding="24,16,24,0">
+                             <TextBox Name="TxtProfileSearchView"
+                                      Watermark="{DynamicResource TxtSearchProfiles}"
+                                      Classes="Input"
+                                      Background="{StaticResource BrBgDeep}"
+                                      BorderBrush="{StaticResource BrBorderSubtle}"
+                                      TextChanged="TxtProfileSearchView_TextChanged"/>
+                         </Border>
+
+                         <ScrollViewer Grid.Row="1" Padding="0" Margin="0,8,0,0">
+                             <StackPanel Name="PnlProfilesView" Spacing="8" Margin="24,8,24,24"/>
+                         </ScrollViewer>
+                     </Grid>
+                 </Grid>
+             </Grid> <!-- ViewProfiles -->
+</UserControl>

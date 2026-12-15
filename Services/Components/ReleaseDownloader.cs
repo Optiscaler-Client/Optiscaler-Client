@@ -1,0 +1,185 @@
+// OptiScaler Client - A frontend for managing OptiScaler installations
+// Copyright (C) 2026 Agustín Montaña (Agustinm28)
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
+using static OptiscalerClient.Helpers.HttpRetryHelper;
+
+namespace OptiscalerClient.Services.Components;
+
+/// <summary>
+/// The one download path for every component. Streaming, retry, published-checksum verification
+/// and the OptiScaler in-flight lease all live here; the facade only decides which URL to fetch.
+/// </summary>
+public sealed class ReleaseDownloader : IReleaseDownloader
+{
+    private readonly Func<HttpClient> _getClient;
+    private readonly INetworkClientFactory _networkClients;
+    private readonly IDiagnosticSink _diagnostics;
+
+    public ReleaseDownloader(
+        Func<HttpClient>? getClient = null,
+        INetworkClientFactory? networkClients = null,
+        IDiagnosticSink? diagnostics = null)
+    {
+        _getClient = getClient ?? NetworkService.GetHttpClient;
+        _networkClients = networkClients ?? AppServices.NetworkClientFactory;
+        _diagnostics = diagnostics ?? AppServices.Diagnostics;
+    }
+
+    internal ReleaseDownloader(ComponentServiceDependencies dependencies)
+        : this(dependencies.GetClient, dependencies.NetworkClients, dependencies.Diagnostics)
+    {
+    }
+
+    public Task StreamToFileAsync(
+        Func<HttpClient> getClient, string url, string destPath,
+        IProgress<double>? progress = null, long estimatedBytes = 20 * 1024 * 1024,
+        int maxRetries = 3, int timeoutSeconds = 120,
+        CancellationToken cancellationToken = default)
+        => StreamToFileAsyncStatic(
+            getClient, url, destPath, progress, estimatedBytes, maxRetries, timeoutSeconds,
+            cancellationToken);
+
+    internal static Task StreamToFileAsyncStatic(
+        Func<HttpClient> getClient, string url, string destPath,
+        IProgress<double>? progress, long estimatedBytes, int maxRetries, int timeoutSeconds,
+        CancellationToken cancellationToken)
+        => HttpRetryHelper.DownloadToFileAsync(
+            getClient, url, destPath, progress, estimatedBytes, maxRetries, timeoutSeconds,
+            cancellationToken);
+
+    public async Task DownloadAsync(DownloadRequest request)
+    {
+        await StreamToFileAsync(
+            _getClient, request.Url, request.DestinationPath,
+            request.Progress, request.EstimatedBytes, request.MaxRetries, request.TimeoutSeconds);
+
+        await VerifyAsync(request.DestinationPath, request.ReleaseJson, request.Url, request.Label);
+    }
+
+    /// <summary>
+    /// Verifies against checksum metadata published with the release. Missing metadata only warns
+    /// (never fail closed); a published checksum that fails is fatal and the temp file is deleted.
+    /// </summary>
+    public async Task VerifyAsync(
+        string filePath, string? releaseJson, string downloadUrl, string label)
+    {
+        var pinned = DownloadIntegrity.FindPublishedChecksum(releaseJson, downloadUrl);
+        var hash = pinned.Sha256;
+        var size = pinned.Size;
+
+        if (string.IsNullOrEmpty(hash))
+        {
+            var sidecar = DownloadIntegrity.FindChecksumSidecar(releaseJson, downloadUrl);
+            if (sidecar != null)
+            {
+                try
+                {
+                    using var client = _networkClients.CreateClient(
+                        TimeSpan.FromSeconds(15), "OptiscalerClient/1.0");
+                    var resp = await GetWithRetryAsync(() => client, sidecar.Value.Url,
+                        maxRetries: 1, timeoutSeconds: 15);
+                    if (resp.IsSuccessStatusCode)
+                    {
+                        var text = await resp.Content.ReadAsStringAsync();
+                        hash = ChecksumFileParser.FindSha256(text, sidecar.Value.AssetName);
+                        if (string.IsNullOrEmpty(hash))
+                        {
+                            // A dedicated "<asset>.sha256" sidecar can be a bare hash with no
+                            // filename at all; accept only a single well-formed SHA-256 token.
+                            var tokens = text.Trim().Split(
+                                [' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+                            if (tokens.Length == 1 && tokens[0].Length == 64 && tokens[0].All(Uri.IsHexDigit))
+                                hash = tokens[0];
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _diagnostics.Log($"[{label}] Checksum sidecar lookup failed: {ex.Message}");
+                }
+            }
+        }
+
+        var fileName = Path.GetFileName(downloadUrl);
+        if (string.IsNullOrEmpty(hash))
+        {
+            _diagnostics.Log($"[{label}] No published checksum for {fileName} — skipped verification.");
+            return;
+        }
+
+        var result = size.HasValue
+            ? DownloadIntegrity.VerifySizeAndHash(filePath, size.Value, hash)
+            : DownloadIntegrity.VerifyHash(filePath, hash);
+        if (!result.IsValid)
+        {
+            try { if (File.Exists(filePath)) File.Delete(filePath); } catch { /* best effort */ }
+            var reason = result.Failure switch
+            {
+                IntegrityFailure.SizeMismatch => $"size is {result.ActualSize} bytes, expected {size!.Value}",
+                IntegrityFailure.HashMismatch => $"SHA-256 mismatch (expected {hash})",
+                _ => $"could not be checked ({result.ErrorMessage})"
+            };
+            throw new InvalidOperationException(
+                $"Downloaded file {fileName} failed integrity verification: {reason}. Discarded.");
+        }
+
+        _diagnostics.Log($"[{label}] Checksum verified{(size.HasValue ? " (size + SHA-256)" : " (SHA-256)")} for {fileName}");
+    }
+
+    public bool IsDownloadActive(string version) => IsDownloadActiveStatic(version);
+
+    /// <summary>Process-wide lease check used by the facade's legacy static API.</summary>
+    public static bool IsDownloadActiveStatic(string version)
+    {
+        if (string.IsNullOrWhiteSpace(version)) return false;
+        lock (ComponentState._downloadLock)
+            return ComponentState._activeOptiDownloads.Contains(version);
+    }
+
+    public IDisposable TrackDownload(string version)
+    {
+        lock (ComponentState._downloadLock)
+        {
+            if (ComponentState._activeOptiDownloads.Contains(version))
+                throw new VersionUnavailableException(version, "Download already in progress for this version.");
+            ComponentState._activeOptiDownloads.Add(version);
+        }
+        return new DownloadLease(version);
+    }
+
+    private sealed class DownloadLease : IDisposable
+    {
+        private readonly string _version;
+        private bool _released;
+
+        internal DownloadLease(string version) => _version = version;
+
+        public void Dispose()
+        {
+            if (_released) return;
+            _released = true;
+            lock (ComponentState._downloadLock)
+                ComponentState._activeOptiDownloads.Remove(_version);
+        }
+    }
+}

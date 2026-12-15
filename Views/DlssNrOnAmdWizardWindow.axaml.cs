@@ -31,7 +31,7 @@ namespace OptiscalerClient.Views;
 public partial class DlssNrOnAmdWizardWindow : Window
 {
     private readonly Game _game = null!;
-    private readonly DlssNrOnAmdService _dlssNrService = new();
+    private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
     private string _danielVersion = "";
     private bool _isModeB;
     private bool _nvngxPickerOnly;

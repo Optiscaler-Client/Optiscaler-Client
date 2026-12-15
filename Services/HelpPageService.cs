@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models.Help;
 
 namespace OptiscalerClient.Services
@@ -17,15 +18,14 @@ namespace OptiscalerClient.Services
 
             try
             {
-                var assetsPath = Path.Combine(AppContext.BaseDirectory, "assets", "configs", "help-pages.json");
-                if (!File.Exists(assetsPath))
+                // Single asset loader: it also covers unreadable/corrupt files, not just missing ones.
+                if (!AssetConfigLoader.Instance.TryRead("help-pages.json", out var json))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[HelpPageService] File not found: {assetsPath}");
+                    System.Diagnostics.Debug.WriteLine("[HelpPageService] help-pages.json missing or unreadable; using defaults");
                     return GetDefaultPages();
                 }
 
-                var json = File.ReadAllText(assetsPath);
-                _config = JsonSerializer.Deserialize<HelpPageConfig>(json);
+                _config = AppJson.Deserialize<HelpPageConfig>(json);
                 
                 if (_config?.Pages != null)
                 {

@@ -304,17 +304,9 @@
     <x:String x:Key="TxtUpdateAvailablePopupMessage">OptiScaler Client 有新版本可用：v{0}。你目前使用的是 v{1}。</x:String>
     <x:String x:Key="TxtUpdateAvailableViewGithub">在 GitHub 上查看</x:String>
     <x:String x:Key="TxtAppUpdateAvailBadge">v{0} 可用</x:String>
-    <x:String x:Key="TxtUpdateAvailableMsg">Optiscaler Client的新版本可用（v{0}）。&#x0a;您想現在下载並安裝嗎？</x:String>
-    <x:String x:Key="TxtUpdatingApp">更新應用程式中...</x:String>
-    <x:String x:Key="TxtUpdateReady">更新準備就緒</x:String>
-    <x:String x:Key="TxtUpdateReadyMsg">更新已下載。應用程式現在將重新啟動以完成安裝。</x:String>
     <x:String x:Key="TxtUpdateError">更新錯誤</x:String>
     <x:String x:Key="TxtNoUpdateFound">應用程式已是最新版本。</x:String>
     <x:String x:Key="TxtUpdateCheckError">檢查更新時出現問題。請稍後再試。</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsg">有新版本可用 (v{0})，但此安裝似乎由套件管理員(例如 AUR、Nix)管理。請從那裡更新，而不是在應用程式內更新。</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsgGeneric">此安裝似乎由套件管理員(例如 AUR、Nix)管理。請從那裡更新，而不是在應用程式內更新。</x:String>
 
     <x:String x:Key="TxtBtnBulkInstall">批量安裝</x:String>
     <x:String x:Key="TxtBtnFilters">篩選</x:String>
@@ -798,11 +790,11 @@
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">更新日誌</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：HelixSR 實驗性支援，並為 RX 6000 與 RX 7000 提供作為 INT8 替換的 FSR 4.1.2 SDK 版本。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 新增：現在可偵測透過新版 Epic Games Launcher 安裝的遊戲，並顯示標題與封面。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 修正：XeSS MFG 解鎖（XeFGUnlock）現在會載入，使用 OptiScaler 內附的執行階段時也會提供 XeSS 畫格生成。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正：更新或解除安裝 OptiScaler 不再刪除遊戲 plugins 資料夾中的其他模組（例如 Cyber Engine Tweaks）。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• ……以及更多修正與效能改進。完整更新日誌請至 GitHub 查看。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：支援烏克蘭語（Українська），完整介面在地化現已涵蓋 15 種語言。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 改進：穩定性、安全性與架構大幅重構——更安全的壓縮檔解壓、雜湊驗證、原子化寫入 Steam 設定以及更可靠的復原保護。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 改進：獨立 Flatpak 執行階段升級至 Freedesktop 26.08，並支援可重現打包與 SHA-256 校驗碼。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 修復：在手動安裝的 OptiScaler DLL（例如 version.dll）上覆蓋或切換版本時，不再將其誤判為 ReShade 並導致雙 OptiScaler 當機。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• ……以及更多代理、設定與介面修復。請在 GitHub 查看完整更新日誌。</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">此版本的完整變更和新功能列表可在 GitHub 上查看。</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; 在 GitHub 上查看更新日誌</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">快速入門</x:String>
@@ -1178,4 +1170,9 @@
     <x:String x:Key="TxtDlssgSm86BadgeTooltip">sdli1995/dlssg_for_sm86 — 非官方、實驗性，風險自負</x:String>
     <x:String x:Key="TxtDlssgSm86CacheEmpty">沒有已快取的 DLSS FG for RTX 20/30 版本。</x:String>
     <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · 執行階段 {1}</x:String>
+    <x:String x:Key="TxtAdd">新增</x:String>
+    <x:String x:Key="TxtProfileSavedToast">配置檔已建立並選取。</x:String>
+    <x:String x:Key="TxtSetupNrDanielInstallFailed">無法安裝 danielblnc 的模組。</x:String>
+    <x:String x:Key="TxtTooltipFakenvapi">在 AMD/Intel GPU 上模擬 Nvidia API，讓遊戲可使用 Nvidia Reflex（轉換為 AMD Anti-Lag 2 或 LatencyFleX）。部分影格生成設定需要它。&#10;&#10;僅在 0.9 之前的 OptiScaler 版本或自訂建置中顯示；新版本已內建。</x:String>
+    <x:String x:Key="TxtTooltipNukemFG">Nukem 的模組（dlssg-to-fsr3），將 DLSS 影格生成替換為 FSR 3 影格生成，讓支援 DLSS-G 的遊戲可在任何 GPU 上使用影格生成。&#10;&#10;僅在 0.9 之前的 OptiScaler 版本或自訂建置中顯示；新版本已內建。</x:String>
 </ResourceDictionary>

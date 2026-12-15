@@ -18,13 +18,11 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services
 {
@@ -56,7 +54,7 @@ namespace OptiscalerClient.Services
         // ── Path helpers ─────────────────────────────────────────────────────────
 
         public string GetBackupRoot(string gameDir)
-            => Path.Combine(_backupsRoot, ComputeGameSlug(gameDir));
+            => Path.Combine(_backupsRoot, GameDirectorySlugHelper.ComputeGameSlug(gameDir));
 
         public string GetFilesDir(string gameDir)
             => Path.Combine(GetBackupRoot(gameDir), FilesDirName);
@@ -130,18 +128,20 @@ namespace OptiscalerClient.Services
 
                     var full = Path.GetFullPath(installed)
                         .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    if (full.Equals(root, StringComparison.OrdinalIgnoreCase) ||
-                        full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    // Case-insensitive matching here would select the wrong backup on Linux
+                    // (where directories are case-sensitive) and restore one game's files into
+                    // another. SafePath applies the platform's own comparison rules.
+                    if (SafePath.IsUnderRoot(root, full))
                     {
                         // ponytail: first match wins — one game root is never expected to hold two
                         // committed backups. Pick the deepest match if that ever stops holding.
-                        DebugWindow.Log($"[BackupStore] Reverse lookup matched '{full}' under '{root}'");
+                        ServiceLog.Log($"[BackupStore] Reverse lookup matched '{full}' under '{root}'");
                         return full;
                     }
                 }
                 catch (Exception ex)
                 {
-                    DebugWindow.Log($"[BackupStore] Reverse lookup skipped '{entry}': {ex.Message}");
+                    ServiceLog.Log($"[BackupStore] Reverse lookup skipped '{entry}': {ex.Message}");
                 }
             }
 
@@ -161,7 +161,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[BackupStore] Failed to load manifest for '{gameDir}': {ex.Message}");
+                ServiceLog.Log($"[BackupStore] Failed to load manifest for '{gameDir}': {ex.Message}");
                 return null;
             }
         }
@@ -189,16 +189,22 @@ namespace OptiscalerClient.Services
         /// </summary>
         public bool BackupFile(string storeKey, string gameDir, string relativePath)
         {
-            var src = Path.Combine(gameDir, relativePath);
+            // A link planted below either root would redirect the copy outside of it.
+            if (!SafePath.TryResolveUnderRootWithoutLinks(gameDir, relativePath, out var src) ||
+                !SafePath.TryResolveUnderRootWithoutLinks(GetFilesDir(storeKey), relativePath, out var dst))
+            {
+                ServiceLog.Log($"[BackupStore] Refusing unsafe backup path '{relativePath}' for '{gameDir}'.");
+                return false;
+            }
+
             if (!File.Exists(src))
                 return false;
 
-            var dst = Path.Combine(GetFilesDir(storeKey), relativePath);
             var dstDir = Path.GetDirectoryName(dst);
             if (!string.IsNullOrEmpty(dstDir))
-                Directory.CreateDirectory(dstDir);
+                Directory.CreateDirectory(dstDir!);
 
-            File.Copy(src, dst, overwrite: true);
+            File.Copy(src!, dst!, overwrite: true);
             return true;
         }
 
@@ -211,16 +217,23 @@ namespace OptiscalerClient.Services
         public bool RestoreFile(string storeKey, string gameDir, string relativePath, string? backupRelativePath = null)
         {
             var effectiveRelative = string.IsNullOrWhiteSpace(backupRelativePath) ? relativePath : backupRelativePath;
-            var src = Path.Combine(GetFilesDir(storeKey), effectiveRelative);
+            // Restoring through a link in the game folder would overwrite a file somewhere else
+            // (potentially outside the game entirely); refuse instead of following it.
+            if (!SafePath.TryResolveUnderRootWithoutLinks(GetFilesDir(storeKey), effectiveRelative, out var src) ||
+                !SafePath.TryResolveUnderRootWithoutLinks(gameDir, relativePath, out var dst))
+            {
+                ServiceLog.Log($"[BackupStore] Refusing unsafe restore path '{relativePath}' / '{effectiveRelative}' for '{gameDir}'.");
+                return false;
+            }
+
             if (!File.Exists(src))
                 return false;
 
-            var dst = Path.Combine(gameDir, relativePath);
             var dstDir = Path.GetDirectoryName(dst);
             if (!string.IsNullOrEmpty(dstDir) && !Directory.Exists(dstDir))
-                Directory.CreateDirectory(dstDir);
+                Directory.CreateDirectory(dstDir!);
 
-            File.Copy(src, dst, overwrite: true);
+            File.Copy(src!, dst!, overwrite: true);
             return true;
         }
 
@@ -233,7 +246,7 @@ namespace OptiscalerClient.Services
             if (Directory.Exists(backupRoot))
             {
                 try { Directory.Delete(backupRoot, true); }
-                catch (Exception ex) { DebugWindow.Log($"[BackupStore] Could not delete backup root '{backupRoot}': {ex.Message}"); }
+                catch (Exception ex) { ServiceLog.Log($"[BackupStore] Could not delete backup root '{backupRoot}': {ex.Message}"); }
             }
         }
 
@@ -254,9 +267,9 @@ namespace OptiscalerClient.Services
 
             foreach (var artifactName in knownArtifactNames)
             {
-                // Handle sub-paths like plugins\OptiPatcher.asi
-                var fullPath = Path.Combine(gameDir, artifactName);
-                if (!File.Exists(fullPath))
+                // Handle sub-paths like plugins\OptiPatcher.asi, but never let a profile-provided
+                // artifact name point outside the game directory.
+                if (!SafePath.TryResolveUnderRoot(gameDir, artifactName, out var fullPath) || !File.Exists(fullPath))
                     continue;
 
                 if (_unambiguousResidueNames.Contains(Path.GetFileName(artifactName)))
@@ -296,7 +309,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[BackupStore][Migration] Could not parse manifest '{legacyManifestPath}': {ex.Message}");
+                ServiceLog.Log($"[BackupStore][Migration] Could not parse manifest '{legacyManifestPath}': {ex.Message}");
                 return false;
             }
 
@@ -314,7 +327,7 @@ namespace OptiscalerClient.Services
             // Already migrated?
             if (HasValidBackup(gameDir))
             {
-                DebugWindow.Log($"[BackupStore][Migration] External backup already exists for '{gameDir}', skipping.");
+                ServiceLog.Log($"[BackupStore][Migration] External backup already exists for '{gameDir}', skipping.");
                 return true;
             }
 
@@ -331,19 +344,24 @@ namespace OptiscalerClient.Services
             var copiedCount = 0;
             foreach (var relativePath in filesToCopy)
             {
-                var src = Path.Combine(legacyBackupDir, relativePath);
+                if (!SafePath.TryResolveUnderRootWithoutLinks(legacyBackupDir, relativePath, out var src) ||
+                    !SafePath.TryResolveUnderRootWithoutLinks(filesDir, relativePath, out var dst))
+                {
+                    ServiceLog.Log($"[BackupStore][Migration] Skipping unsafe path '{relativePath}' from '{legacyManifestPath}'.");
+                    continue;
+                }
+
                 if (!File.Exists(src))
                     continue;
 
-                var dst = Path.Combine(filesDir, relativePath);
                 var dstDir = Path.GetDirectoryName(dst);
                 if (!string.IsNullOrEmpty(dstDir))
                     Directory.CreateDirectory(dstDir);
 
-                File.Copy(src, dst, overwrite: true);
+                File.Copy(src!, dst!, overwrite: true);
 
                 // Verify copy
-                if (new FileInfo(dst).Length != new FileInfo(src).Length)
+                if (new FileInfo(dst!).Length != new FileInfo(src!).Length)
                     throw new IOException($"[BackupStore][Migration] Size mismatch after copying '{relativePath}'");
 
                 copiedCount++;
@@ -353,60 +371,8 @@ namespace OptiscalerClient.Services
             manifest.MigrationSource = "legacy_v1";
             SaveManifest(gameDir, manifest);
 
-            DebugWindow.Log($"[BackupStore][Migration] Migrated '{gameDir}': {copiedCount} backup file(s) moved to external store. Legacy folder preserved until next uninstall.");
+            ServiceLog.Log($"[BackupStore][Migration] Migrated '{gameDir}': {copiedCount} backup file(s) moved to external store. Legacy folder preserved until next uninstall.");
             return true;
-        }
-
-        // ── Slug computation ──────────────────────────────────────────────────────
-
-        /// <summary>
-        /// Computes a deterministic, filesystem-safe identifier for a game directory.
-        /// Format: {readable_suffix}_{8-char-hash}
-        /// Example: "bin_x64_3f7a2c1d"
-        /// </summary>
-        public static string ComputeGameSlug(string gameDir)
-        {
-            if (string.IsNullOrWhiteSpace(gameDir))
-                return "unknown_00000000";
-
-            string normalized;
-            bool isWindowsDrivePath = Regex.IsMatch(gameDir, @"^[a-zA-Z]:[/\\]");
-
-            if (OperatingSystem.IsWindows() || !isWindowsDrivePath)
-            {
-                try
-                {
-                    normalized = Path.GetFullPath(gameDir);
-                }
-                catch
-                {
-                    normalized = gameDir;
-                }
-            }
-            else
-            {
-                normalized = gameDir;
-            }
-
-            normalized = normalized
-                .Replace('\\', '/')
-                .TrimEnd('/')
-                .ToLowerInvariant();
-
-            // 8-char hex hash for uniqueness
-            var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
-            var hash = Convert.ToHexString(hashBytes)[..8].ToLowerInvariant();
-
-            // Human-readable suffix: last 2 path segments, sanitized
-            var parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
-            var readable = string.Join("_", parts.TakeLast(2)
-                .Select(p => Regex.Replace(p, @"[^\w\-]", "_")));
-
-            if (string.IsNullOrEmpty(readable))
-                readable = "game";
-
-            return $"{readable}_{hash}";
         }
 
         // ── Private helpers ───────────────────────────────────────────────────────
@@ -463,7 +429,7 @@ namespace OptiscalerClient.Services
                 }
                 catch (Exception ex)
                 {
-                    DebugWindow.Log($"[BackupStore] Could not hash files in cache dir '{cacheDir}': {ex.Message}");
+                    ServiceLog.Log($"[BackupStore] Could not hash files in cache dir '{cacheDir}': {ex.Message}");
                 }
             }
             return hashes;

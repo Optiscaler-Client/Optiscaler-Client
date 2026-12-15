@@ -814,11 +814,11 @@ This version is unavailable for download. Check your internet connection and try
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">Changelog</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• New: Experimental HelixSR support, and FSR 4.1.2 SDK builds as INT8 swaps for RX 6000 and RX 7000.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• New: Games installed with the new Epic Games Launcher are now detected, with titles and covers.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Fixed: XeSS MFG unlock (XeFGUnlock) now loads, and XeSS Frame Generation is offered with OptiScaler's bundled runtime.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Fixed: Updating or uninstalling OptiScaler no longer deletes other mods from the game's plugins folder (e.g. Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …and many more fixes and performance improvements. See the full changelog on GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• New: Ukrainian language support (Українська), bringing full interface localization to 15 languages.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Improved: Major stability, safety, and architecture overhaul — safer archive extraction, hash verification, atomic Steam config writes, and stronger rollback protection.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Improved: Standalone Flatpak runtime updated to Freedesktop 26.08, with reproducible release packaging and SHA-256 checksums.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Fixed: Installing or switching builds over a manual OptiScaler DLL (e.g. version.dll) no longer misclassifies it as ReShade or causes a double-OptiScaler crash.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …and many more proxy, config, and UI fixes. See the full changelog on GitHub.</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">See the full list of changes and new features for this version on GitHub.</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; View changelog on GitHub</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">Getting Started</x:String>
@@ -1177,4 +1177,9 @@ This version is unavailable for download. Check your internet connection and try
     <x:String x:Key="TxtDlssgSm86BadgeTooltip">sdli1995/dlssg_for_sm86 — unofficial, experimental, at your own risk</x:String>
     <x:String x:Key="TxtDlssgSm86CacheEmpty">No DLSS FG for RTX 20/30 builds cached.</x:String>
     <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · runtime {1}</x:String>
+    <x:String x:Key="TxtAdd">Add</x:String>
+    <x:String x:Key="TxtProfileSavedToast">Profile created and selected successfully.</x:String>
+    <x:String x:Key="TxtSetupNrDanielInstallFailed">Failed to install danielblnc's mod.</x:String>
+    <x:String x:Key="TxtTooltipFakenvapi">Emulates Nvidia's API on AMD/Intel GPUs so games can use Nvidia Reflex, translated to AMD Anti-Lag 2 or LatencyFleX. Some frame generation setups need it.&#10;&#10;Only shown for OptiScaler versions older than 0.9 or custom builds; newer versions already include it.</x:String>
+    <x:String x:Key="TxtTooltipNukemFG">Nukem's mod (dlssg-to-fsr3) that replaces DLSS Frame Generation with FSR 3 Frame Generation, so games with DLSS-G can use frame generation on any GPU.&#10;&#10;Only shown for OptiScaler versions older than 0.9 or custom builds; newer versions already include it.</x:String>
 </ResourceDictionary>

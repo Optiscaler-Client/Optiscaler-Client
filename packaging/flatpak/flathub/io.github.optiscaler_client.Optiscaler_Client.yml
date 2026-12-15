@@ -41,7 +41,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/Optiscaler-Client/Optiscaler-Client.git
-        tag: OptiscalerClient-1.0.9
+        tag: OptiscalerClient-1.1.0
         commit: 0000000000000000000000000000000000000000
         # Flathub's update bot opens a PR (tag + commit + metainfo release) for each new tag
         x-checker-data:

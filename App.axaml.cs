@@ -30,6 +30,10 @@ namespace OptiscalerClient
         {
             AvaloniaXamlLoader.Load(this);
 
+            // Composition root: wire the Views-side logging adapter once, before any window
+            // (and therefore any service) is constructed. Services log through this seam.
+            Services.AppServices.UseDiagnostics(new Views.DebugWindowDiagnosticSink());
+
             // Ensure trace and console output go to Terminal
             System.Diagnostics.Trace.Listeners.Add(new System.Diagnostics.TextWriterTraceListener(Console.Out));
 

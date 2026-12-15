@@ -1,21 +1,26 @@
 using Microsoft.Win32;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 using System.Runtime.Versioning;
 using ValveKeyValue;
 
 namespace OptiscalerClient.Services;
 
-public class SteamScanner : IGameScanner
+public class SteamScanner : GameScannerBase
 {
+    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
     private const string REGISTRY_PATH = @"SOFTWARE\Valve\Steam";
 
     // Allows unit tests to inject a fake Steam path, bypassing registry/filesystem lookups.
     private readonly string? _overrideSteamPath;
 
-    public SteamScanner() { }
+    public SteamScanner(IDiagnosticSink? diagnostics = null)
+    {
+        _diagnostics = diagnostics ?? AppServices.Diagnostics;
+    }
 
-    internal SteamScanner(string steamPath) => _overrideSteamPath = steamPath;
+    internal SteamScanner(string steamPath, IDiagnosticSink? diagnostics = null) : this(diagnostics) =>
+        _overrideSteamPath = steamPath;
 
     private static readonly KVSerializerOptions _libraryFolderOptions = new()
     {
@@ -37,10 +42,7 @@ public class SteamScanner : IGameScanner
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CachedLibraryFolders> _libraryFolderCache =
         new(StringComparer.Ordinal);
 
-    public Task<List<Game>> ScanAsync(CancellationToken cancellationToken = default)
-    => Task.Run(() => Scan(cancellationToken), cancellationToken);
-
-    public List<Game> Scan(CancellationToken cancellationToken = default)
+    protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
         var installPath = GetSteamInstallPath();
@@ -55,7 +57,7 @@ public class SteamScanner : IGameScanner
             try
             {
                 var steamappsPath = Path.Combine(libraryPath, "steamapps");
-                DebugWindow.Log($"[Steam] Scanning library: {steamappsPath}");
+                _diagnostics.Log($"[Steam] Scanning library: {steamappsPath}");
                 if (!Directory.Exists(steamappsPath)) continue;
 
                 var manifestFiles = Directory.GetFiles(steamappsPath, "appmanifest_*.acf");
@@ -74,7 +76,7 @@ public class SteamScanner : IGameScanner
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[Steam] Error scanning library '{libraryPath}': {ex.Message}");
+                _diagnostics.Log($"[Steam] Error scanning library '{libraryPath}': {ex.Message}");
             }
         }
 
@@ -103,7 +105,7 @@ public class SteamScanner : IGameScanner
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Steam] Error reading registry: {ex.Message}");
+            AppServices.Diagnostics.Log($"[Steam] Error reading registry: {ex.Message}");
             return null;
         }
     }
@@ -182,7 +184,7 @@ public class SteamScanner : IGameScanner
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[Steam] Error reading libraryfolders.vdf: {ex.Message}");
+                _diagnostics.Log($"[Steam] Error reading libraryfolders.vdf: {ex.Message}");
             }
         }
 
@@ -236,7 +238,7 @@ public class SteamScanner : IGameScanner
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Steam] Error parsing manifest '{manifestPath}': {ex.Message}");
+            _diagnostics.Log($"[Steam] Error parsing manifest '{manifestPath}': {ex.Message}");
             return null;
         }
     }

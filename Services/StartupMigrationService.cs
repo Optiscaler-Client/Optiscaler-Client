@@ -18,7 +18,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services
 {
@@ -30,16 +29,28 @@ namespace OptiscalerClient.Services
     /// </summary>
     public class StartupMigrationService
     {
+        private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
         private const string LegacyBackupFolderName = "OptiScalerBackup";
         private const string LegacyManifestFileName = "optiscaler_manifest.json";
 
         private readonly BackupStoreService _backupStore;
-        private readonly ComponentManagementService _componentService;
+        private readonly IConfigStore _configStore;
 
         public StartupMigrationService(BackupStoreService backupStore, ComponentManagementService componentService)
+            : this(backupStore, componentService, componentService.ConfigStore)
+        {
+        }
+
+        public StartupMigrationService(
+            BackupStoreService backupStore,
+            ComponentManagementService componentService,
+            IConfigStore configStore,
+            IDiagnosticSink? diagnostics = null)
         {
             _backupStore = backupStore;
-            _componentService = componentService;
+            _configStore = configStore;
+            _diagnostics = diagnostics ?? AppServices.Diagnostics;
         }
 
         /// <summary>
@@ -48,13 +59,13 @@ namespace OptiscalerClient.Services
         /// </summary>
         public void RunIfNeeded(IEnumerable<Game> persistedGames)
         {
-            var config = _componentService.Config;
+            var config = _configStore.Load();
 
             // Skip if already migrated for this version
             if (config.LastMigratedAppVersion == App.AppVersion)
                 return;
 
-            DebugWindow.Log($"[Migration] Starting backup migration pass for app version {App.AppVersion}...");
+            _diagnostics.Log($"[Migration] Starting backup migration pass for app version {App.AppVersion}...");
 
             var migratedCount = 0;
             var failedCount = 0;
@@ -72,18 +83,24 @@ namespace OptiscalerClient.Services
                 catch (Exception ex)
                 {
                     failedCount++;
-                    DebugWindow.Log($"[Migration] Failed to migrate '{game.Name}': {ex.Message}");
+                    _diagnostics.Log($"[Migration] Failed to migrate '{game.Name}': {ex.Message}");
                     // Non-fatal: a single game failing does not block migration of others.
                 }
             }
 
-            // Record completion regardless of individual failures.
-            // Games that failed will be retried on the next app version bump,
-            // or can fall back to the legacy path for uninstall.
-            config.LastMigratedAppVersion = App.AppVersion;
-            _componentService.SaveConfiguration();
+            _diagnostics.Log($"[Migration] Pass complete. Migrated={migratedCount}, Skipped/Failed={failedCount}.");
 
-            DebugWindow.Log($"[Migration] Pass complete. Migrated={migratedCount}, Skipped/Failed={failedCount}.");
+            // Keep the previous stamp when any game failed: migration only runs when the stamp
+            // differs from the current app version, so stamping here would postpone those games
+            // until the *next* version bump (or leave them on the legacy uninstall path).
+            if (failedCount > 0)
+            {
+                _diagnostics.Log("[Migration] Leaving LastMigratedAppVersion unchanged so failed games are retried next launch.");
+                return;
+            }
+
+            config.LastMigratedAppVersion = App.AppVersion;
+            _configStore.Save(config);
         }
 
         // ── Private ───────────────────────────────────────────────────────────────
@@ -124,7 +141,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[Migration] Could not search for legacy manifest in '{searchRoot}': {ex.Message}");
+                _diagnostics.Log($"[Migration] Could not search for legacy manifest in '{searchRoot}': {ex.Message}");
                 return false;
             }
 

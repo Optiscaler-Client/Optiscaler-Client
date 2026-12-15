@@ -1,10 +1,11 @@
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using System.IO;
 using System.Text.Json;
 
 namespace OptiscalerClient.Services;
 
-public class EpicScanner : IGameScanner
+public class EpicScanner : GameScannerBase
 {
     private const string MANIFESTS_REL_PATH = @"Epic\EpicGamesLauncher\Data\Manifests";
     // New Epic Games Launcher (Early Preview, "eglv2") keeps its installs here instead of the .item manifests.
@@ -21,10 +22,7 @@ public class EpicScanner : IGameScanner
         _overrideEglv2Dir = eglv2Dir;
     }
 
-    public Task<List<Game>> ScanAsync(CancellationToken cancellationToken = default)
-    => Task.Run(() => Scan(cancellationToken), cancellationToken);
-
-    private List<Game> Scan(CancellationToken cancellationToken = default)
+    protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = ScanLegacyManifests();
 
@@ -120,28 +118,13 @@ public class EpicScanner : IGameScanner
         if (!File.Exists(installationsFile))
             return games;
 
-        var latest = new Dictionary<string, (string Dir, string? ItemId, string? AppName, bool Complete)>(StringComparer.OrdinalIgnoreCase);
+        string jsonl;
         try
         {
+            // The launcher appends to this file while running, hence the share flags.
             using var stream = new FileStream(installationsFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(stream);
-            string? line;
-            while ((line = reader.ReadLine()) != null)
-            {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-                try
-                {
-                    using var doc = JsonDocument.Parse(line);
-                    var root = doc.RootElement;
-                    var id = GetString(root, "installationId");
-                    var dir = GetString(root, "dir");
-                    if (id == null || dir == null) continue; // header line or unknown record
-
-                    bool complete = root.TryGetProperty("complete", out var c) && c.ValueKind == JsonValueKind.True;
-                    latest[id] = (dir, GetString(root, "itemId"), GetString(root, "artifactId"), complete);
-                }
-                catch (JsonException) { }
-            }
+            jsonl = reader.ReadToEnd();
         }
         catch (Exception ex)
         {
@@ -149,21 +132,19 @@ public class EpicScanner : IGameScanner
             return games;
         }
 
+        var latest = Eglv2ManifestHelper.ParseInstallations(jsonl);
         Dictionary<string, string>? titles = null;
-        foreach (var (dir, itemId, appName, complete) in latest.Values)
+        foreach (var installation in latest.Values)
         {
-            if (!complete || !Directory.Exists(dir)) continue;
+            if (!installation.Complete || !Directory.Exists(installation.Directory)) continue;
 
             titles ??= LoadEglv2Titles(dataDir);
-            string? title = null;
-            if (itemId != null) titles.TryGetValue(itemId, out title);
-
             games.Add(new Game
             {
-                Name = !string.IsNullOrWhiteSpace(title) ? title : Path.GetFileName(dir.TrimEnd('\\', '/')),
-                InstallPath = dir,
+                Name = Eglv2ManifestHelper.PickTitle(titles, installation.ItemId, installation.Directory),
+                InstallPath = installation.Directory,
                 Platform = GamePlatform.Epic,
-                AppId = itemId ?? appName ?? "Unknown"
+                AppId = Eglv2ManifestHelper.PickAppId(installation)
             });
         }
 
@@ -183,14 +164,8 @@ public class EpicScanner : IGameScanner
             {
                 foreach (var file in Directory.EnumerateFiles(accountDir, "library-cache.json", SearchOption.AllDirectories))
                 {
-                    using var doc = JsonDocument.Parse(File.ReadAllText(file));
-                    if (!doc.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) continue;
-                    foreach (var item in items.EnumerateArray())
-                    {
-                        var title = GetString(item, "title");
-                        if (title != null && item.TryGetProperty("appId", out var appId) && GetString(appId, "itemId") is { } itemId)
-                            titles.TryAdd(itemId, title);
-                    }
+                    foreach (var (itemId, title) in Eglv2ManifestHelper.ParseLibraryCache(File.ReadAllText(file)))
+                        titles.TryAdd(itemId, title);
                 }
             }
         }
@@ -204,15 +179,8 @@ public class EpicScanner : IGameScanner
             var catalogFile = Path.Combine(cacheDir, "catalog-cache.json");
             if (File.Exists(catalogFile))
             {
-                using var doc = JsonDocument.Parse(File.ReadAllText(catalogFile));
-                if (doc.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Object)
-                {
-                    foreach (var entry in items.EnumerateObject())
-                    {
-                        if (entry.Value.TryGetProperty("item", out var item) && GetString(item, "title") is { } title)
-                            titles.TryAdd(entry.Name, title);
-                    }
-                }
+                foreach (var (itemId, title) in Eglv2ManifestHelper.ParseCatalogCache(File.ReadAllText(catalogFile)))
+                    titles.TryAdd(itemId, title);
             }
         }
         catch (Exception ex)
@@ -225,11 +193,6 @@ public class EpicScanner : IGameScanner
 
     internal static string GetEglv2DataDir() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), EGLV2_DIR_NAME);
-
-    private static string? GetString(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString()
-            : null;
 
     private static string NormalizePath(string path) => path.TrimEnd('\\', '/');
 }

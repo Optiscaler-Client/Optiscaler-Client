@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services;
 
@@ -14,6 +13,13 @@ namespace OptiscalerClient.Services;
 /// </summary>
 public class LauncherCoverLocator
 {
+    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
+    public LauncherCoverLocator(IDiagnosticSink? diagnostics = null)
+    {
+        _diagnostics = diagnostics ?? AppServices.Diagnostics;
+    }
+
     // Epic launcher's catalog cache (Windows): base64-encoded JSON array of catalog items.
     private const string EpicCatalogCacheRelPath = @"Epic\EpicGamesLauncher\Data\Catalog\catcache.bin";
 
@@ -76,7 +82,7 @@ public class LauncherCoverLocator
             try { files = Directory.GetFiles(appDir, "library_600x900*.jpg", SearchOption.AllDirectories); }
             catch (Exception ex)
             {
-                DebugWindow.Log(() => $"[Cover] Steam librarycache read failed for {appId}: {ex.Message}");
+                _diagnostics.Log(() => $"[Cover] Steam librarycache read failed for {appId}: {ex.Message}");
                 files = [];
             }
             // Prefer the 2x variant (higher resolution) when present.
@@ -135,7 +141,7 @@ public class LauncherCoverLocator
                 }
                 catch (Exception ex)
                 {
-                    DebugWindow.Log(() => $"[Cover] Failed to read Heroic library '{path}': {ex.Message}");
+                    AppServices.Diagnostics.Log(() => $"[Cover] Failed to read Heroic library '{path}': {ex.Message}");
                 }
             }
         }
@@ -188,7 +194,7 @@ public class LauncherCoverLocator
             }
             catch (Exception ex)
             {
-                DebugWindow.Log(() => $"[Cover] Failed to read Epic catalog cache: {ex.Message}");
+                AppServices.Diagnostics.Log(() => $"[Cover] Failed to read Epic catalog cache: {ex.Message}");
             }
         }
 
@@ -206,7 +212,7 @@ public class LauncherCoverLocator
             }
             catch (Exception ex)
             {
-                DebugWindow.Log(() => $"[Cover] Failed to read new Epic launcher catalog cache: {ex.Message}");
+                AppServices.Diagnostics.Log(() => $"[Cover] Failed to read new Epic launcher catalog cache: {ex.Message}");
             }
         }
         return covers;

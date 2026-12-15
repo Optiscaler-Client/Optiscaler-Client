@@ -15,6 +15,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -46,6 +47,10 @@ namespace OptiscalerClient.Helpers
             Exception? lastEx = null;
             for (int attempt = 0; attempt <= maxRetries; attempt++)
             {
+                // A caller that has already cancelled must not reach the network at all. The
+                // linked CTS below only signals cancellation to an in-flight request; a stub or
+                // a handler that ignores its token would otherwise complete successfully.
+                cancellationToken.ThrowIfCancellationRequested();
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
                 try
@@ -75,6 +80,91 @@ namespace OptiscalerClient.Helpers
         }
 
         /// <summary>
+        /// Streams a GET response to <paramref name="destPath"/> with the same retry/backoff rules as
+        /// <see cref="GetWithRetryNoRateLimitAsync"/>. The bytes land in a sibling ".part" file first and
+        /// are moved into place only after the full response was read, so a failed/cancelled download
+        /// never leaves a truncated file that a later "is it cached?" check would accept as valid.
+        /// </summary>
+        public static async Task DownloadToFileAsync(
+            Func<HttpClient> getClient, string url, string destPath,
+            IProgress<double>? progress = null, long estimatedBytes = 20 * 1024 * 1024,
+            int maxRetries = 3, int timeoutSeconds = 120,
+            CancellationToken cancellationToken = default)
+        {
+            // A caller that has already cancelled must not reach the network at all.
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var tempPath = destPath + ".part";
+            var parentDir = Path.GetDirectoryName(Path.GetFullPath(destPath));
+            if (!string.IsNullOrEmpty(parentDir))
+                Directory.CreateDirectory(parentDir);
+
+            Exception? lastEx = null;
+            try
+            {
+                int[] backoff = { 2000, 5000, 10000 };
+                for (int attempt = 0; attempt <= maxRetries; attempt++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+                    try
+                    {
+                        if (File.Exists(tempPath))
+                            File.Delete(tempPath);
+
+                        using var response = await getClient().GetAsync(
+                            url, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+                        response.EnsureSuccessStatusCode();
+
+                        var totalBytes = response.Content.Headers.ContentLength ?? estimatedBytes;
+                        long totalRead = 0;
+                        using (var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write,
+                                   FileShare.None, 65536))
+                        using (var stream = await response.Content.ReadAsStreamAsync(cts.Token))
+                        {
+                            var buffer = new byte[65536];
+                            int read;
+                            while ((read = await stream.ReadAsync(buffer.AsMemory(), cts.Token)) > 0)
+                            {
+                                await fs.WriteAsync(buffer.AsMemory(0, read), cts.Token);
+                                totalRead += read;
+                                progress?.Report((double)totalRead / totalBytes * 100.0);
+                            }
+                        }
+
+                        // Only a completely written file is ever published under the cache name.
+                        File.Move(tempPath, destPath, overwrite: true);
+                        progress?.Report(100.0);
+                        return;
+                    }
+                    catch (Exception ex) when (ex is HttpRequestException
+                        || ex is ObjectDisposedException
+                        || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+                    {
+                        lastEx = ex is OperationCanceledException
+                            ? new TimeoutException($"Download timed out after {timeoutSeconds}s (attempt {attempt + 1})")
+                            : ex;
+                        DebugWindow.Log($"[Download] Attempt {attempt + 1}/{maxRetries + 1} failed for {Path.GetFileName(url)}: {lastEx.Message}");
+                        TryDeletePartial(tempPath);
+                    }
+                    if (attempt < maxRetries)
+                        await Task.Delay(backoff[Math.Min(attempt, backoff.Length - 1)], cancellationToken);
+                }
+                throw lastEx!;
+            }
+            finally
+            {
+                TryDeletePartial(tempPath);
+            }
+        }
+
+        private static void TryDeletePartial(string path)
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch { }
+        }
+
+        /// <summary>
         /// Same retry/backoff behavior as <see cref="GetWithRetryAsync"/> but without the
         /// api.github.com-specific 403-as-rate-limit assumption — any non-success status code is
         /// simply returned to the caller to inspect. Use this for hosts other than api.github.com
@@ -89,6 +179,10 @@ namespace OptiscalerClient.Helpers
             Exception? lastEx = null;
             for (int attempt = 0; attempt <= maxRetries; attempt++)
             {
+                // A caller that has already cancelled must not reach the network at all. The
+                // linked CTS below only signals cancellation to an in-flight request; a stub or
+                // a handler that ignores its token would otherwise complete successfully.
+                cancellationToken.ThrowIfCancellationRequested();
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
                 try

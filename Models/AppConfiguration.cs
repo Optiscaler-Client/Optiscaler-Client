@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace OptiscalerClient.Models
 {
@@ -78,14 +79,19 @@ namespace OptiscalerClient.Models
         public bool ScanEA { get; set; } = true;
         public bool ScanUbisoft { get; set; } = true;
         public bool ScanLutris { get; set; } = true;
+        /// <summary>Battle.net has no install manifest we can enumerate cheaply, so its registry
+        /// scan stays enabled by default — matching the unconditional scan this setting replaces.
+        /// GameScannerService is the consumer; the flag only gates its Battle.net task.</summary>
+        public bool ScanBattleNet { get; set; } = true;
         public List<string> CustomFolders { get; set; } = new();
         public UpscalerFilterMode UpscalerFilter { get; set; } = UpscalerFilterMode.ShowAll;
     }
 
     /// <summary>
-    /// Root configuration containing all repository configurations
+    /// GitHub repository endpoints owned by the installed client. Overlaid from the shipped
+    /// config.json template on every start; never rewritten from user preferences.
     /// </summary>
-    public class AppConfiguration
+    public sealed class RepositorySettings
     {
         public RepositoryConfig App { get; set; } = new();
         public RepositoryConfig OptiScaler { get; set; } = new();
@@ -100,252 +106,197 @@ namespace OptiscalerClient.Models
         public RepositoryConfig OptiPatcher { get; set; } = new();
         public RepositoryConfig XeFGUnlock { get; set; } = new();
         public RepositoryConfig DlssEnablerMirror { get; set; } = new();
+    }
+
+    /// <summary>
+    /// User preferences that are not tied to a window or a live game-list filter.
+    /// </summary>
+    public sealed class UiPreferences
+    {
         public string Language { get; set; } = "en";
         public bool Debug { get; set; } = false;
         public string DefaultProfileName { get; set; } = OptiScalerProfile.BuiltInDefaultName;
         public bool AnimationsEnabled { get; set; } = true;
         public bool PreferGridView { get; set; } = true;
+        public bool ShowExperimentalFeatures { get; set; } = false;
+        public string RenderingModePreference { get; set; } = "hardware";
+        public bool ForcedSoftwareRenderingActive { get; set; } = false;
+        public bool NotifiedAboutSoftwareRendering { get; set; } = false;
+        public int UncleanShutdownStreak { get; set; } = 0;
+        public bool RunInProgress { get; set; } = false;
+        public int RenderFpsLimit { get; set; } = 60;
+    }
 
-        // Live game-list filters (main view, persisted across sessions)
-        public bool HideGamesWithoutUpscaler { get; set; } = false;
-        public bool ShowOnlyInstalled { get; set; } = false;
-        public bool ShowOnlyFavorites { get; set; } = false;
-        public string? DefaultGpuId { get; set; } = null;
-        public bool HasShownInitialScanPrompt { get; set; } = false;
-        public bool HasCompletedInitialScan { get; set; } = false;
-        public List<string> ScanDriveRoots { get; set; } = new();
-
-        // Window state persistence
-        public double WindowWidth { get; set; } = 1200;
-        public double WindowHeight { get; set; } = 720;
-        public bool WindowMaximized { get; set; } = false;
-        public double WindowLeft { get; set; } = double.NaN;
-        public double WindowTop { get; set; } = double.NaN;
-        /// <summary>
-        /// The default FSR 4 DLL version to pre-select in ManageGameWindow.
-        /// Null or "none" means "do not inject".
-        /// </summary>
+    /// <summary>
+    /// Pre-selected versions/options for component installs and version pickers.
+    /// </summary>
+    public sealed class ComponentDefaults
+    {
         public string? DefaultExtrasVersion { get; set; } = null;
-        /// <summary>Variant tab a "Latest version available" FSR 4 default was saved from.</summary>
         public Fsr4DllVariant? DefaultExtrasVariant { get; set; } = null;
-        /// <summary>
-        /// The default OptiScaler version to pre-select in ManageGameWindow / Quick Install.
-        /// Null or "auto" means let the app choose the recommended/latest version automatically.
-        /// </summary>
         public string? DefaultOptiScalerVersion { get; set; } = null;
-        /// <summary>
-        /// When true (default), the OptiScaler version pre-selected everywhere always tracks the latest
-        /// available release (even if not downloaded yet) instead of a pinned DefaultOptiScalerVersion.
-        /// </summary>
         public bool AutoLatestOptiScalerDefault { get; set; } = true;
-        /// <summary>
-        /// Which channel AutoLatestOptiScalerDefault tracks: "stable" (default), "beta", or "nightly".
-        /// Set from whichever tab was showing in Manage Default Versions when "Latest version
-        /// available" was saved — without this, "auto" always meant latest STABLE regardless of which
-        /// tab the user had open, silently discarding an explicit Beta/Nightly choice.
-        /// </summary>
         public string DefaultOptiScalerChannel { get; set; } = "stable";
-        /// <summary>
-        /// The default OptiPatcher version to pre-select in ManageGameWindow / Quick Install.
-        /// Null or "none" means "do not install".
-        /// </summary>
         public string? DefaultOptiPatcherVersion { get; set; } = null;
-        /// <summary>
-        /// The default Fakenvapi version to pre-select in ManageGameWindow / Quick Install.
-        /// Null or "none" means "do not install".
-        /// </summary>
         public string? DefaultFakenvapiVersion { get; set; } = null;
         public string? DefaultHelixSRVersion { get; set; } = null;
-        /// <summary>
-        /// The default NukemFG version to pre-select in ManageGameWindow / Quick Install.
-        /// Null or "none" means "do not install".
-        /// </summary>
         public string? DefaultNukemFGVersion { get; set; } = null;
-        /// <summary>
-        /// Shows the RenoDX selector in ManageGameWindow and the "renodx" section in
-        /// CacheManagementWindow. Purely a visibility switch — does not install, enable, or
-        /// configure anything by itself.
-        /// </summary>
-        public bool ShowExperimentalFeatures { get; set; } = false;
-        /// <summary>
-        /// The last RenoDX selection made in ManageGameWindow ("none", "auto", or a cached addon's
-        /// full file path), pre-selected the next time any game's Manage window opens. Global like
-        /// DefaultFakenvapiVersion/DefaultNukemFGVersion above rather than per-game — a saved file
-        /// path only ever matches a combo item when the addon happens to be cached for that same
-        /// game, so per-game correctness falls out naturally without a per-game dictionary.
-        /// </summary>
         public string? DefaultRenodxVersion { get; set; } = null;
-        /// <summary>
-        /// The default injection DLL name to pre-select in ManageGameWindow. Null means "auto"
-        /// (resolved per-game from the compatibility list, falling back to dxgi.dll).
-        /// </summary>
         public string? DefaultInjectionMethod { get; set; } = null;
-        /// <summary>
-        /// Default GPU spoofing override ("true"/"false"), applied to OptiScaler's Dxgi,
-        /// StreamlineSpoofing and VulkanExtensionSpoofing keys together — see
-        /// GameInstallationService.InstallOptiScaler's dxgiSpoofing parameter. Null/"auto" means
-        /// OptiScaler's own per-vendor default, used by Quick Install when the user hasn't pinned one
-        /// in "Default Versions &amp; Quick Install Settings".
-        /// </summary>
         public string? DefaultDxgiSpoofing { get; set; } = null;
-        /// <summary>
-        /// Default AMD DLSS Neural Rendering ("Setup NR") mode: "none" (default), "daniel-only", or
-        /// "daniel-and-opti". Pre-selects ManageGameWindow's Setup NR combo for a never-touched game,
-        /// and drives whether Quick Install / Bulk Install install the mod automatically — see
-        /// DlssNrOnAmdService.InstallForQuickPathAsync. Only ever offered in Settings when the
-        /// configured default GPU is AMD AND ShowExperimentalFeatures is on, so every consumer of
-        /// this field must also re-check ShowExperimentalFeatures itself — turning the experimental
-        /// switch off must disable this default's effect immediately, not just hide its UI.
-        /// </summary>
         public string DefaultDlssNrOnAmdMode { get; set; } = "none";
-        /// <summary>Pinned danielblnc/DLSS-NR-on-AMD release for DefaultDlssNrOnAmdMode. Null/not found
-        /// in the current release list means "use the latest available" at install time.</summary>
         public string? DefaultDlssNrOnAmdDanielVersion { get; set; } = null;
-        /// <summary>Obsolete: pinned MatheusGViana/dlss-5-amd-project wrapper release. That project
-        /// was discontinued and "daniel-and-opti" now installs an official OptiScaler build plus
-        /// AMD-NR-bridge (see DefaultAmdNrBridgeVersion). Kept only so existing config files load.</summary>
         public string? DefaultDlssNrOnAmdWrapperVersion { get; set; } = null;
-        /// <summary>Pinned GoldenNights/AMD-NR-bridge release for "daniel-and-opti". Null/not found
-        /// means "use the latest available" at install time.</summary>
         public string? DefaultAmdNrBridgeVersion { get; set; } = null;
-        /// <summary>
-        /// The default upscaling quality preset to pre-select in ManageGameWindow. Null means
-        /// "Game controlled" (no override).
-        /// </summary>
         public UpscalingQualityPreset? DefaultUpscalingQualityPreset { get; set; } = null;
-        /// <summary>Custom render-scale ratio, only used when DefaultUpscalingQualityPreset is Custom.</summary>
         public double? DefaultUpscalingCustomRatio { get; set; } = null;
-        /// <summary>
-        /// The default output upscaler backend to pre-select in ManageGameWindow. Null means "Default"
-        /// (no override).
-        /// </summary>
         public OutputUpscalerBackend? DefaultOutputUpscalerBackend { get; set; } = null;
-        /// <summary>
-        /// The default Frame Generation configuration to pre-select in ManageGameWindow for a game
-        /// with no saved FG settings of its own. Null means the built-in defaults (Disabled/Auto/Auto).
-        /// </summary>
         public GameFrameGenerationSettings? DefaultFrameGenerationSettings { get; set; } = null;
-
-        /// <summary>True (default) = the FSR4 DLL swap always prompts which packaged files to
-        /// copy/replace. False = use Fsr4SwapDefaultFileKeys silently instead — see Fsr4SwapOptionsWindow.</summary>
         public bool Fsr4SwapAskEveryTime { get; set; } = true;
-
-        /// <summary>Fsr4Int8DllHelper.LogicalFileKeys the user pre-selected when Fsr4SwapAskEveryTime
-        /// is false. Empty means "never configured" and is treated as "all" by FilterCandidatesByDefaultKeys.</summary>
         public List<string> Fsr4SwapDefaultFileKeys { get; set; } = new();
+        public List<string> CustomOptiScalerVersions { get; set; } = new();
+        public List<string> CustomExtrasVersions { get; set; } = new();
+        public Dictionary<string, Fsr4DllVariant> CustomExtrasVariants { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Scanner sources, API keys and the persisted scan exclusion list.
+    /// </summary>
+    public sealed class ScanSettings
+    {
         public ScanSourcesConfig ScanSources { get; set; } = new();
         public string SteamGridDBApiKey { get; set; } = string.Empty;
         public string LastCoverSearchApiKey { get; set; } = string.Empty;
         public List<ScanExclusion> ScanExclusions { get; set; } = new();
-        /// <summary>
-        /// Names/labels of custom OptiScaler versions imported by the user.
-        /// Each entry corresponds to a subdirectory under Cache/OptiScaler/.
-        /// </summary>
-        public List<string> CustomOptiScalerVersions { get; set; } = new();
+    }
 
-        /// <summary>
-        /// Names/labels of custom FSR 4 DLL packages imported by the user.
-        /// Each entry corresponds to a subdirectory under Cache/Extras/.
-        /// </summary>
-        public List<string> CustomExtrasVersions { get; set; } = new();
+    /// <summary>Proxy settings container; <see cref="NetworkConfig"/> stays the wire type.</summary>
+    public sealed class NetworkSettings
+    {
+        public NetworkConfig Values { get; set; } = new();
+    }
 
-        /// <summary>
-        /// Variant selected when each custom FSR 4 DLL package was imported. Old custom packages
-        /// intentionally default to INT8 when this metadata is absent, preserving their behavior.
-        /// </summary>
-        public Dictionary<string, Fsr4DllVariant> CustomExtrasVariants { get; set; } = new();
+    /// <summary>
+    /// Startup migration/update notification stamps. These are bookkeeping, not preferences.
+    /// </summary>
+    public sealed class MigrationState
+    {
+        public string? LastMigratedAppVersion { get; set; } = null;
+        public string? LastSeenAppVersion { get; set; } = null;
+        public bool HasSeenQuickTour { get; set; } = false;
+        public DateTime? LastApiCheckTime { get; set; } = null;
+        public DateTime? LastCompatListCheckTime { get; set; } = null;
+        public DateTime? LastRenodxModsCheckTime { get; set; } = null;
+        public string? LastNotifiedUpdateVersion { get; set; } = null;
+        public bool UpdateNotificationDismissed { get; set; } = true;
+    }
+
+    /// <summary>
+    /// Root configuration. The data lives in composed settings objects; the flat properties
+    /// below are JSON-compatibility forwarders so every existing config.json key, every
+    /// source-generated type-info entry and every existing consumer keeps working unchanged.
+    /// </summary>
+    public class AppConfiguration
+    {
+        [JsonIgnore] public RepositorySettings Repositories { get; set; } = new();
+        [JsonIgnore] public UiPreferences Preferences { get; set; } = new();
+        [JsonIgnore] public ComponentDefaults Defaults { get; set; } = new();
+        [JsonIgnore] public ScanSettings Scanning { get; set; } = new();
+        [JsonIgnore] public NetworkSettings Connections { get; set; } = new();
+        [JsonIgnore] public MigrationState Migration { get; set; } = new();
+        [JsonIgnore] public UiState UiState { get; set; } = new();
+
+        // ── Repository endpoints ───────────────────────────────────────────────
+        public RepositoryConfig App { get => Repositories.App; set => Repositories.App = value; }
+        public RepositoryConfig OptiScaler { get => Repositories.OptiScaler; set => Repositories.OptiScaler = value; }
+        public RepositoryConfig OptiScalerBetas { get => Repositories.OptiScalerBetas; set => Repositories.OptiScalerBetas = value; }
+        public RepositoryConfig OptiScalerNightly { get => Repositories.OptiScalerNightly; set => Repositories.OptiScalerNightly = value; }
+        public RepositoryConfig Streamline { get => Repositories.Streamline; set => Repositories.Streamline = value; }
+        public RepositoryConfig OptiScalerExtras { get => Repositories.OptiScalerExtras; set => Repositories.OptiScalerExtras = value; }
+        public RepositoryConfig OptiScalerExtrasFp8 { get => Repositories.OptiScalerExtrasFp8; set => Repositories.OptiScalerExtrasFp8 = value; }
+        public RepositoryConfig Fakenvapi { get => Repositories.Fakenvapi; set => Repositories.Fakenvapi = value; }
+        public RepositoryConfig HelixSR { get => Repositories.HelixSR; set => Repositories.HelixSR = value; }
+        public RepositoryConfig NukemFG { get => Repositories.NukemFG; set => Repositories.NukemFG = value; }
+        public RepositoryConfig OptiPatcher { get => Repositories.OptiPatcher; set => Repositories.OptiPatcher = value; }
+        public RepositoryConfig XeFGUnlock { get => Repositories.XeFGUnlock; set => Repositories.XeFGUnlock = value; }
+        public RepositoryConfig DlssEnablerMirror { get => Repositories.DlssEnablerMirror; set => Repositories.DlssEnablerMirror = value; }
+
+        // ── UI preferences ────────────────────────────────────────────────────
+        public string Language { get => Preferences.Language; set => Preferences.Language = value; }
+        public bool Debug { get => Preferences.Debug; set => Preferences.Debug = value; }
+        public string DefaultProfileName { get => Preferences.DefaultProfileName; set => Preferences.DefaultProfileName = value; }
+        public bool AnimationsEnabled { get => Preferences.AnimationsEnabled; set => Preferences.AnimationsEnabled = value; }
+        public bool PreferGridView { get => Preferences.PreferGridView; set => Preferences.PreferGridView = value; }
+        public bool ShowExperimentalFeatures { get => Preferences.ShowExperimentalFeatures; set => Preferences.ShowExperimentalFeatures = value; }
+        public string RenderingModePreference { get => Preferences.RenderingModePreference; set => Preferences.RenderingModePreference = value; }
+        public bool ForcedSoftwareRenderingActive { get => Preferences.ForcedSoftwareRenderingActive; set => Preferences.ForcedSoftwareRenderingActive = value; }
+        public bool NotifiedAboutSoftwareRendering { get => Preferences.NotifiedAboutSoftwareRendering; set => Preferences.NotifiedAboutSoftwareRendering = value; }
+        public int UncleanShutdownStreak { get => Preferences.UncleanShutdownStreak; set => Preferences.UncleanShutdownStreak = value; }
+        public bool RunInProgress { get => Preferences.RunInProgress; set => Preferences.RunInProgress = value; }
+        public int RenderFpsLimit { get => Preferences.RenderFpsLimit; set => Preferences.RenderFpsLimit = value; }
+
+        // ── Live UI state (separate UiState DTO, mirrored here for compatibility) ──
+        public bool HideGamesWithoutUpscaler { get => UiState.HideGamesWithoutUpscaler; set => UiState.HideGamesWithoutUpscaler = value; }
+        public bool ShowOnlyInstalled { get => UiState.ShowOnlyInstalled; set => UiState.ShowOnlyInstalled = value; }
+        public bool ShowOnlyFavorites { get => UiState.ShowOnlyFavorites; set => UiState.ShowOnlyFavorites = value; }
+        public string? DefaultGpuId { get => UiState.DefaultGpuId; set => UiState.DefaultGpuId = value; }
+        public bool HasShownInitialScanPrompt { get => UiState.HasShownInitialScanPrompt; set => UiState.HasShownInitialScanPrompt = value; }
+        public bool HasCompletedInitialScan { get => UiState.HasCompletedInitialScan; set => UiState.HasCompletedInitialScan = value; }
+        public List<string> ScanDriveRoots { get => UiState.ScanDriveRoots; set => UiState.ScanDriveRoots = value; }
+        public double WindowWidth { get => UiState.WindowWidth; set => UiState.WindowWidth = value; }
+        public double WindowHeight { get => UiState.WindowHeight; set => UiState.WindowHeight = value; }
+        public bool WindowMaximized { get => UiState.WindowMaximized; set => UiState.WindowMaximized = value; }
+        public double WindowLeft { get => UiState.WindowLeft; set => UiState.WindowLeft = value; }
+        public double WindowTop { get => UiState.WindowTop; set => UiState.WindowTop = value; }
+
+        // ── Component defaults ────────────────────────────────────────────────
+        /// <summary>The default FSR 4 DLL version to pre-select in ManageGameWindow. Null/"none" means "do not inject".</summary>
+        public string? DefaultExtrasVersion { get => Defaults.DefaultExtrasVersion; set => Defaults.DefaultExtrasVersion = value; }
+        /// <summary>Variant tab a "Latest version available" FSR 4 default was saved from.</summary>
+        public Fsr4DllVariant? DefaultExtrasVariant { get => Defaults.DefaultExtrasVariant; set => Defaults.DefaultExtrasVariant = value; }
+        public string? DefaultOptiScalerVersion { get => Defaults.DefaultOptiScalerVersion; set => Defaults.DefaultOptiScalerVersion = value; }
+        public bool AutoLatestOptiScalerDefault { get => Defaults.AutoLatestOptiScalerDefault; set => Defaults.AutoLatestOptiScalerDefault = value; }
+        public string DefaultOptiScalerChannel { get => Defaults.DefaultOptiScalerChannel; set => Defaults.DefaultOptiScalerChannel = value; }
+        public string? DefaultOptiPatcherVersion { get => Defaults.DefaultOptiPatcherVersion; set => Defaults.DefaultOptiPatcherVersion = value; }
+        public string? DefaultFakenvapiVersion { get => Defaults.DefaultFakenvapiVersion; set => Defaults.DefaultFakenvapiVersion = value; }
+        public string? DefaultHelixSRVersion { get => Defaults.DefaultHelixSRVersion; set => Defaults.DefaultHelixSRVersion = value; }
+        public string? DefaultNukemFGVersion { get => Defaults.DefaultNukemFGVersion; set => Defaults.DefaultNukemFGVersion = value; }
+        public string? DefaultRenodxVersion { get => Defaults.DefaultRenodxVersion; set => Defaults.DefaultRenodxVersion = value; }
+        public string? DefaultInjectionMethod { get => Defaults.DefaultInjectionMethod; set => Defaults.DefaultInjectionMethod = value; }
+        public string? DefaultDxgiSpoofing { get => Defaults.DefaultDxgiSpoofing; set => Defaults.DefaultDxgiSpoofing = value; }
+        public string DefaultDlssNrOnAmdMode { get => Defaults.DefaultDlssNrOnAmdMode; set => Defaults.DefaultDlssNrOnAmdMode = value; }
+        public string? DefaultDlssNrOnAmdDanielVersion { get => Defaults.DefaultDlssNrOnAmdDanielVersion; set => Defaults.DefaultDlssNrOnAmdDanielVersion = value; }
+        /// <summary>Obsolete wrapper pin, kept only so existing config files load.</summary>
+        public string? DefaultDlssNrOnAmdWrapperVersion { get => Defaults.DefaultDlssNrOnAmdWrapperVersion; set => Defaults.DefaultDlssNrOnAmdWrapperVersion = value; }
+        public string? DefaultAmdNrBridgeVersion { get => Defaults.DefaultAmdNrBridgeVersion; set => Defaults.DefaultAmdNrBridgeVersion = value; }
+        public UpscalingQualityPreset? DefaultUpscalingQualityPreset { get => Defaults.DefaultUpscalingQualityPreset; set => Defaults.DefaultUpscalingQualityPreset = value; }
+        public double? DefaultUpscalingCustomRatio { get => Defaults.DefaultUpscalingCustomRatio; set => Defaults.DefaultUpscalingCustomRatio = value; }
+        public OutputUpscalerBackend? DefaultOutputUpscalerBackend { get => Defaults.DefaultOutputUpscalerBackend; set => Defaults.DefaultOutputUpscalerBackend = value; }
+        public GameFrameGenerationSettings? DefaultFrameGenerationSettings { get => Defaults.DefaultFrameGenerationSettings; set => Defaults.DefaultFrameGenerationSettings = value; }
+        public bool Fsr4SwapAskEveryTime { get => Defaults.Fsr4SwapAskEveryTime; set => Defaults.Fsr4SwapAskEveryTime = value; }
+        public List<string> Fsr4SwapDefaultFileKeys { get => Defaults.Fsr4SwapDefaultFileKeys; set => Defaults.Fsr4SwapDefaultFileKeys = value; }
+        public List<string> CustomOptiScalerVersions { get => Defaults.CustomOptiScalerVersions; set => Defaults.CustomOptiScalerVersions = value; }
+        public List<string> CustomExtrasVersions { get => Defaults.CustomExtrasVersions; set => Defaults.CustomExtrasVersions = value; }
+        public Dictionary<string, Fsr4DllVariant> CustomExtrasVariants { get => Defaults.CustomExtrasVariants; set => Defaults.CustomExtrasVariants = value; }
+
+        // ── Scan settings ─────────────────────────────────────────────────────
+        public ScanSourcesConfig ScanSources { get => Scanning.ScanSources; set => Scanning.ScanSources = value; }
+        public string SteamGridDBApiKey { get => Scanning.SteamGridDBApiKey; set => Scanning.SteamGridDBApiKey = value; }
+        public string LastCoverSearchApiKey { get => Scanning.LastCoverSearchApiKey; set => Scanning.LastCoverSearchApiKey = value; }
+        public List<ScanExclusion> ScanExclusions { get => Scanning.ScanExclusions; set => Scanning.ScanExclusions = value; }
 
         /// <summary>Network and proxy settings.</summary>
-        public NetworkConfig Network { get; set; } = new();
+        public NetworkConfig Network { get => Connections.Values; set => Connections.Values = value; }
 
-        /// <summary>
-        /// Version of the app on which the last startup migration pass completed.
-        /// When this matches the current AppVersion, the migration step is skipped entirely.
-        /// </summary>
-        public string? LastMigratedAppVersion { get; set; } = null;
-
-        /// <summary>
-        /// Version of the app that was running when the user last saw the welcome/changelog popup.
-        /// When this differs from the current AppVersion, the welcome window is shown again.
-        /// </summary>
-        public string? LastSeenAppVersion { get; set; } = null;
-
-        /// <summary>
-        /// Whether the quick tour has already been shown automatically. It can still be reopened from Help.
-        /// </summary>
-        public bool HasSeenQuickTour { get; set; } = false;
-
-        /// <summary>
-        /// UTC timestamp of the last successful GitHub API check.
-        /// Persisted so that the 15-minute cooldown survives app restarts.
-        /// </summary>
-        public DateTime? LastApiCheckTime { get; set; } = null;
-
-        /// <summary>
-        /// UTC timestamp of the last Compatibility List refresh attempt.
-        /// Persisted so that the 24-hour cooldown survives app restarts. Recorded before the
-        /// request is made, so a failed attempt doesn't retry on every app launch.
-        /// </summary>
-        public DateTime? LastCompatListCheckTime { get; set; } = null;
-
-        /// <summary>UTC timestamp of the last RenoDX Mods wiki refresh attempt (see
-        /// RenodxModsService) — same 24h cooldown convention as LastCompatListCheckTime.</summary>
-        public DateTime? LastRenodxModsCheckTime { get; set; } = null;
-
-        /// <summary>
-        /// Latest GitHub release version the "Update Available" popup has already notified
-        /// the user about. When a newer version than this is found, the popup is shown again.
-        /// </summary>
-        public string? LastNotifiedUpdateVersion { get; set; } = null;
-
-        /// <summary>
-        /// Whether the "Update Available" popup for <see cref="LastNotifiedUpdateVersion"/> has
-        /// already been shown and dismissed. If false (e.g. the app closed before it was seen),
-        /// the popup is shown again on next startup even if the latest version hasn't changed.
-        /// </summary>
-        public bool UpdateNotificationDismissed { get; set; } = true;
-
-        /// <summary>
-        /// User's rendering backend preference: "hardware" (default) uses hardware acceleration
-        /// normally but automatically falls back to software rendering after repeated crashes on
-        /// startup (see RenderingSafetyNet) — this is how a GPU driver crash that bypasses normal
-        /// .NET exception handling gets self-healed without the user having to find a setting.
-        /// "software" pins the choice regardless of crash history. There is deliberately no
-        /// "hardware, never self-heal" option — see RenderingSafetyNet's class remarks.
-        /// </summary>
-        public string RenderingModePreference { get; set; } = "hardware";
-
-        /// <summary>
-        /// True once the app has already fallen back to software rendering because of repeated
-        /// unclean shutdowns. Kept sticky (never auto-reverted) so a user whose driver issue is
-        /// later fixed has to explicitly switch back via RenderingModePreference, rather than the
-        /// app silently re-exposing them to the same crash on some future launch.
-        /// </summary>
-        public bool ForcedSoftwareRenderingActive { get; set; } = false;
-
-        public bool NotifiedAboutSoftwareRendering { get; set; } = false;
-
-        /// <summary>
-        /// Consecutive app launches that did not reach a clean shutdown (see RunInProgress).
-        /// Reset to 0 on any clean exit. Two in a row (not one, to avoid misfiring on a single
-        /// Task Manager kill or power loss) triggers the automatic software-rendering fallback.
-        /// </summary>
-        public int UncleanShutdownStreak { get; set; } = 0;
-
-        /// <summary>
-        /// Set to true at every startup and cleared only on a clean shutdown (AppDomain.ProcessExit
-        /// in Program.cs). Finding this still true at the next startup means the previous run
-        /// never got there — most likely a native crash (e.g. a GPU driver crashing the rendering
-        /// thread), since both normal exits and handled managed exceptions still reach ProcessExit.
-        /// </summary>
-        public bool RunInProgress { get; set; } = false;
-
-        /// <summary>
-        /// Caps the Avalonia compositor's render loop (frames per second). The UI doesn't need
-        /// to redraw faster than this even when idle, and an uncapped loop on high-refresh
-        /// monitors can fight with VRR (visible flicker as the panel's refresh window jitters).
-        /// </summary>
-        public int RenderFpsLimit { get; set; } = 60;
+        // ── Migration / update bookkeeping ────────────────────────────────────
+        public string? LastMigratedAppVersion { get => Migration.LastMigratedAppVersion; set => Migration.LastMigratedAppVersion = value; }
+        public string? LastSeenAppVersion { get => Migration.LastSeenAppVersion; set => Migration.LastSeenAppVersion = value; }
+        public bool HasSeenQuickTour { get => Migration.HasSeenQuickTour; set => Migration.HasSeenQuickTour = value; }
+        public DateTime? LastApiCheckTime { get => Migration.LastApiCheckTime; set => Migration.LastApiCheckTime = value; }
+        public DateTime? LastCompatListCheckTime { get => Migration.LastCompatListCheckTime; set => Migration.LastCompatListCheckTime = value; }
+        public DateTime? LastRenodxModsCheckTime { get => Migration.LastRenodxModsCheckTime; set => Migration.LastRenodxModsCheckTime = value; }
+        public string? LastNotifiedUpdateVersion { get => Migration.LastNotifiedUpdateVersion; set => Migration.LastNotifiedUpdateVersion = value; }
+        public bool UpdateNotificationDismissed { get => Migration.UpdateNotificationDismissed; set => Migration.UpdateNotificationDismissed = value; }
     }
 
     /// <summary>
@@ -415,9 +366,11 @@ namespace OptiscalerClient.Models
     }
 
     /// <summary>
-    /// A single OptiPatcher release entry stored in the local cache.
+    /// A release entry with the metadata every cached component has in common. The JSON property
+    /// names and order here are part of the on-disk cache contract: existing
+    /// *_cache.json files must keep deserializing and re-serialize byte-for-byte.
     /// </summary>
-    public class OptiPatcherReleaseEntry
+    public class ReleaseEntry
     {
         public string Version { get; set; } = string.Empty;
         public string? DownloadUrl { get; set; }
@@ -425,108 +378,99 @@ namespace OptiscalerClient.Models
     }
 
     /// <summary>
-    /// Local cache of OptiPatcher release metadata.
+    /// Generic release metadata cache. The concrete subclasses below exist only so the source
+    /// generated JSON context can name each cache type; their wire format is exactly
+    /// <c>{ "LastUpdated": ..., "Releases": [...] }</c>.
     /// </summary>
-    public class OptiPatcherReleasesCache
+    public class ReleaseCache<TEntry> where TEntry : ReleaseEntry
     {
         public DateTime LastUpdated { get; set; } = DateTime.MinValue;
-        public List<OptiPatcherReleaseEntry> Releases { get; set; } = new();
+        public List<TEntry> Releases { get; set; } = new();
+    }
+
+    /// <summary>
+    /// A single OptiPatcher release entry stored in the local cache.
+    /// </summary>
+    public class OptiPatcherReleaseEntry : ReleaseEntry
+    {
+    }
+
+    /// <summary>
+    /// Local cache of OptiPatcher release metadata.
+    /// </summary>
+    public class OptiPatcherReleasesCache : ReleaseCache<OptiPatcherReleaseEntry>
+    {
     }
 
     /// <summary>
     /// A single XeFGUnlock (XeSS Multi Frame Generation unlock plugin) release entry stored in
     /// the local cache.
     /// </summary>
-    public class XeFGUnlockReleaseEntry
+    public class XeFGUnlockReleaseEntry : ReleaseEntry
     {
-        public string Version { get; set; } = string.Empty;
-        public string? DownloadUrl { get; set; }
-        public bool IsLatest { get; set; }
     }
 
     /// <summary>
     /// Local cache of XeFGUnlock release metadata.
     /// </summary>
-    public class XeFGUnlockReleasesCache
+    public class XeFGUnlockReleasesCache : ReleaseCache<XeFGUnlockReleaseEntry>
     {
-        public DateTime LastUpdated { get; set; } = DateTime.MinValue;
-        public List<XeFGUnlockReleaseEntry> Releases { get; set; } = new();
     }
 
     /// <summary>
     /// A single HelixSR release entry stored in the local cache.
     /// </summary>
-    public class HelixSRReleaseEntry
+    public class HelixSRReleaseEntry : ReleaseEntry
     {
-        public string Version { get; set; } = string.Empty;
-        public string? DownloadUrl { get; set; }
-        public bool IsLatest { get; set; }
     }
 
     /// <summary>
     /// Local cache of HelixSR release metadata.
     /// </summary>
-    public class HelixSRReleasesCache
+    public class HelixSRReleasesCache : ReleaseCache<HelixSRReleaseEntry>
     {
-        public DateTime LastUpdated { get; set; } = DateTime.MinValue;
-        public List<HelixSRReleaseEntry> Releases { get; set; } = new();
     }
 
     /// <summary>
     /// A single Fakenvapi release entry stored in the local cache.
     /// </summary>
-    public class FakenvapiReleaseEntry
+    public class FakenvapiReleaseEntry : ReleaseEntry
     {
-        public string Version { get; set; } = string.Empty;
-        public string? DownloadUrl { get; set; }
-        public bool IsLatest { get; set; }
     }
 
     /// <summary>
     /// Local cache of Fakenvapi release metadata.
     /// </summary>
-    public class FakenvapiReleasesCache
+    public class FakenvapiReleasesCache : ReleaseCache<FakenvapiReleaseEntry>
     {
-        public DateTime LastUpdated { get; set; } = DateTime.MinValue;
-        public List<FakenvapiReleaseEntry> Releases { get; set; } = new();
     }
 
     /// <summary>
     /// A single DLSS Enabler mirror release entry stored in the local cache.
     /// Sourced from the Optiscaler-Client/OptiScaler-DlssEnabler unofficial mirror repo.
     /// </summary>
-    public class DlssEnablerMirrorReleaseEntry
+    public class DlssEnablerMirrorReleaseEntry : ReleaseEntry
     {
-        public string Version { get; set; } = string.Empty;
-        public string? DownloadUrl { get; set; }
-        public bool IsLatest { get; set; }
     }
 
     /// <summary>
     /// Local cache of DLSS Enabler mirror release metadata.
     /// </summary>
-    public class DlssEnablerMirrorReleasesCache
+    public class DlssEnablerMirrorReleasesCache : ReleaseCache<DlssEnablerMirrorReleaseEntry>
     {
-        public DateTime LastUpdated { get; set; } = DateTime.MinValue;
-        public List<DlssEnablerMirrorReleaseEntry> Releases { get; set; } = new();
     }
 
     /// <summary>
     /// A single NVIDIA Streamline SDK release entry stored in the local cache.
     /// </summary>
-    public class StreamlineReleaseEntry
+    public class StreamlineReleaseEntry : ReleaseEntry
     {
-        public string Version { get; set; } = string.Empty;
-        public string? DownloadUrl { get; set; }
-        public bool IsLatest { get; set; }
     }
 
     /// <summary>
     /// Local cache of Streamline SDK release metadata.
     /// </summary>
-    public class StreamlineReleasesCache
+    public class StreamlineReleasesCache : ReleaseCache<StreamlineReleaseEntry>
     {
-        public DateTime LastUpdated { get; set; } = DateTime.MinValue;
-        public List<StreamlineReleaseEntry> Releases { get; set; } = new();
     }
 }

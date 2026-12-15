@@ -1,0 +1,14 @@
+<Project>
+  <!-- Phase 1 links BCL-only sources into the test assembly without editing the test csproj. -->
+  <ItemGroup>
+    <Compile Include="../../Helpers/IniDocument.cs" Link="Helpers/IniDocument.cs" />
+    <Compile Include="../../Helpers/PathContainment.cs" Link="Helpers/PathContainment.cs" />
+    <Compile Include="../../Helpers/AppJsonContext.cs" Link="Helpers/AppJsonContext.cs" />
+    <Compile Include="../../Helpers/AssetConfigLoader.cs" Link="Helpers/AssetConfigLoader.cs" />
+    <Compile Include="../../Models/Help/HelpPage.cs" Link="Models/Help/HelpPage.cs" />
+    <Compile Include="../../Services/IGameScanner.cs" Link="Services/IGameScanner.cs" />
+    <Compile Include="../../Services/GameScannerBase.cs" Link="Services/GameScannerBase.cs" />
+    <Compile Include="../../Services/ScannerRegistry.cs" Link="Services/ScannerRegistry.cs" />
+    <Compile Include="../../Services/GpuSelectionPolicy.cs" Link="Services/GpuSelectionPolicy.cs" />
+  </ItemGroup>
+</Project>

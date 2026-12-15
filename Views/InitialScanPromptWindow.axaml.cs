@@ -34,6 +34,7 @@ namespace OptiscalerClient.Views
 
     public partial class InitialScanPromptWindow : Window, IGamepadInputHost
     {
+        private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
         private readonly List<DriveToggle> _driveToggles = new();
         private readonly List<string> _customFolders = new();
@@ -138,7 +139,7 @@ namespace OptiscalerClient.Views
             if (tglUbisoft != null) tglUbisoft.IsChecked = config.ScanUbisoft;
             if (tglLutris != null) tglLutris.IsChecked = config.ScanLutris;
 
-            var isWindows = OperatingSystem.IsWindows();
+            var isWindows = _platform.IsWindows();
             var gridEpic = this.FindControl<Border>("GridEpic");
             var gridGOG = this.FindControl<Border>("GridGOG");
             var gridXbox = this.FindControl<Border>("GridXbox");
@@ -304,7 +305,7 @@ namespace OptiscalerClient.Views
             pnlDriveList.Children.Clear();
             _driveToggles.Clear();
 
-            var drivePaths = OperatingSystem.IsLinux()
+            var drivePaths = _platform.IsLinux()
                 ? GetLinuxDrives()
                 : DriveInfo.GetDrives()
                     .Where(d => d.IsReady && (d.DriveType == DriveType.Fixed ||

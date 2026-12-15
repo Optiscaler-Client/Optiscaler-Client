@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="OptiscalerClient.Views.Controls.WindowChrome"
+             Background="{StaticResource BrBgDeep}">
+
+    <!--
+        Shared custom title bar for the borderless (SystemDecorations=None) windows.
+        All naming that existed in the inlined title bars is preserved here:
+        TitleBar / TxtIcon / TxtTitle / TxtSubtitle / BtnCloseTop / TxtCloseIconX /
+        BadgeCloseGamepadB. WindowChromeBehavior (see the code-behind) owns dragging,
+        closing, gamepad-back and dim registration so individual windows don't repeat it.
+    -->
+    <Border Name="TitleBar"
+            Background="{Binding $parent[UserControl].Background}"
+            Padding="{Binding $parent[UserControl].Padding}"
+            BorderBrush="{Binding $parent[UserControl].BorderBrush}"
+            BorderThickness="{Binding $parent[UserControl].BorderThickness}"
+            CornerRadius="{Binding $parent[UserControl].CornerRadius}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+
+            <TextBlock Name="TxtIcon"
+                       Grid.Column="0"
+                       Text="&#xF63E;"
+                       FontFamily="{StaticResource FontIcons}"
+                       Foreground="{StaticResource BrAccent}"
+                       FontSize="18"
+                       Margin="0,0,12,0"
+                       VerticalAlignment="Center"
+                       IsVisible="False"/>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Name="TxtTitle"
+                           Text=""
+                           FontSize="15"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource BrTextPrimary}"
+                           IsVisible="False"/>
+                <TextBlock Name="TxtSubtitle"
+                           Text=""
+                           FontSize="{StaticResource FontSizeCaption}"
+                           Foreground="{StaticResource BrTextSecondary}"
+                           Margin="0,4,0,0"
+                           IsVisible="False"/>
+                <ContentPresenter Name="TitleContentHost" IsVisible="False"/>
+            </StackPanel>
+
+            <Button Name="BtnCloseTop"
+                    Grid.Column="2"
+                    Classes="BtnBase"
+                    Width="45"
+                    Height="45"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    CornerRadius="0,12,0,0"
+                    Click="CloseButton_Click">
+                <Panel>
+                    <TextBlock Name="TxtCloseIconX"
+                               Text="{OnPlatform '&#xE711;', Linux='✕'}"
+                               FontFamily="{OnPlatform 'Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI', Linux='sans-serif'}"
+                               FontSize="12"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                    <Border Name="BadgeCloseGamepadB"
+                            Background="#E05252"
+                            CornerRadius="10"
+                            Width="20"
+                            Height="20"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsVisible="False">
+                        <TextBlock Text="B"
+                                   Foreground="White"
+                                   FontWeight="Bold"
+                                   FontSize="11"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                </Panel>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

@@ -30,3 +30,22 @@ public class ScanExclusion
     /// </summary>
     public string? PathRegex { get; set; }
 }
+
+/// <summary>
+/// The single canonical fallback exclusion list. Used by the config store whenever config.json
+/// is missing or malformed; the shipped config.json template remains authoritative when present.
+/// </summary>
+public static class ScanExclusionDefaults
+{
+    public static List<ScanExclusion> CreateDefaultList() =>
+    [
+        new() { Name = "Wallpaper Engine",                   PathSegment = "wallpaper_engine"      },
+        new() { Name = "Steamworks Common Redistributables", PathSegment = "Steamworks Shared"     },
+        new() { Name = "Steam Linux Runtime",                PathSegment = "SteamLinuxRuntime"      },
+        // All Proton variants: covers "Proton 8.0-5", "Proton Experimental", "Proton Hotfix",
+        // "Proton EasyAntiCheat Runtime", "Proton BattlEye Runtime", and future names like
+        // "Proton-9.0" that use a dash instead of a space.
+        new() { Name = "Proton",                             PathRegex = @"[/\\]Proton[ \-]"      },
+        new() { Name = "SteamVR",                            PathSegment = "SteamVR"               }
+    ];
+}

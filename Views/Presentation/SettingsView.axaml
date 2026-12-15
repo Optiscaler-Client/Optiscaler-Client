@@ -1,0 +1,494 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:OptiscalerClient"
+             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
+             xmlns:models="clr-namespace:OptiscalerClient.Models"
+             mc:Ignorable="d"
+             x:Class="OptiscalerClient.Views.Presentation.SettingsView">
+    <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+        <converters:BitmapValueConverter x:Key="BitmapValueConverter"/>
+        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+    </UserControl.Resources>
+             <Grid Name="ViewSettings" Opacity="0" IsHitTestVisible="False">
+                 <Grid.Transitions>
+                     <Transitions>
+                         <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                     </Transitions>
+                 </Grid.Transitions>
+                 <Grid.RowDefinitions>
+                     <RowDefinition Height="Auto"/>
+                     <RowDefinition Height="*"/>
+                 </Grid.RowDefinitions>
+
+                 <Border Grid.Row="0" Background="{StaticResource BrBgDeep}" BorderBrush="{StaticResource BrBorderSubtle}" BorderThickness="0,0,0,1" Padding="24,18">
+                     <Grid ColumnDefinitions="*,Auto">
+                         <TextBlock Text="{DynamicResource TxtSettingsTitle}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource BrTextPrimary}" VerticalAlignment="Center"/>
+                         <Button Grid.Column="1"
+                                 Classes="ContextHelpBtn"
+                                 Tag="settings"
+                                 VerticalAlignment="Center"
+                                 ToolTip.Tip="{DynamicResource TxtContextHelpTip}"
+                                 Click="BtnContextHelp_Click"/>
+                     </Grid>
+                 </Border>
+
+                 <ScrollViewer Grid.Row="1"
+                               VerticalScrollBarVisibility="Auto"
+                               Margin="0"
+                               Background="Transparent"
+                               PointerPressed="SettingsBackground_PointerPressed">
+                    <StackPanel Margin="24">
+                        <TextBlock Text="{DynamicResource TxtAppPrefs}"
+                                   Foreground="{StaticResource BrTextSecondary}"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,12"/>
+
+                        <WrapPanel Name="SettingsWrap" Orientation="Horizontal" HorizontalAlignment="Stretch" Margin="0" VerticalAlignment="Top"
+                                   SizeChanged="SettingsWrap_SizeChanged">
+                            <!-- Language -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtLanguage}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtLanguageDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <ComboBox Name="CmbLanguage"
+                                              Grid.Column="1"
+                                              Width="160"
+                                              VerticalAlignment="Center"
+                                              SelectionChanged="CmbLanguage_SelectionChanged">
+                                        <ComboBoxItem Tag="en" Content="English"/>
+                                        <ComboBoxItem Tag="es" Content="Español"/>
+                                        <ComboBoxItem Tag="pt-BR" Content="Português (Brasil)"/>
+                                        <ComboBoxItem Tag="fr" Content="Français"/>
+                                        <ComboBoxItem Tag="it" Content="Italiano"/>
+                                        <ComboBoxItem Tag="ru" Content="Русский"/>
+                                        <ComboBoxItem Tag="de" Content="Deutsch"/>
+                                        <ComboBoxItem Tag="ja" Content="日本語"/>
+                                        <ComboBoxItem Tag="zh-CN" Content="简体中文"/>
+                                        <ComboBoxItem Tag="zh-TW" Content="繁體中文"/>
+                                        <ComboBoxItem Tag="ko" Content="한국어"/>
+                                        <ComboBoxItem Tag="pl" Content="Polski"/>
+                                        <ComboBoxItem Tag="tr" Content="Türkçe"/>
+                                        <ComboBoxItem Tag="nl" Content="Nederlands"/>
+                                        <ComboBoxItem Tag="uk" Content="Українська"/>
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+
+                            <!-- Cache Management -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtCacheMgmt}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtCacheDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <Button Name="BtnManageCache"
+                                            Grid.Column="1"
+                                            Classes="BtnBase"
+                                            Padding="16,8"
+                                            VerticalAlignment="Center"
+                                            Click="BtnManageCache_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Data="{StaticResource Icon.Wrench}"
+                                                      Width="14" Height="14"
+                                                      Foreground="{StaticResource BrTextPrimary}"
+                                                      VerticalAlignment="Center"/>
+                                            <TextBlock Text="Manage"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Default Versions -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtDefaultVersionsTitle}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtDefaultVersionsDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <Button Name="BtnManageDefaultVersions"
+                                            Grid.Column="1"
+                                            Classes="BtnBase"
+                                            Padding="16,8"
+                                            VerticalAlignment="Center"
+                                            Click="BtnManageDefaultVersions_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Data="{StaticResource Icon.Wrench}"
+                                                      Width="14" Height="14"
+                                                      Foreground="{StaticResource BrTextPrimary}"
+                                                      VerticalAlignment="Center"/>
+                                            <TextBlock Text="Manage"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Scan Sources -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtScanSources}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtScanSourcesDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <Button Name="BtnManageScanSources"
+                                            Grid.Column="1"
+                                            Classes="BtnBase"
+                                            Padding="16,8"
+                                            VerticalAlignment="Center"
+                                            Click="BtnManageScanSources_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Data="{StaticResource Icon.Wrench}"
+                                                      Width="14" Height="14"
+                                                      Foreground="{StaticResource BrTextPrimary}"
+                                                      VerticalAlignment="Center"/>
+                                            <TextBlock Text="Manage"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Default GPU -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtDefaultGpuTitle}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtDefaultGpuDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <ComboBox Name="CmbDefaultGpu"
+                                              Grid.Column="1"
+                                              Width="240"
+                                              VerticalAlignment="Center"
+                                              SelectionChanged="CmbDefaultGpu_SelectionChanged"/>
+                                </Grid>
+                            </Border>
+
+
+                            <!-- Animations -->
+                            <Border Classes="InteractiveOption CardOption"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtAnimations}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtAnimationsDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Name="TglAnimations"
+                                                  Grid.Column="1"
+                                                  VerticalAlignment="Center"
+                                                  OnContent="" OffContent=""
+                                                  IsChecked="True"
+                                                  Focusable="False"
+                                                  IsCheckedChanged="TglAnimations_IsCheckedChanged"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Experimental / Addon Features -->
+                            <Border Classes="InteractiveOption CardOption"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtSettingsShowExperimental}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtSettingsShowExperimentalDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Name="TglExperimentalFeatures"
+                                                  Grid.Column="1"
+                                                  VerticalAlignment="Center"
+                                                  OnContent="" OffContent=""
+                                                  IsChecked="False"
+                                                  Focusable="False"
+                                                  IsCheckedChanged="TglExperimentalFeatures_IsCheckedChanged"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Rendering Mode -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtRenderingMode}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtRenderingModeDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                        <TextBlock Name="TxtRenderingModeAutoNotice"
+                                                   Text="{DynamicResource TxtRenderingModeAutoNotice}"
+                                                   Foreground="{StaticResource BrWarning}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"
+                                                   IsVisible="False"/>
+                                    </StackPanel>
+                                    <ComboBox Name="CmbRenderingMode"
+                                              Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              MinWidth="140"
+                                              SelectionChanged="CmbRenderingMode_SelectionChanged">
+                                        <ComboBoxItem Content="{DynamicResource TxtRenderingModeHardware}" Tag="hardware"/>
+                                        <ComboBoxItem Content="{DynamicResource TxtRenderingModeSoftware}" Tag="software"/>
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+
+                            <!-- Application Cache -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtClearAppCacheTitle}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtClearAppCacheDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                Spacing="8"
+                                                VerticalAlignment="Center">
+                                        <Button Name="BtnOpenAppCacheFolder"
+                                                Content="{DynamicResource TxtOpenFolderBtn}"
+                                                Classes="BtnBase"
+                                                Padding="16,8"
+                                                Click="BtnOpenAppCacheFolder_Click"/>
+                                        <Button Name="BtnClearAppCache"
+                                                Content="{DynamicResource TxtClearCacheBtn}"
+                                                Classes="BtnBase"
+                                                Padding="16,8"
+                                                Click="BtnClearAppCache_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- SteamGridDB API Key -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtSteamGridApiKey}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtSteamGridApiKeyDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                        <TextBox Name="TxtSteamGridApiKey"
+                                                 Width="300"
+                                                 Watermark="{DynamicResource TxtSteamGridApiKeyPlaceholder}"
+                                                 LostFocus="TxtSteamGridApiKey_LostFocus"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                            <Button Name="BtnSaveSteamGridApiKey"
+                                                    Content="{DynamicResource TxtSave}"
+                                                    Classes="BtnPrimary"
+                                                    Padding="12,6"
+                                                    Click="BtnSaveSteamGridApiKey_Click"/>
+                                            <Button Name="BtnSteamGridApiGuide"
+                                                    Content="{DynamicResource TxtSteamGridGetApiKey}"
+                                                    Classes="BtnBase"
+                                                    Padding="12,6"
+                                                    Click="BtnSteamGridApiGuide_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Network / Proxy -->
+                            <Border Background="{StaticResource BrBgCard}"
+                                    BorderBrush="{StaticResource BrBorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLarge}"
+                                    BoxShadow="0 4 16 -4 #35000000"
+                                    Padding="20,16"
+                                    Margin="0,0,16,16"
+                                    HorizontalAlignment="Left">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource TxtNetworkTitle}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrTextPrimary}"/>
+                                        <TextBlock Text="{DynamicResource TxtNetworkDesc}"
+                                                   Foreground="{StaticResource BrTextSecondary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,4,16,0"
+                                                   FontSize="{StaticResource FontSizeCaption}"/>
+                                    </StackPanel>
+                                    <Button Name="BtnManageProxy"
+                                            Grid.Column="1"
+                                            Classes="BtnBase"
+                                            Padding="16,8"
+                                            VerticalAlignment="Center"
+                                            Click="BtnManageProxy_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Data="{StaticResource Icon.Wrench}"
+                                                      Width="14" Height="14"
+                                                      Foreground="{StaticResource BrTextPrimary}"
+                                                      VerticalAlignment="Center"/>
+                                            <TextBlock Text="Manage"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                 </ScrollViewer>
+             </Grid>
+</UserControl>

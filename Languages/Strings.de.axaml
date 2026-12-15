@@ -61,6 +61,7 @@
     <x:String x:Key="TxtRemoveGameTip">Manuell hinzugefügtes Spiel entfernen</x:String>
     <x:String x:Key="TxtRemoveGameTitle">Spiel entfernen</x:String>
     <x:String x:Key="TxtRemoveGameConfirm">Sind Sie sicher, dass Sie '{0}' aus der Liste entfernen möchten?</x:String>
+    <x:String x:Key="TxtLinuxSteamOnlyNotice">Unter Linux werden nur Steam-Spiele automatisch erkannt. Andere Plattformen werden nicht unterstützt.</x:String>
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">Lokale Versionen verwalten</x:String>
@@ -296,17 +297,9 @@
     <x:String x:Key="TxtUpdateAvailableTitle">Update verfügbar</x:String>
     <x:String x:Key="TxtUpdateAvailablePopupMessage">Eine neue Version von OptiScaler Client ist verfügbar: v{0}. Du verwendest derzeit v{1}.</x:String>
     <x:String x:Key="TxtUpdateAvailableViewGithub">Auf GitHub ansehen</x:String>
-    <x:String x:Key="TxtUpdateAvailableMsg">Eine neue Version von Optiscaler Client ist verfügbar (v{0}).&#x0a;Möchten Sie sie jetzt herunterladen und installieren?</x:String>
-    <x:String x:Key="TxtUpdatingApp">App wird aktualisiert...</x:String>
-    <x:String x:Key="TxtUpdateReady">Update bereit</x:String>
-    <x:String x:Key="TxtUpdateReadyMsg">Das Update wurde heruntergeladen. Die Anwendung wird jetzt neu gestartet, um die Installation abzuschließen.</x:String>
     <x:String x:Key="TxtUpdateError">Update-Fehler</x:String>
     <x:String x:Key="TxtNoUpdateFound">Die Anwendung ist bereits auf dem neuesten Stand.</x:String>
     <x:String x:Key="TxtUpdateCheckError">Es gab ein Problem bei der Überprüfung auf Updates. Bitte versuchen Sie es später erneut.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsg">Eine neue Version ist verfügbar (v{0}), aber diese Installation scheint von einem Paketmanager verwaltet zu werden (z. B. AUR, Nix). Bitte aktualisiere sie von dort statt in der App.</x:String>
-
-    <x:String x:Key="TxtUpdateManagedInstallMsgGeneric">Diese Installation scheint von einem Paketmanager verwaltet zu werden (z. B. AUR, Nix). Bitte aktualisiere sie von dort statt in der App.</x:String>
 
     <x:String x:Key="TxtBtnBulkInstall">Masseninstallation</x:String>
     <x:String x:Key="TxtBtnFilters">Filter</x:String>
@@ -1088,11 +1081,11 @@ Diese Version steht nicht zum Herunterladen zur Verfügung. Überprüfen Sie Ihr
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Das Programm wurde aufgrund mehrfacher wiederkehrender Abstürze in den Software-Rendering-Modus versetzt.&#x0a;&#x0a;Du kannst in den Einstellungen zum Hardware-Rendering (empfohlen) zurückkehren.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Render-Modus geändert</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Neu: Experimentelle Unterstützung für HelixSR sowie FSR-4.1.2-SDK-Builds als INT8-Swaps für RX 6000 und RX 7000.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Neu: Spiele, die mit dem neuen Epic Games Launcher installiert wurden, werden jetzt samt Titel und Cover erkannt.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Behoben: Die XeSS-MFG-Freischaltung (XeFGUnlock) wird jetzt geladen, und XeSS Frame Generation wird mit der in OptiScaler enthaltenen Runtime angeboten.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Behoben: Das Aktualisieren oder Deinstallieren von OptiScaler löscht keine anderen Mods mehr aus dem plugins-Ordner des Spiels (z. B. Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …und viele weitere Korrekturen und Leistungsverbesserungen. Das vollständige Changelog findest du auf GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Neu: Ukrainische Sprachunterstützung (Українська) — die Oberfläche ist jetzt in 15 Sprachen vollständig übersetzt.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Verbessert: Umfassende Stabilitäts-, Sicherheits- und Architekturüberarbeitung — sichereres Entpacken, Hash-Prüfung, atomare Steam-Konfigurationsschreibvorgänge und besserer Rollback-Schutz.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbessert: Standalone-Flatpak-Runtime auf Freedesktop 26.08 aktualisiert, inklusive reproduzierbarem Packaging und SHA-256-Prüfsummen.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Behoben: Beim Installieren oder Wechseln über eine manuelle OptiScaler-DLL (z. B. version.dll) wird diese nicht mehr fälschlich als ReShade erkannt oder als ReShade64.dll kopiert.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …und viele weitere Proxy-, Konfigurations- und UI-Korrekturen. Vollständiges Changelog auf GitHub ansehen.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
@@ -1181,4 +1174,9 @@ Diese Version steht nicht zum Herunterladen zur Verfügung. Überprüfen Sie Ihr
     <x:String x:Key="TxtDlssgSm86BadgeTooltip">sdli1995/dlssg_for_sm86 — inoffiziell, experimentell, auf eigenes Risiko</x:String>
     <x:String x:Key="TxtDlssgSm86CacheEmpty">Keine DLSS-FG-für-RTX-20/30-Builds im Cache.</x:String>
     <x:String x:Key="TxtDlssgSm86CacheItem">v{0} · Runtime {1}</x:String>
+    <x:String x:Key="TxtAdd">Hinzufügen</x:String>
+    <x:String x:Key="TxtProfileSavedToast">Profil erfolgreich erstellt und ausgewählt.</x:String>
+    <x:String x:Key="TxtSetupNrDanielInstallFailed">danielblnc's Mod konnte nicht installiert werden.</x:String>
+    <x:String x:Key="TxtTooltipFakenvapi">Emuliert Nvidias API auf AMD/Intel-GPUs, damit Spiele Nvidia Reflex nutzen können, übersetzt in AMD Anti-Lag 2 oder LatencyFleX. Manche Frame-Generation-Setups benötigen es.&#10;&#10;Nur bei OptiScaler-Versionen vor 0.9 oder benutzerdefinierten Builds sichtbar; neuere Versionen enthalten es bereits.</x:String>
+    <x:String x:Key="TxtTooltipNukemFG">Nukems Mod (dlssg-to-fsr3), der DLSS Frame Generation durch FSR 3 Frame Generation ersetzt, damit Spiele mit DLSS-G Frame Generation auf jeder GPU nutzen können.&#10;&#10;Nur bei OptiScaler-Versionen vor 0.9 oder benutzerdefinierten Builds sichtbar; neuere Versionen enthalten ihn bereits.</x:String>
 </ResourceDictionary>

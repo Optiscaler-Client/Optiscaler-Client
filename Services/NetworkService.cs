@@ -17,6 +17,7 @@
 using System;
 using System.Net;
 using System.Net.Http;
+using System.Threading.Tasks;
 using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services
@@ -29,7 +30,25 @@ namespace OptiscalerClient.Services
     public static class NetworkService
     {
         private static readonly object _lock = new();
-        private static volatile HttpClient _httpClient = BuildClient(null);
+        private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+        private const string DefaultUserAgent = "OptiscalerClient/1.0";
+        private static readonly INetworkClientFactory _clientFactory = new NetworkClientFactory();
+
+        private static volatile HttpClient _httpClient = CreateConfiguredClient(null, DefaultTimeout, DefaultUserAgent);
+        private static NetworkConfig? _currentConfig;
+        private static IDiagnosticSink _diagnostics = NullDiagnosticSink.Instance;
+
+        /// <summary>Singleton adapter that lets injectable services create proxy-aware clients.</summary>
+        public static INetworkClientFactory ClientFactory => _clientFactory;
+
+        /// <summary>Wired by AppServices at startup so network errors reach the debug window.</summary>
+        public static void SetDiagnosticSink(IDiagnosticSink sink)
+        {
+            lock (_lock)
+            {
+                _diagnostics = sink ?? NullDiagnosticSink.Instance;
+            }
+        }
 
         /// <summary>Returns the shared <see cref="HttpClient"/> configured with the current proxy settings.</summary>
         public static HttpClient GetHttpClient()
@@ -41,22 +60,70 @@ namespace OptiscalerClient.Services
         }
 
         /// <summary>
+        /// Creates a dedicated proxy-aware client for a service with different transport needs.
+        /// The caller's timeout and User-Agent are applied to that client instead of the shared
+        /// defaults (cover lookups, for example, use 10s rather than 30s).
+        /// </summary>
+        public static HttpClient CreateClient(TimeSpan timeout, string userAgent)
+        {
+            lock (_lock)
+            {
+                return CreateConfiguredClient(_currentConfig, timeout, userAgent);
+            }
+        }
+
+        /// <summary>
         /// Reconfigures the shared <see cref="HttpClient"/> with the provided <paramref name="config"/>.
-        /// The old client is disposed after the swap. In-flight requests on the old client may fail.
+        /// Repeated calls with identical settings are no-ops (services read config in many places).
+        /// The replaced client is disposed on a delay so in-flight requests — including long
+        /// streamed downloads — can finish against the old proxy instead of being aborted.
         /// </summary>
         public static void Configure(NetworkConfig config)
         {
-            var newClient = BuildClient(config);
-            HttpClient oldClient;
             lock (_lock)
             {
-                oldClient = _httpClient;
-                _httpClient = newClient;
+                if (_currentConfig != null && IsSameConfig(_currentConfig, config))
+                    return;
+
+                var previousClient = _httpClient;
+                _httpClient = CreateConfiguredClient(config, DefaultTimeout, DefaultUserAgent);
+                RetireClient(previousClient);
+                _currentConfig = new NetworkConfig
+                {
+                    UseSystemProxy = config.UseSystemProxy,
+                    ProxyType = config.ProxyType,
+                    ProxyHost = config.ProxyHost,
+                    ProxyPort = config.ProxyPort,
+                    ProxyRequiresAuth = config.ProxyRequiresAuth,
+                    ProxyUsername = config.ProxyUsername,
+                    ProxyPassword = config.ProxyPassword
+                };
             }
-            oldClient.Dispose();
         }
 
-        private static HttpClient BuildClient(NetworkConfig? config)
+        /// <summary>
+        /// HttpClient.Timeout is 30s for headers, but downloads use ResponseHeadersRead and can
+        /// stream much longer. Ten minutes is enough of a grace period to avoid disposing a client
+        /// that still has an active download, while still releasing its handler and connection pool.
+        /// </summary>
+        private static void RetireClient(HttpClient client) => _ = DisposeAfterDelayAsync(client);
+
+        private static async Task DisposeAfterDelayAsync(HttpClient client)
+        {
+            await Task.Delay(TimeSpan.FromMinutes(10)).ConfigureAwait(false);
+            try { client.Dispose(); } catch { }
+        }
+
+        private static bool IsSameConfig(NetworkConfig a, NetworkConfig b) =>
+            a.UseSystemProxy == b.UseSystemProxy &&
+            a.ProxyPort == b.ProxyPort &&
+            a.ProxyRequiresAuth == b.ProxyRequiresAuth &&
+            string.Equals(a.ProxyType, b.ProxyType, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(a.ProxyHost, b.ProxyHost, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(a.ProxyUsername, b.ProxyUsername, StringComparison.Ordinal) &&
+            string.Equals(a.ProxyPassword, b.ProxyPassword, StringComparison.Ordinal);
+
+        private static HttpClient CreateConfiguredClient(NetworkConfig? config, TimeSpan timeout, string userAgent)
         {
             var handler = new HttpClientHandler
             {
@@ -68,11 +135,11 @@ namespace OptiscalerClient.Services
                 && !string.IsNullOrWhiteSpace(config.ProxyHost)
                 && config.ProxyPort.HasValue)
             {
+                var scheme = string.Equals(config.ProxyType, "SOCKS5", StringComparison.OrdinalIgnoreCase)
+                    ? "socks5"
+                    : "http";
                 try
                 {
-                    var scheme = string.Equals(config.ProxyType, "SOCKS5", StringComparison.OrdinalIgnoreCase)
-                        ? "socks5"
-                        : "http";
                     var proxyUri = new Uri($"{scheme}://{config.ProxyHost}:{config.ProxyPort}");
                     var proxy = new WebProxy(proxyUri);
                     if (config.ProxyRequiresAuth && !string.IsNullOrEmpty(config.ProxyUsername))
@@ -84,9 +151,11 @@ namespace OptiscalerClient.Services
                     handler.Proxy = proxy;
                     handler.UseProxy = true;
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Invalid proxy settings — fall back to system proxy silently.
+                    // Invalid proxy settings — tell the user via the diagnostic log instead of
+                    // silently ignoring a setting they explicitly configured.
+                    _diagnostics.Log($"[Network] Invalid proxy configuration ({scheme}://{config.ProxyHost}:{config.ProxyPort}): {ex.Message}. Falling back to system proxy.");
                     handler.UseProxy = true;
                 }
             }
@@ -97,9 +166,16 @@ namespace OptiscalerClient.Services
             }
 
             var client = new HttpClient(handler, disposeHandler: true);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("OptiscalerClient/1.0");
-            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
+            client.Timeout = timeout;
             return client;
         }
+    }
+
+    /// <summary>Production implementation of the network seam; a single shared instance.</summary>
+    internal sealed class NetworkClientFactory : INetworkClientFactory
+    {
+        public HttpClient CreateClient(TimeSpan timeout, string userAgent) =>
+            NetworkService.CreateClient(timeout, userAgent);
     }
 }

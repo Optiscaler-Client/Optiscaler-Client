@@ -25,7 +25,7 @@ namespace OptiscalerClient.Services;
 /// Scans Lutris (Linux-only game manager for Wine/native titles) for installed games.
 /// Lutris has no Windows client, so this scanner is a no-op on Windows.
 /// </summary>
-public class LutrisScanner : IGameScanner
+public class LutrisScanner : GameScannerBase
 {
     private class LutrisGameSection
     {
@@ -56,10 +56,7 @@ public class LutrisScanner : IGameScanner
         };
     }
 
-    public Task<List<Game>> ScanAsync(CancellationToken cancellationToken = default)
-    => Task.Run(() => Scan(cancellationToken), cancellationToken);
-
-    private List<Game> Scan(CancellationToken cancellationToken = default)
+    protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
 

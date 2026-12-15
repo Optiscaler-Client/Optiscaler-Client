@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:OptiscalerClient"
+             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
+             xmlns:models="clr-namespace:OptiscalerClient.Models"
+             mc:Ignorable="d"
+             x:Class="OptiscalerClient.Views.Presentation.HelpView">
+    <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+        <converters:BitmapValueConverter x:Key="BitmapValueConverter"/>
+        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+    </UserControl.Resources>
+             <Grid Name="ViewHelp" Opacity="0" IsHitTestVisible="False">
+                 <Grid.Transitions>
+                     <Transitions>
+                         <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                     </Transitions>
+                 </Grid.Transitions>
+                 <Grid.RowDefinitions>
+                     <RowDefinition Height="Auto"/>
+                     <RowDefinition Height="*"/>
+                 </Grid.RowDefinitions>
+
+                 <!-- Header -->
+                <Border Grid.Row="0" Background="{StaticResource BrBgDeep}" BorderBrush="{StaticResource BrBorderSubtle}" BorderThickness="0,0,0,1" Padding="24,18">
+                    <Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource TxtHelpTitle}"
+                                       FontSize="20"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource BrTextPrimary}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                 <!-- Sidebar + content -->
+                 <Grid Grid.Row="1" ColumnDefinitions="270,*">
+
+                     <!-- SIDEBAR -->
+                     <Border Grid.Column="0"
+                             Background="{StaticResource BrBgDeep}"
+                             BorderBrush="{StaticResource BrBorderSubtle}"
+                             BorderThickness="0,0,1,0">
+                         <ScrollViewer VerticalScrollBarVisibility="Auto">
+                             <StackPanel Name="HelpPagesSidebar" Margin="8,12,8,12" Spacing="2"/>
+                         </ScrollViewer>
+                     </Border>
+
+                     <!-- CONTENT AREA -->
+                     <ScrollViewer Grid.Column="1"
+                                   Name="HelpContentScrollViewer"
+                                   VerticalScrollBarVisibility="Auto">
+                         <StackPanel Name="HelpContentArea" MaxWidth="700" Margin="32,24,32,48">
+                             <!-- Dynamic content will be loaded here -->
+                         </StackPanel>
+                     </ScrollViewer>
+                 </Grid>
+             </Grid>
+
+</UserControl>

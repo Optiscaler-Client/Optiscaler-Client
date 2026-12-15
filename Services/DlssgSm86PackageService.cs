@@ -24,8 +24,8 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Services
 {
@@ -51,6 +51,13 @@ namespace OptiscalerClient.Services
     /// </summary>
     public sealed class DlssgSm86PackageService
     {
+        private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+
+        public DlssgSm86PackageService(IDiagnosticSink? diagnostics = null)
+        {
+            _diagnostics = diagnostics ?? AppServices.Diagnostics;
+        }
+
         public const string ManifestFileName = "dlssg_sm86_manifest.json";
 
         // One download at a time across every window: two Manage windows asking for the same
@@ -84,7 +91,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssgSm86] Could not load pinned manifest: {ex.Message}");
+                AppServices.Diagnostics.Log($"[DlssgSm86] Could not load pinned manifest: {ex.Message}");
                 return null;
             }
         }
@@ -132,13 +139,13 @@ namespace OptiscalerClient.Services
                         }
                         catch (DlssgSm86VerificationException ex)
                         {
-                            DebugWindow.Log($"[DlssgSm86] Cached file failed verification, downloading again: {ex.Message}");
+                            _diagnostics.Log($"[DlssgSm86] Cached file failed verification, downloading again: {ex.Message}");
                         }
                     }
 
                     var partPath = path + ".part";
                     var url = $"https://raw.githubusercontent.com/{manifest.Repo}/{manifest.Commit}/{file.Path}";
-                    DebugWindow.Log($"[DlssgSm86] Downloading {url}");
+                    _diagnostics.Log($"[DlssgSm86] Downloading {url}");
                     var baseBytes = doneBytes;
                     var fileProgress = progress == null ? null : new Progress<double>(p =>
                         progress.Report((baseBytes + file.Size * Math.Clamp(p, 0, 100) / 100.0) * 100.0 / totalBytes));
@@ -172,26 +179,37 @@ namespace OptiscalerClient.Services
         public static void VerifyFile(string path, DlssgSm86FileEntry entry, string signerThumbprint)
         {
             string? failure = null;
-            try
+            // Size/hash checks live in a BCL-only helper so the integrity gate is unit tested.
+            var check = DownloadIntegrity.VerifySizeAndHash(path, entry.Size, entry.Sha256);
+            switch (check.Failure)
             {
-                var length = new FileInfo(path).Length;
-                if (length != entry.Size)
+                case IntegrityFailure.SizeMismatch:
                     failure = string.Format(DlssgSm86Records.GetString("TxtDlssgSm86VerifySize",
-                        "size is {0} bytes, expected {1}"), length, entry.Size);
-                else if (!string.Equals(ComputeSha256(path), entry.Sha256, StringComparison.OrdinalIgnoreCase))
+                        "size is {0} bytes, expected {1}"), check.ActualSize, entry.Size);
+                    break;
+                case IntegrityFailure.HashMismatch:
                     failure = DlssgSm86Records.GetString("TxtDlssgSm86VerifyHash", "SHA-256 does not match the pinned value");
-                else if (entry.IsProxy && OperatingSystem.IsWindows())
-                {
-                    var thumbprint = GetSignerThumbprint(path);
-                    if (!string.Equals(thumbprint, signerThumbprint, StringComparison.OrdinalIgnoreCase))
-                        failure = thumbprint == null
-                            ? DlssgSm86Records.GetString("TxtDlssgSm86VerifyUnsigned", "the file is not signed")
-                            : string.Format(DlssgSm86Records.GetString("TxtDlssgSm86VerifySigner", "signed by an unexpected certificate ({0})"), thumbprint);
-                }
-            }
-            catch (Exception ex)
-            {
-                failure = string.Format(DlssgSm86Records.GetString("TxtDlssgSm86VerifyError", "could not be checked ({0})"), ex.Message);
+                    break;
+                case IntegrityFailure.ReadError:
+                    failure = string.Format(DlssgSm86Records.GetString("TxtDlssgSm86VerifyError", "could not be checked ({0})"), check.ErrorMessage);
+                    break;
+                case IntegrityFailure.None:
+                    if (entry.IsProxy && OperatingSystem.IsWindows())
+                    {
+                        try
+                        {
+                            var thumbprint = GetSignerThumbprint(path);
+                            if (!string.Equals(thumbprint, signerThumbprint, StringComparison.OrdinalIgnoreCase))
+                                failure = thumbprint == null
+                                    ? DlssgSm86Records.GetString("TxtDlssgSm86VerifyUnsigned", "the file is not signed")
+                                    : string.Format(DlssgSm86Records.GetString("TxtDlssgSm86VerifySigner", "signed by an unexpected certificate ({0})"), thumbprint);
+                        }
+                        catch (Exception ex)
+                        {
+                            failure = string.Format(DlssgSm86Records.GetString("TxtDlssgSm86VerifyError", "could not be checked ({0})"), ex.Message);
+                        }
+                    }
+                    break;
             }
 
             if (failure == null) return;
@@ -218,11 +236,7 @@ namespace OptiscalerClient.Services
             }
         }
 
-        public static string ComputeSha256(string path)
-        {
-            using var stream = File.OpenRead(path);
-            return Convert.ToHexString(SHA256.HashData(stream));
-        }
+        public static string ComputeSha256(string path) => DownloadIntegrity.ComputeSha256(path);
 
         // ── Cache management ────────────────────────────────────────────────────
 
@@ -250,7 +264,7 @@ namespace OptiscalerClient.Services
         {
             var dir = GetBuildCacheDir(modVersion, buildId);
             try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
-            catch (Exception ex) { DebugWindow.Log($"[DlssgSm86] Could not delete cache '{dir}': {ex.Message}"); }
+            catch (Exception ex) { _diagnostics.Log($"[DlssgSm86] Could not delete cache '{dir}': {ex.Message}"); }
 
             var versionDir = Path.GetDirectoryName(dir);
             try
@@ -264,7 +278,7 @@ namespace OptiscalerClient.Services
         private static void TryDelete(string path)
         {
             try { if (File.Exists(path)) File.Delete(path); }
-            catch (Exception ex) { DebugWindow.Log($"[DlssgSm86] Could not delete '{path}': {ex.Message}"); }
+            catch (Exception ex) { AppServices.Diagnostics.Log($"[DlssgSm86] Could not delete '{path}': {ex.Message}"); }
         }
     }
 }

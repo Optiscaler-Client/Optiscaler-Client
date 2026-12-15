@@ -1,0 +1,85 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Optiscaler-Client.Tests</AssemblyName>
+    <RootNamespace>OptiscalerClient.Tests</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Link BCL-only helpers and filesystem services instead of referencing the Avalonia app project,
+       so the test assembly stays small and runs on any platform without a display server. Services
+       that touch DebugWindow/OptimizerContext use the tiny test-only stand-ins in this folder. -->
+  <ItemGroup>
+    <Compile Include="../../Helpers/SafePath.cs" Link="Helpers/SafePath.cs" />
+    <Compile Include="../../Helpers/AppVersionLabel.cs" Link="Helpers/AppVersionLabel.cs" />
+    <Compile Include="../../Helpers/VersionComparer.cs" Link="Helpers/VersionComparer.cs" />
+    <Compile Include="../../Helpers/GameNameMatcher.cs" Link="Helpers/GameNameMatcher.cs" />
+    <Compile Include="../../Helpers/AntiCheatHelper.cs" Link="Helpers/AntiCheatHelper.cs" />
+    <Compile Include="../../Helpers/GpuSelectionHelper.cs" Link="Helpers/GpuSelectionHelper.cs" />
+    <Compile Include="../../Helpers/Fsr4Int8DllHelper.cs" Link="Helpers/Fsr4Int8DllHelper.cs" />
+    <Compile Include="../../Helpers/InstallationManifestHelper.cs" Link="Helpers/InstallationManifestHelper.cs" />
+    <Compile Include="../../Helpers/RestoreSafety.cs" Link="Helpers/RestoreSafety.cs" />
+    <Compile Include="../../Helpers/SafeArchivePath.cs" Link="Helpers/SafeArchivePath.cs" />
+    <Compile Include="../../Helpers/DownloadIntegrity.cs" Link="Helpers/DownloadIntegrity.cs" />
+    <Compile Include="../../Helpers/ChecksumFileParser.cs" Link="Helpers/ChecksumFileParser.cs" />
+    <Compile Include="../../Helpers/GameDirectorySlugHelper.cs" Link="Helpers/GameDirectorySlugHelper.cs" />
+    <Compile Include="../../Helpers/HttpRetryHelper.cs" Link="Helpers/HttpRetryHelper.cs" />
+    <Compile Include="../../Helpers/Eglv2ManifestHelper.cs" Link="Helpers/Eglv2ManifestHelper.cs" />
+    <Compile Include="../../Helpers/HeroicLibraryHelper.cs" Link="Helpers/HeroicLibraryHelper.cs" />
+    <Compile Include="../../Helpers/Fsr4VariantHelper.cs" Link="Helpers/Fsr4VariantHelper.cs" />
+    <Compile Include="../../Services/GitHubRateLimitException.cs" Link="Services/GitHubRateLimitException.cs" />
+    <Compile Include="../../Services/AppPaths.cs" Link="Services/AppPaths.cs" />
+    <Compile Include="../../Services/BackupStoreService.cs" Link="Services/BackupStoreService.cs" />
+    <Compile Include="../../Services/GamePersistenceService.cs" Link="Services/GamePersistenceService.cs" />
+    <Compile Include="../../Services/SteamLaunchOptionsService.cs" Link="Services/SteamLaunchOptionsService.cs" />
+    <Compile Include="../../Services/ExclusionService.cs" Link="Services/ExclusionService.cs" />
+    <Compile Include="../../Services/FrameGenerationConfigurationService.cs" Link="Services/FrameGenerationConfigurationService.cs" />
+    <Compile Include="../../Services/GpuModels.cs" Link="Services/GpuModels.cs" />
+    <Compile Include="../../Services/IGpuDetectionService.cs" Link="Services/IGpuDetectionService.cs" />
+    <Compile Include="../../Models/FrameGeneration.cs" Link="Models/FrameGeneration.cs" />
+    <Compile Include="../../Models/Game.cs" Link="Models/Game.cs" />
+    <Compile Include="../../Models/ScanExclusion.cs" Link="Models/ScanExclusion.cs" />
+    <Compile Include="../../Models/OptiScalerProfile.cs" Link="Models/OptiScalerProfile.cs" />
+    <Compile Include="../../Models/AmdNrBridgeIniChange.cs" Link="Models/AmdNrBridgeIniChange.cs" />
+    <Compile Include="../../Models/AppConfiguration.cs" Link="Models/AppConfiguration.cs" />
+    <Compile Include="../../Models/InstallationManifest.cs" Link="Models/InstallationManifest.cs" />
+    <Compile Include="../../Models/UpscalingQuality.cs" Link="Models/UpscalingQuality.cs" />
+    <Compile Include="../../Models/OutputUpscaler.cs" Link="Models/OutputUpscaler.cs" />
+    <Compile Include="../../Helpers/PureRenodxWikiHelper.cs" Link="Helpers/PureRenodxWikiHelper.cs" />
+    <Compile Include="../../Helpers/PureIniTemplateMergeHelper.cs" Link="Helpers/PureIniTemplateMergeHelper.cs" />
+    <Compile Include="../../Helpers/ScanAnalysisCacheEntry.cs" Link="Helpers/ScanAnalysisCacheEntry.cs" />
+    <Compile Include="../../Helpers/ScanGameListHelper.cs" Link="Helpers/ScanGameListHelper.cs" />
+  </ItemGroup>
+
+  <!-- Copy the translations next to the test assembly so key parity can be verified on any OS. -->
+  <ItemGroup>
+    <None Include="../../Languages/Strings.*.axaml" Link="Languages/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Bundled config/schema files are part of the shipped contract; validate them on every PR. -->
+  <ItemGroup>
+    <None Include="../../config.json" Link="Config/config.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../assets/configs/*.json" Link="Config/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- xUnit parallelizes test collections by default, but some tests mutate the static
+       ComponentManagementService.CacheRootOverride global. That shared state races across
+       collections, so keep collections sequential until the override is replaced with
+       injected state. -->
+  <ItemGroup>
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

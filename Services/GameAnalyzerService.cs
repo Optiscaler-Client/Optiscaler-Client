@@ -16,7 +16,6 @@
 
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -25,8 +24,19 @@ namespace OptiscalerClient.Services;
 
 public class GameAnalyzerService
 {
+    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+    // Resolved only when an incomplete install actually needs recovery: GameInstallationService
+    // re-analyzes through AppServices.Analyzer, so resolving it in the constructor would cycle.
+    private readonly Func<GameInstallationService> _installations;
+
+    public GameAnalyzerService(IDiagnosticSink? diagnostics = null, Func<GameInstallationService>? installations = null)
+    {
+        _diagnostics = diagnostics ?? AppServices.Diagnostics;
+        _installations = installations ?? (() => AppServices.Installations);
+    }
+
     private static readonly object _cacheLock = new();
-    private static readonly Dictionary<string, AnalysisCacheEntry> _analysisCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, ScanAnalysisCacheEntry> _analysisCache = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] _dlssNames = new[] { "nvngx_dlss.dll" };
     private static readonly string[] _dlssFrameGenNames = new[] { "nvngx_dlssg.dll" };
@@ -71,12 +81,13 @@ public class GameAnalyzerService
     // Bump the file name whenever detection logic changes what a cached entry would contain:
     // entries are keyed only by the directory's write stamp, so an old result would otherwise
     // survive the update for every game whose folder didn't change (v2: FSR upscaler tiering,
-    // v3: HasAntiCheat).
-    private static readonly string _diskCachePath = Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v3.json");
+    // v3: HasAntiCheat, v4: FSR4 swap / NR bridge / dlssg_for_sm86 / DLSS-NR-on-AMD flags).
+    private static readonly string _diskCachePath = Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v4.json");
     private static readonly string[] _legacyDiskCachePaths =
     {
         Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache.json"),
-        Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v2.json")
+        Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v2.json"),
+        Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v3.json")
     };
     private static volatile bool _diskCacheLoaded = false;
 
@@ -185,7 +196,7 @@ public class GameAnalyzerService
                 // A valid external backup means OptiScaler was installed (and tracked) by v1.0.5+.
                 // Check candidate game dirs derived from InstallPath / ExecutablePath.
                 {
-                    var backupStore = new BackupStoreService();
+                    var backupStore = AppServices.Backups;
                     var candidateDirs = new List<string?> { game.InstallPath };
                     if (!string.IsNullOrEmpty(game.ExecutablePath))
                         candidateDirs.Add(Path.GetDirectoryName(game.ExecutablePath));
@@ -237,7 +248,7 @@ public class GameAnalyzerService
                                     foreach (var f in ClientWrittenFiles(extManifest))
                                         ignoredFiles.Add(Path.GetFullPath(Path.Combine(extInstallDir, f)));
                                     blockHeuristicFallbackDetection = true;
-                                    DebugWindow.Log($"[Analyzer] Priority 0 (external store) detected OptiScaler {extManifest.OptiscalerVersion} for '{game.Name}'");
+                                    _diagnostics.Log($"[Analyzer] Priority 0 (external store) detected OptiScaler {extManifest.OptiscalerVersion} for '{game.Name}'");
                                     goto detectOtherComponents;
                                 }
                                 if (extManifest.IncludesHelixSR)
@@ -269,7 +280,7 @@ public class GameAnalyzerService
                     try
                     {
                         var manifestJson = File.ReadAllText(manifestFiles[0]);
-                        var manifest = System.Text.Json.JsonSerializer.Deserialize<Models.InstallationManifest>(manifestJson);
+                        var manifest = AppJson.Deserialize<Models.InstallationManifest>(manifestJson);
                         if (manifest != null)
                         {
                             // Only a committed manifest should be treated as a valid installation.
@@ -283,7 +294,7 @@ public class GameAnalyzerService
                                 blockHeuristicFallbackDetection = true;
                                 try
                                 {
-                                    var installer = new GameInstallationService();
+                                    var installer = _installations();
                                     installer.RecoverIncompleteInstallIfNeeded(game.InstallPath);
                                 }
                                 catch
@@ -351,7 +362,7 @@ public class GameAnalyzerService
                     }
                     catch (Exception ex)
                     {
-                        DebugWindow.Log($"[Analyzer] Corrupt manifest in '{game.InstallPath}': {ex.Message}");
+                        _diagnostics.Log($"[Analyzer] Corrupt manifest in '{game.InstallPath}': {ex.Message}");
                     }
                 }
 
@@ -388,7 +399,7 @@ public class GameAnalyzerService
                     }
                     catch (Exception ex)
                     {
-                        DebugWindow.Log($"[Analyzer] Error reading OptiScaler log for '{game.Name}': {ex.Message}");
+                        _diagnostics.Log($"[Analyzer] Error reading OptiScaler log for '{game.Name}': {ex.Message}");
                     }
                 }
 
@@ -421,7 +432,7 @@ public class GameAnalyzerService
                                 if (!string.IsNullOrEmpty(verStr))
                                 {
                                     game.OptiscalerVersion = verStr;
-                                    DebugWindow.Log($"[Analyzer] Priority 3.5 (proxy DLL '{dllName}') detected OptiScaler {verStr} for '{game.Name}'");
+                                    _diagnostics.Log($"[Analyzer] Priority 3.5 (proxy DLL '{dllName}') detected OptiScaler {verStr} for '{game.Name}'");
                                     break;
                                 }
                             }
@@ -431,7 +442,7 @@ public class GameAnalyzerService
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[Analyzer] OptiScaler detection error for '{game.Name}': {ex.Message}");
+                _diagnostics.Log($"[Analyzer] OptiScaler detection error for '{game.Name}': {ex.Message}");
             }
             detectOtherComponents:
             FindBestVersionFromCollected(game, collectedFiles, _dlssNames, ignoredFiles, (g, path, ver) =>
@@ -462,7 +473,7 @@ public class GameAnalyzerService
             // dlssg_for_sm86 — its own backup record (see DlssgSm86Records), not OptiScaler's. Counted
             // as installed only while at least one of its proxies is still on disk, so a game update
             // that wiped the folder doesn't leave a stale badge.
-            var dlssgRecord = DlssgSm86Records.LoadCommitted(new BackupStoreService(), game);
+            var dlssgRecord = DlssgSm86Records.LoadCommitted(AppServices.Backups, game);
             if (dlssgRecord != null && !string.IsNullOrEmpty(dlssgRecord.InstalledGameDirectory) &&
                 dlssgRecord.DlssgSm86ProxyNames.Any(n => File.Exists(Path.Combine(dlssgRecord.InstalledGameDirectory, n))))
             {
@@ -473,7 +484,7 @@ public class GameAnalyzerService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Analyzer] General analysis error for '{game.Name}': {ex.Message}");
+            _diagnostics.Log($"[Analyzer] General analysis error for '{game.Name}': {ex.Message}");
         }
 
         SaveAnalysisCache(game, normalizedInstallPath, directoryWriteStamp);
@@ -506,7 +517,7 @@ public class GameAnalyzerService
 
     private static void SaveAnalysisCache(Game game, string installPath, DateTime directoryWriteStamp)
     {
-        var snapshot = AnalysisCacheEntry.FromGame(game, directoryWriteStamp);
+        var snapshot = ScanAnalysisCacheEntry.FromGame(game, directoryWriteStamp);
         lock (_cacheLock)
         {
             _analysisCache[installPath] = snapshot;
@@ -617,7 +628,7 @@ public class GameAnalyzerService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Analyzer] Failed to read FSR runtime version from OptiScaler.log: {ex.Message}");
+            AppServices.Diagnostics.Log($"[Analyzer] Failed to read FSR runtime version from OptiScaler.log: {ex.Message}");
         }
         return null;
     }
@@ -651,7 +662,7 @@ public class GameAnalyzerService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Analyzer] Error enumerating files in '{path}': {ex.Message}");
+            AppServices.Diagnostics.Log($"[Analyzer] Error enumerating files in '{path}': {ex.Message}");
         }
 
         return result;
@@ -670,17 +681,17 @@ public class GameAnalyzerService
                     if (File.Exists(legacy)) File.Delete(legacy);
                 if (!File.Exists(_diskCachePath)) return;
                 var json = File.ReadAllText(_diskCachePath);
-                var loaded = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, AnalysisCacheEntry>>(json);
+                var loaded = AppJson.Deserialize<Dictionary<string, ScanAnalysisCacheEntry>>(json);
                 if (loaded == null) return;
 
                 foreach (var kv in loaded)
                     _analysisCache[kv.Key] = kv.Value;
 
-                DebugWindow.Log($"[Analyzer] Loaded {loaded.Count} cached entries from disk.");
+                AppServices.Diagnostics.Log($"[Analyzer] Loaded {loaded.Count} cached entries from disk.");
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[Analyzer] Failed to load disk cache: {ex.Message}");
+                AppServices.Diagnostics.Log($"[Analyzer] Failed to load disk cache: {ex.Message}");
             }
         }
     }
@@ -689,20 +700,20 @@ public class GameAnalyzerService
     {
         try
         {
-            Dictionary<string, AnalysisCacheEntry> snapshot;
+            Dictionary<string, ScanAnalysisCacheEntry> snapshot;
             lock (_cacheLock)
             {
-                snapshot = new Dictionary<string, AnalysisCacheEntry>(_analysisCache, StringComparer.OrdinalIgnoreCase);
+                snapshot = new Dictionary<string, ScanAnalysisCacheEntry>(_analysisCache, StringComparer.OrdinalIgnoreCase);
             }
             var dir = Path.GetDirectoryName(_diskCachePath)!;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-            var json = System.Text.Json.JsonSerializer.Serialize(snapshot);
+            var json = AppJson.Serialize(snapshot);
             File.WriteAllText(_diskCachePath, json);
-            DebugWindow.Log($"[Analyzer] Flushed {snapshot.Count} cache entries to disk.");
+            AppServices.Diagnostics.Log($"[Analyzer] Flushed {snapshot.Count} cache entries to disk.");
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Analyzer] Failed to flush cache to disk: {ex.Message}");
+            AppServices.Diagnostics.Log($"[Analyzer] Failed to flush cache to disk: {ex.Message}");
         }
     }
 
@@ -770,7 +781,7 @@ public class GameAnalyzerService
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[Analyzer] Error reading OptiScaler version from binary '{filePath}': {ex.Message}");
+            AppServices.Diagnostics.Log($"[Analyzer] Error reading OptiScaler version from binary '{filePath}': {ex.Message}");
         }
 
         return null;
@@ -1058,70 +1069,5 @@ public class GameAnalyzerService
             searchFrom = pos + 1;
         }
         return false;
-    }
-
-    private sealed class AnalysisCacheEntry
-    {
-        public DateTime DirectoryWriteStampUtc { get; set; }
-        public string? DlssVersion { get; set; }
-        public string? DlssPath { get; set; }
-        public bool DlssViaOptiscaler { get; set; }
-        public string? DlssFrameGenVersion { get; set; }
-        public string? DlssFrameGenPath { get; set; }
-        public string? FsrVersion { get; set; }
-        public string? FsrPath { get; set; }
-        public bool FsrViaOptiscaler { get; set; }
-        public string? XessVersion { get; set; }
-        public string? XessPath { get; set; }
-        public bool XessViaOptiscaler { get; set; }
-        public bool IsOptiscalerInstalled { get; set; }
-        public string? OptiscalerVersion { get; set; }
-        public bool IsHelixSRInstalled { get; set; }
-        public string? HelixSRVersion { get; set; }
-        public bool HasAntiCheat { get; set; }
-
-        public static AnalysisCacheEntry FromGame(Game game, DateTime directoryWriteStampUtc)
-        {
-            return new AnalysisCacheEntry
-            {
-                DirectoryWriteStampUtc = directoryWriteStampUtc,
-                DlssVersion = game.DlssVersion,
-                DlssPath = game.DlssPath,
-                DlssViaOptiscaler = game.DlssViaOptiscaler,
-                DlssFrameGenVersion = game.DlssFrameGenVersion,
-                DlssFrameGenPath = game.DlssFrameGenPath,
-                FsrVersion = game.FsrVersion,
-                FsrPath = game.FsrPath,
-                FsrViaOptiscaler = game.FsrViaOptiscaler,
-                XessVersion = game.XessVersion,
-                XessPath = game.XessPath,
-                XessViaOptiscaler = game.XessViaOptiscaler,
-                IsOptiscalerInstalled = game.IsOptiscalerInstalled,
-                OptiscalerVersion = game.OptiscalerVersion,
-                IsHelixSRInstalled = game.IsHelixSRInstalled,
-                HelixSRVersion = game.HelixSRVersion,
-                HasAntiCheat = game.HasAntiCheat
-            };
-        }
-
-        public void ApplyTo(Game game)
-        {
-            game.DlssVersion = DlssVersion;
-            game.DlssPath = DlssPath;
-            game.DlssViaOptiscaler = DlssViaOptiscaler;
-            game.DlssFrameGenVersion = DlssFrameGenVersion;
-            game.DlssFrameGenPath = DlssFrameGenPath;
-            game.FsrVersion = FsrVersion;
-            game.FsrPath = FsrPath;
-            game.FsrViaOptiscaler = FsrViaOptiscaler;
-            game.XessVersion = XessVersion;
-            game.XessPath = XessPath;
-            game.XessViaOptiscaler = XessViaOptiscaler;
-            game.IsOptiscalerInstalled = IsOptiscalerInstalled;
-            game.OptiscalerVersion = OptiscalerVersion;
-            game.IsHelixSRInstalled = IsHelixSRInstalled;
-            game.HelixSRVersion = HelixSRVersion;
-            game.HasAntiCheat = HasAntiCheat;
-        }
     }
 }

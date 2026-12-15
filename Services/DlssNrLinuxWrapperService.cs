@@ -18,17 +18,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
-using System.Formats.Tar;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using OptiscalerClient.Views;
-using static OptiscalerClient.Helpers.HttpRetryHelper;
+using OptiscalerClient.Services.DlssNr;
 
 namespace OptiscalerClient.Services
 {
@@ -67,311 +65,66 @@ namespace OptiscalerClient.Services
         private const string AssetName = "dlssnr-linux-portable.tar.gz";
         public const string ExtractedFolderName = "dlssnr-linux-portable";
 
-        private readonly string _cacheDir;
-        private readonly string _releasesCacheFile;
-        private static HttpClient HttpClient => NetworkService.GetHttpClient();
-
-        private static List<DlssNrOnAmdRelease>? _cachedReleases;
-        private static DateTime _cachedReleasesLastUpdated = DateTime.MinValue;
-        private static bool _releasesLoadedFromDisk;
-        private static readonly object _releasesCacheLock = new();
-
-        // Same rationale as DlssNrOnAmdService's own ReleasesCacheTtl: without an expiry, a release
-        // fetched once would stay cached forever across every future app launch.
-        private static readonly TimeSpan ReleasesCacheTtl = TimeSpan.FromHours(12);
+        private readonly IReleaseCatalog _releases;
+        private readonly IReleaseDownloader _downloads;
+        private readonly IDiagnosticSink _log = AppServices.Diagnostics;
 
         public DlssNrLinuxWrapperService()
         {
             var baseDir = AppPaths.GetAppDataRoot();
-            _cacheDir = Path.Combine(baseDir, "Cache", "DlssNrLinuxWrapper");
+            var cacheDir = Path.Combine(baseDir, "Cache", "DlssNrLinuxWrapper");
             // Renamed with the switch from guentra's fork to bulacha3's, so guentra's cached release
             // list is never offered again.
-            _releasesCacheFile = Path.Combine(baseDir, "dlssnr_linux_fork_releases_cache.json");
+            var releasesCacheFile = Path.Combine(baseDir, "dlssnr_linux_fork_releases_cache.json");
 
-            lock (_releasesCacheLock)
-            {
-                if (!_releasesLoadedFromDisk)
-                {
-                    _releasesLoadedFromDisk = true;
-                    try
-                    {
-                        if (File.Exists(_releasesCacheFile))
-                        {
-                            var loaded = JsonSerializer.Deserialize(File.ReadAllText(_releasesCacheFile), OptimizerContext.Default.DlssNrOnAmdReleasesCache);
-                            if (loaded != null && loaded.Releases.Count > 0)
-                            {
-                                _cachedReleases = loaded.Releases;
-                                _cachedReleasesLastUpdated = loaded.LastUpdated;
-                                DebugWindow.Log($"[DlssNrLinuxWrapper] Loaded {loaded.Releases.Count} release(s) from local cache (last updated: {loaded.LastUpdated}).");
-                            }
-                        }
-                    }
-                    catch (Exception ex) { DebugWindow.Log($"[DlssNrLinuxWrapper] Failed to load releases cache: {ex.Message}"); }
-                }
-            }
+            var policy = new DlssNrLinuxReleasePolicy();
+            Func<HttpClient> httpClient = () => NetworkService.GetHttpClient();
+            _releases = new ReleaseCatalog(policy, httpClient, _log, releasesCacheFile);
+            _downloads = new ReleaseDownloader(_releases, policy, httpClient, _log, cacheDir);
         }
 
         // ── Release listing (GitHub Releases API) ──────────────────────────────────────
 
-        public async Task<List<DlssNrOnAmdRelease>> GetReleasesAsync(bool forceRefresh = false)
-        {
-            if (!forceRefresh && _cachedReleases != null && DateTime.UtcNow - _cachedReleasesLastUpdated < ReleasesCacheTtl)
-                return _cachedReleases;
-
-            var releases = new List<DlssNrOnAmdRelease>();
-            try
-            {
-                var url = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(() => HttpClient, url);
-                DebugWindow.Log($"[DlssNrLinuxWrapper] GET {url} -> HTTP {(int)response.StatusCode}");
-                response.EnsureSuccessStatusCode();
-
-                var json = await response.Content.ReadAsStringAsync();
-                using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.ValueKind != JsonValueKind.Array) return releases;
-
-                foreach (var element in doc.RootElement.EnumerateArray())
-                {
-                    if (!element.TryGetProperty("tag_name", out var tagProp)) continue;
-                    var version = tagProp.GetString();
-                    if (string.IsNullOrEmpty(version)) continue;
-
-                    if (!element.TryGetProperty("assets", out var assets)) continue;
-
-                    // Checksum deliberately NOT fetched here — same reasoning as
-                    // DlssNrOnAmdService.GetReleasesAsync: this list is refreshed on every app
-                    // launch, so fetching every release's .sha256 sidecar here would be one extra
-                    // request per release for a list nobody has opened yet. Deferred to download
-                    // time (FetchChecksumForReleaseAsync), for the one version actually installed.
-                    string? tarUrl = null, tarName = null;
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        if (!asset.TryGetProperty("name", out var nameProp) ||
-                            !asset.TryGetProperty("browser_download_url", out var urlProp))
-                            continue;
-                        var name = nameProp.GetString() ?? "";
-                        var assetUrl = urlProp.GetString();
-                        if (assetUrl != null && string.Equals(name, AssetName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            tarUrl = assetUrl;
-                            tarName = name;
-                            break;
-                        }
-                    }
-
-                    if (tarUrl == null || tarName == null) continue; // no usable asset — skip this release
-
-                    releases.Add(new DlssNrOnAmdRelease(version, tarUrl, tarName, null));
-                }
-
-                DebugWindow.Log($"[DlssNrLinuxWrapper] {RepoOwner}/{RepoName} -> {releases.Count} usable release(s)");
-                _cachedReleases = releases;
-                if (releases.Count > 0)
-                {
-                    try
-                    {
-                        _cachedReleasesLastUpdated = DateTime.UtcNow;
-                        var cache = new DlssNrOnAmdReleasesCache { LastUpdated = _cachedReleasesLastUpdated, Releases = releases };
-                        File.WriteAllText(_releasesCacheFile, JsonSerializer.Serialize(cache, OptimizerContext.Default.DlssNrOnAmdReleasesCache));
-                    }
-                    catch (Exception ex) { DebugWindow.Log($"[DlssNrLinuxWrapper] Failed to save releases cache: {ex.Message}"); }
-                }
-            }
-            catch (Exception ex)
-            {
-                DebugWindow.Log($"[DlssNrLinuxWrapper] Release listing failed: {ex.Message}");
-                // Offline / GitHub rate limit: keep offering the last known list, even if stale.
-                if (_cachedReleases != null) return _cachedReleases;
-            }
-
-            return releases;
-        }
-
-        /// <summary>Fetches the SHA256 for one specific release's tar.gz asset by re-querying that
-        /// tag's own sidecar ".sha256" asset — only called at download time for the version actually
-        /// being installed (see GetReleasesAsync's own comment on why this isn't done for the list).</summary>
-        private async Task<string?> FetchChecksumForReleaseAsync(string version, string tarAssetName)
-        {
-            try
-            {
-                var apiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/tags/{version}";
-                var resp = await GetWithRetryAsync(() => HttpClient, apiUrl, maxRetries: 2, timeoutSeconds: 15);
-                if (!resp.IsSuccessStatusCode) return null;
-
-                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-                if (!doc.RootElement.TryGetProperty("assets", out var assets)) return null;
-
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    if (!asset.TryGetProperty("name", out var nameProp) ||
-                        !asset.TryGetProperty("browser_download_url", out var urlProp))
-                        continue;
-                    var name = nameProp.GetString() ?? "";
-                    var assetUrl = urlProp.GetString();
-                    if (assetUrl == null || !string.Equals(name, tarAssetName + ".sha256", StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    var sumResp = await GetWithRetryAsync(() => HttpClient, assetUrl, maxRetries: 1, timeoutSeconds: 15);
-                    if (!sumResp.IsSuccessStatusCode) continue;
-                    var text = await sumResp.Content.ReadAsStringAsync();
-                    // Sidecar format is "<hash>  <filename>" (verified against the real asset in this
-                    // project's context/dlssnr-on-amd-linux-setup.md investigation).
-                    return text.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-                }
-            }
-            catch (Exception ex) { DebugWindow.Log($"[DlssNrLinuxWrapper] Checksum lookup for {version} failed: {ex.Message}"); }
-            return null;
-        }
+        public Task<List<DlssNrOnAmdRelease>> GetReleasesAsync(bool forceRefresh = false)
+            => _releases.GetReleasesAsync(forceRefresh);
 
         // ── Download + cache ────────────────────────────────────────────────────────────
 
-        public string CacheRootPath => _cacheDir;
-        public string GetCachePath(string version) => Path.Combine(_cacheDir, SanitizeVersionName(version));
-        public string GetCachedTarPath(string version) => Path.Combine(GetCachePath(version), AssetName);
-        public bool IsCached(string version) => File.Exists(GetCachedTarPath(version));
+        public string CacheRootPath => _downloads.CacheRootPath;
 
-        public void DeleteCache(string version)
-        {
-            var dir = GetCachePath(version);
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
-        }
+        public string GetCachePath(string version) => _downloads.GetCachePath(version);
 
-        public List<string> GetDownloadedVersions()
-        {
-            if (!Directory.Exists(_cacheDir)) return new List<string>();
-            return Directory.GetDirectories(_cacheDir)
-                .Where(d => File.Exists(Path.Combine(d, AssetName)))
-                .Select(Path.GetFileName)
-                .Where(n => n != null)
-                .Select(n => n!)
-                .ToList();
-        }
+        public string GetCachedTarPath(string version) => _downloads.GetCachedAssetPath(version);
 
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Task<string>> _inFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
+        public bool IsCached(string version) => _downloads.IsCached(version);
 
-        public bool IsDownloading(string version) => _inFlightDownloads.ContainsKey(version);
+        public bool IsDownloading(string version) => _downloads.IsDownloading(version);
+
+        public void DeleteCache(string version) => _downloads.DeleteCache(version);
+
+        public List<string> GetDownloadedVersions() => _downloads.GetDownloadedVersions();
 
         /// <summary>Downloads the tar.gz for the given version if not already cached, verifying its
         /// SHA256 against the release's own ".sha256" sidecar when available. Mirrors
         /// DlssNrOnAmdService.DownloadAsync's shape exactly (shared in-flight-task dictionary, never
         /// silently overwrites a cached file on a hash mismatch).</summary>
         public Task<string> DownloadAsync(string version, IProgress<double>? progress = null)
-        {
-            if (IsCached(version))
-                return Task.FromResult(GetCachedTarPath(version));
-
-            return _inFlightDownloads.GetOrAdd(version, v => DownloadCoreAsync(v, progress));
-        }
-
-        private async Task<string> DownloadCoreAsync(string version, IProgress<double>? progress)
-        {
-            try
-            {
-                return await DownloadCoreInnerAsync(version, progress);
-            }
-            finally
-            {
-                _inFlightDownloads.TryRemove(version, out _);
-            }
-        }
-
-        private async Task<string> DownloadCoreInnerAsync(string version, IProgress<double>? progress)
-        {
-            var releases = await GetReleasesAsync();
-            var release = releases.FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
-                ?? throw new VersionUnavailableException(version, "Release not found or has no usable asset.");
-
-            var destDir = GetCachePath(version);
-            Directory.CreateDirectory(destDir);
-            var destPath = GetCachedTarPath(version);
-            var tempPath = destPath + ".download";
-
-            try
-            {
-                DebugWindow.Log($"[DlssNrLinuxWrapper] Downloading {release.DownloadUrl}");
-                await ComponentManagementService.StreamToFileAsync(() => NetworkService.GetHttpClient(), release.DownloadUrl, tempPath, progress);
-
-                var expectedSha256 = release.Sha256 ?? await FetchChecksumForReleaseAsync(release.Version, release.AssetName);
-                if (!string.IsNullOrEmpty(expectedSha256))
-                {
-                    var actual = ComputeSha256(tempPath);
-                    if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
-                    {
-                        File.Delete(tempPath);
-                        throw new InvalidOperationException(
-                            $"Downloaded file hash mismatch for {release.AssetName} — expected {expectedSha256}, got {actual}. Discarded.");
-                    }
-                    DebugWindow.Log($"[DlssNrLinuxWrapper] SHA256 verified for {release.AssetName}");
-                }
-                else
-                {
-                    DebugWindow.Log($"[DlssNrLinuxWrapper] No published checksum for {release.AssetName} — skipped verification.");
-                }
-
-                File.Move(tempPath, destPath, overwrite: true);
-                return destPath;
-            }
-            catch
-            {
-                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
-                throw;
-            }
-        }
-
-        private static string ComputeSha256(string filePath)
-        {
-            using var sha256 = System.Security.Cryptography.SHA256.Create();
-            using var stream = File.OpenRead(filePath);
-            var hash = sha256.ComputeHash(stream);
-            return Convert.ToHexString(hash).ToLowerInvariant();
-        }
-
-        private static string SanitizeVersionName(string name)
-        {
-            var invalid = Path.GetInvalidFileNameChars();
-            var sb = new System.Text.StringBuilder(name.Length);
-            foreach (var c in name)
-                sb.Append(invalid.Contains(c) ? '_' : c);
-            return sb.ToString();
-        }
+            => _downloads.DownloadAsync(version, progress);
 
         // ── Extraction ──────────────────────────────────────────────────────────────────
 
         /// <summary>Extracts the cached tar.gz into "&lt;gameDir&gt;/dlssnr-linux-portable/" (the same
         /// top-level folder name the archive itself uses). Idempotent — re-extracting (e.g. on
-        /// update, or a retried install) replaces whatever was there.</summary>
+        /// update, or a retried install) replaces whatever was there. Entry/link containment is
+        /// checked by the shared extractor before an existing folder is deleted.</summary>
         public string ExtractToGameDir(string version, string gameDir)
         {
             var tarPath = GetCachedTarPath(version);
             if (!File.Exists(tarPath))
                 throw new FileNotFoundException("The fork's tar.gz is not cached for this version. Download it first.", tarPath);
 
-            var destDir = Path.Combine(gameDir, ExtractedFolderName);
-            if (Directory.Exists(destDir)) Directory.Delete(destDir, recursive: true);
-            Directory.CreateDirectory(destDir);
-
-            using var fileStream = File.OpenRead(tarPath);
-            using var gzipStream = new GZipStream(fileStream, CompressionMode.Decompress);
-            TarFile.ExtractToDirectory(gzipStream, destDir, overwriteFiles: true);
-
-            DebugWindow.Log($"[DlssNrLinuxWrapper] Extracted {tarPath} -> {destDir}");
-            // The tarball's own top-level entries are already named "dlssnr-linux-portable/..." (see
-            // this project's context/dlssnr-on-amd-linux-setup.md), so extracting it INTO that same
-            // folder name nests it one level deeper than intended — flatten it back out.
-            var nested = Path.Combine(destDir, ExtractedFolderName);
-            if (Directory.Exists(nested))
-            {
-                foreach (var entry in Directory.GetFileSystemEntries(nested))
-                {
-                    var name = Path.GetFileName(entry);
-                    var target = Path.Combine(destDir, name);
-                    if (Directory.Exists(entry)) Directory.Move(entry, target);
-                    else File.Move(entry, target, overwrite: true);
-                }
-                Directory.Delete(nested, recursive: true);
-            }
-
-            return destDir;
+            return ReleaseArchiveExtractor.ExtractTarGz(
+                tarPath, Path.Combine(gameDir, ExtractedFolderName), ExtractedFolderName, _log, gameDir);
         }
 
         // ── Proton/Wine runner discovery ────────────────────────────────────────────────
@@ -388,7 +141,7 @@ namespace OptiscalerClient.Services
                     new[] { "installer.py", "list-protons", "--json" }, TimeSpan.FromSeconds(30));
                 if (exitCode != 0)
                 {
-                    DebugWindow.Log($"[DlssNrLinuxWrapper] list-protons failed (exit {exitCode}): {stderr}");
+                    _log.Log($"[DlssNrLinuxWrapper] list-protons failed (exit {exitCode}): {stderr}");
                     return result;
                 }
 
@@ -405,7 +158,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssNrLinuxWrapper] list-protons error: {ex.Message}");
+                _log.Log($"[DlssNrLinuxWrapper] list-protons error: {ex.Message}");
             }
             return result;
         }
@@ -576,7 +329,7 @@ namespace OptiscalerClient.Services
             {
                 var rawError = stderr.Split('\n').FirstOrDefault(l => l.StartsWith("Error:", StringComparison.Ordinal))?.Trim()
                     ?? (string.IsNullOrWhiteSpace(stderr) ? $"Installer exited with code {exitCode}." : stderr.Trim());
-                DebugWindow.Log($"[DlssNrLinuxWrapper] install failed (exit {exitCode}): {rawError}");
+                _log.Log($"[DlssNrLinuxWrapper] install failed (exit {exitCode}): {rawError}");
                 return new LinuxWrapperInstallResult(false, null, null, null, new List<string>(), rawError);
             }
 
@@ -591,12 +344,12 @@ namespace OptiscalerClient.Services
                     foreach (var item in w.EnumerateArray())
                         if (item.GetString() is string s) warnings.Add(s);
 
-                DebugWindow.Log("[DlssNrLinuxWrapper] install succeeded.");
+                _log.Log("[DlssNrLinuxWrapper] install succeeded.");
                 return new LinuxWrapperInstallResult(true, Get("command_prefix"), Get("launch_options"), gpuName, warnings, null);
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssNrLinuxWrapper] Could not parse install JSON output: {ex.Message}\n{stdout}");
+                _log.Log($"[DlssNrLinuxWrapper] Could not parse install JSON output: {ex.Message}\n{stdout}");
                 return new LinuxWrapperInstallResult(false, null, null, null, new List<string>(), "Installer finished but its output could not be parsed.");
             }
         }
@@ -628,12 +381,12 @@ namespace OptiscalerClient.Services
                     if (ForkOwnedLogs.Contains(Path.GetFileName(file))) continue;
                     if (new FileInfo(file).LinkTarget != null) continue;
                     File.Delete(file);
-                    DebugWindow.Log($"[DlssNrLinuxWrapper] Removed runtime report before uninstall: {file}");
+                    AppServices.Diagnostics.Log($"[DlssNrLinuxWrapper] Removed runtime report before uninstall: {file}");
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                DebugWindow.Log($"[DlssNrLinuxWrapper] Could not clear runtime reports in '{logs}': {ex.Message}");
+                AppServices.Diagnostics.Log($"[DlssNrLinuxWrapper] Could not clear runtime reports in '{logs}': {ex.Message}");
             }
         }
 
@@ -669,7 +422,7 @@ namespace OptiscalerClient.Services
         internal static (string Flag, string Path) ChooseModelInput(string? weightsPath, string? nvidiaDllPath)
         {
             var dllUsable = !string.IsNullOrEmpty(nvidiaDllPath) && File.Exists(nvidiaDllPath);
-            if (dllUsable && string.Equals(ComputeSha256(nvidiaDllPath!), KnownNvidiaDllSha256, StringComparison.OrdinalIgnoreCase))
+            if (dllUsable && DownloadIntegrity.VerifyHash(nvidiaDllPath!, KnownNvidiaDllSha256).IsValid)
                 return ("--nvidia-dll", nvidiaDllPath!);
             if (!string.IsNullOrEmpty(weightsPath))
                 return ("--weights", weightsPath);
@@ -697,13 +450,13 @@ namespace OptiscalerClient.Services
             var (exitCode, _, stderr) = await RunPythonAsync(extractedDir, args, TimeSpan.FromMinutes(2));
             if (exitCode == 0)
             {
-                DebugWindow.Log("[DlssNrLinuxWrapper] uninstall succeeded.");
+                _log.Log("[DlssNrLinuxWrapper] uninstall succeeded.");
                 return (true, null);
             }
 
             var rawError = stderr.Split('\n').FirstOrDefault(l => l.StartsWith("Error:", StringComparison.Ordinal))?.Trim()
                 ?? (string.IsNullOrWhiteSpace(stderr) ? $"Uninstaller exited with code {exitCode}." : stderr.Trim());
-            DebugWindow.Log($"[DlssNrLinuxWrapper] uninstall failed (exit {exitCode}): {rawError}");
+            _log.Log($"[DlssNrLinuxWrapper] uninstall failed (exit {exitCode}): {rawError}");
             return (false, rawError);
         }
 
@@ -737,7 +490,7 @@ namespace OptiscalerClient.Services
                     await proc.WaitForExitAsync(cts.Token);
                     if (proc.ExitCode == 0)
                     {
-                        DebugWindow.Log($"[DlssNrLinuxWrapper] Using {candidate} for the fork's installer.");
+                        AppServices.Diagnostics.Log($"[DlssNrLinuxWrapper] Using {candidate} for the fork's installer.");
                         _resolvedPython = candidate;
                         _pythonResolutionAttempted = true;
                         return _resolvedPython;
@@ -745,7 +498,7 @@ namespace OptiscalerClient.Services
                 }
                 catch (Exception) { /* not installed / not runnable — try the next one */ }
             }
-            DebugWindow.Log("[DlssNrLinuxWrapper] No Python 3.11+ interpreter found on PATH.");
+            AppServices.Diagnostics.Log("[DlssNrLinuxWrapper] No Python 3.11+ interpreter found on PATH.");
             _pythonResolutionAttempted = true;
             return null;
         }
@@ -820,7 +573,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[DlssNrLinuxWrapper] Could not start {python}: {ex.Message}");
+                AppServices.Diagnostics.Log($"[DlssNrLinuxWrapper] Could not start {python}: {ex.Message}");
                 return (-1, "", $"Could not start {python} — is it installed and on PATH? ({ex.Message})");
             }
 

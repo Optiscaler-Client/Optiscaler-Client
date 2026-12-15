@@ -1,0 +1,127 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main, pre-release]
+    # Docs-only changes cannot break the build or the tests. A version bump still
+    # triggers the run because OptiscalerClient.csproj is not ignored.
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+      - .gitattributes
+  push:
+    branches: [main, pre-release]
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+      - .gitattributes
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: |
+            OptiscalerClient.csproj
+            tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj
+            tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj
+            tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj
+
+      - name: Restore
+        run: |
+          dotnet restore OptiscalerClient.csproj
+          dotnet restore tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj
+          dotnet restore tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj
+          dotnet restore tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj
+
+      # The test project links BCL-only helpers instead of referencing the app, so without this
+      # step a compile error in App.axaml.cs / Views / Services would pass CI unnoticed.
+      - name: Build application
+        run: dotnet build OptiscalerClient.csproj -c Release --no-restore
+
+      # Coverage is only consumed from the Ubuntu run, so instrumenting the Windows run too
+      # would just add overhead without producing information anyone uses.
+      - name: Test (with coverage)
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet test tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj --no-restore -c Release --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage" --settings tests/Optiscaler-Client.Tests/coverage.runsettings
+
+      - name: Test
+        if: matrix.os != 'ubuntu-latest'
+        run: dotnet test tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj --no-restore -c Release --logger "trx;LogFileName=test-results.trx"
+
+      # Exercises the real application assembly (including services the linked-source suite
+      # cannot reference) so integration-level regressions are visible in CI as well.
+      - name: Test application services
+        run: dotnet test tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj --no-restore -c Release --logger "trx;LogFileName=apptests.trx"
+
+      # Headless Avalonia UI tests (deterministic, self-contained tests only).
+      - name: Test headless UI (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet test tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj --no-restore -c Release --filter "OS=Linux|OS=Shared" --logger "trx;LogFileName=uitests.trx"
+
+      - name: Test headless UI (Windows)
+        if: matrix.os == 'windows-latest'
+        run: dotnet test tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj --no-restore -c Release --filter "OS=Windows|OS=Shared" --logger "trx;LogFileName=uitests.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: |
+            tests/Optiscaler-Client.Tests/TestResults/
+            tests/Optiscaler-Client.AppTests/TestResults/
+            tests/Optiscaler-Client.UiTests/TestResults/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Report only — no threshold gate. The runsettings excludes the test sources so the number
+      # describes the linked production helpers/services/models rather than the test assembly.
+      - name: Coverage summary
+        if: always() && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          REPORT="$(find tests/Optiscaler-Client.Tests/TestResults -name coverage.cobertura.xml -print -quit)"
+          if [ -n "$REPORT" ]; then
+            python3 -c "import sys,xml.etree.ElementTree as ET; r=ET.parse(sys.argv[1]).getroot(); print('Coverage: line %.1f%%, branch %.1f%%' % (float(r.get('line-rate',0))*100, float(r.get('branch-rate',0))*100))" "$REPORT"
+          fi
+
+      - name: Upload coverage report
+        if: always() && matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: tests/Optiscaler-Client.Tests/TestResults/**/coverage.cobertura.xml
+          retention-days: 7
+          if-no-files-found: warn
+
+  changelog:
+    name: Changelog
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify changelog block for the current version
+        shell: bash
+        run: bash scripts/check-changelog.sh

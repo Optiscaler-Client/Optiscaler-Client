@@ -69,8 +69,12 @@ namespace OptiscalerClient.Views
                 if (e.Property == WindowStateProperty) OnChromeWindowStateChanged();
             };
 
-            if (OperatingSystem.IsWindows())
+            if (_platform.IsWindows())
+            {
+#pragma warning disable CA1416 // Reached only when IPlatformCapabilities reports Windows.
                 WindowsAutoHideTaskbarHelper.Attach(this);
+#pragma warning restore CA1416
+            }
 
             UpdateChromeForState();
         }

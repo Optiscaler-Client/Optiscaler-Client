@@ -16,6 +16,7 @@ namespace OptiscalerClient.Views
 {
     public partial class ManageDefaultVersionsWindow : Window, IGamepadInputHost
     {
+        private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
         private readonly IGpuDetectionService? _gpuService;
         private bool _optiDefaultShowingBeta;
@@ -29,7 +30,7 @@ namespace OptiscalerClient.Views
         private bool _fsr4SwapAskEveryTime = true;
         private List<string> _fsr4SwapDefaultFileKeys = new();
         private GamepadDialogNavigationHelper? _gamepadHelper;
-        private readonly DlssNrOnAmdService _dlssNrService = new();
+        private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
         private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
         private readonly AmdNrBridgeService _amdNrBridgeService = new();
 
@@ -426,8 +427,8 @@ namespace OptiscalerClient.Views
                     try
                     {
                         gpu = GpuSelectionHelper.GetPreferredGpu(_gpuService, _componentService.Config.DefaultGpuId);
-                        isRdna4OrRdna3 = OperatingSystem.IsWindows() && (GpuSelectionHelper.IsRdna4(gpu) || GpuSelectionHelper.IsRdna3(gpu));
-                        isRdna2 = OperatingSystem.IsWindows() && GpuSelectionHelper.IsRdna2(gpu);
+                        isRdna4OrRdna3 = _platform.IsWindows() && (GpuSelectionHelper.IsRdna4(gpu) || GpuSelectionHelper.IsRdna3(gpu));
+                        isRdna2 = _platform.IsWindows() && GpuSelectionHelper.IsRdna2(gpu);
                     }
                     catch (Exception ex)
                     {
@@ -695,7 +696,7 @@ namespace OptiscalerClient.Views
             if (this.FindControl<TextBlock>("TxtDefaultDlssNrDanielVersionLbl") is { } modLbl)
                 modLbl.Text = GetResourceString("TxtSetupNrLinuxModLbl", "Neural Rendering (AMD) — danielblnc mod");
             if (this.FindControl<Border>("BdDefaultDlssNrDanielVersionHelp") is { } modHelp)
-                ToolTip.SetTip(modHelp, OperatingSystem.IsWindows()
+                ToolTip.SetTip(modHelp, _platform.IsWindows()
                     ? GetResourceString("TxtSetupNrWindowsModTooltip",
                         "danielblnc's DLSS Neural Rendering mod for AMD GPUs. Pick a version to install it; OptiScaler's options stay locked while it is selected, since the two conflict on Windows. \"None\" here removes the mod.")
                     : GetResourceString("TxtSetupNrLinuxModTooltip",
@@ -742,7 +743,7 @@ namespace OptiscalerClient.Views
             SetDefaultOptionsLocked(mode == "daniel-only");
 
             var warningPanel = this.FindControl<Control>("PanelDefaultDlssNrLinuxWrapperWarning");
-            if (warningPanel != null) warningPanel.IsVisible = mode == "daniel-only" && !OperatingSystem.IsWindows();
+            if (warningPanel != null) warningPanel.IsVisible = mode == "daniel-only" && !_platform.IsWindows();
 
             var cmbDaniel = this.FindControl<ComboBox>("CmbDefaultDlssNrDanielVersion");
             SetDefaultAmdNrBridgePanelVisible(mode == AmdNrBridgeService.BridgeMode);
@@ -772,7 +773,7 @@ namespace OptiscalerClient.Views
             // under Wine — guentra/DLSS-NR-on-AMD-Linux's unofficial fork is used instead, so this
             // combo lists ITS releases there (mirrors ManageGameWindow's own
             // PopulateDlssNrDanielVersionComboAsync).
-            var isLinux = !OperatingSystem.IsWindows();
+            var isLinux = !_platform.IsWindows();
             List<DlssNrOnAmdRelease> releases;
             try
             {
@@ -821,7 +822,7 @@ namespace OptiscalerClient.Views
         private void UpdateDanielVersionSelection()
         {
             var modTag = (this.FindControl<ComboBox>("CmbDefaultDlssNrDanielVersion")?.SelectedItem as ComboBoxItem)?.Tag as string;
-            SetDefaultOptionsLocked(OperatingSystem.IsWindows() && !string.IsNullOrEmpty(modTag) && modTag != "none");
+            SetDefaultOptionsLocked(_platform.IsWindows() && !string.IsNullOrEmpty(modTag) && modTag != "none");
             UpdateLinuxNrInfo();
         }
 
@@ -833,7 +834,7 @@ namespace OptiscalerClient.Views
             var text = this.FindControl<TextBlock>("TxtDefaultLinuxNrWithOptiInfo");
             if (panel == null || text == null) return;
             var modTag = (this.FindControl<ComboBox>("CmbDefaultDlssNrDanielVersion")?.SelectedItem as ComboBoxItem)?.Tag as string;
-            panel.IsVisible = !OperatingSystem.IsWindows() && !string.IsNullOrEmpty(modTag) && modTag != "none";
+            panel.IsVisible = !_platform.IsWindows() && !string.IsNullOrEmpty(modTag) && modTag != "none";
             text.Text = GetResourceString("TxtSetupNrLinuxDefaultWithOptiInfo",
                 "On Linux the mod and OptiScaler work together: Quick Install and Bulk Install will install it alongside the default OptiScaler version.");
         }
@@ -1255,7 +1256,7 @@ namespace OptiscalerClient.Views
                 if (cmbDlssNrDaniel.IsVisible && cmbDlssNrDaniel.IsEffectivelyVisible)
                 {
                     _componentService.Config.DefaultDlssNrOnAmdMode = danielVer == "none" ? "none"
-                        : OperatingSystem.IsWindows() ? "daniel-only" : "daniel-and-opti";
+                        : _platform.IsWindows() ? "daniel-only" : "daniel-and-opti";
                     if (danielVer != "none") _componentService.Config.DefaultDlssNrOnAmdDanielVersion = danielVer;
                 }
             }

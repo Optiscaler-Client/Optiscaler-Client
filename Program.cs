@@ -37,7 +37,7 @@ class Program
 
         // Reads the config already loaded (and cached) by RenderingSafetyNet above, so this is
         // just a dictionary lookup, not another disk read.
-        int renderFpsLimit = new ComponentManagementService().Config.RenderFpsLimit;
+        int renderFpsLimit = AppServices.Components.Config.RenderFpsLimit;
 
         BuildAvaloniaApp(forceSoftwareRendering, renderFpsLimit)
             .StartWithClassicDesktopLifetime(args);

@@ -39,14 +39,28 @@ namespace OptiscalerClient.Helpers
             Files.Contains(fileName, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Root Steam install scripts (*.vdf) declare any anti-cheat Steam must install (THE FINALS:
-        /// "Install Denuvo Anti-Cheat") - catches vendors not listed in Files.
+        /// Steam install scripts (*.vdf) declare any anti-cheat Steam must install (THE FINALS:
+        /// "Install Denuvo Anti-Cheat") - catches vendors not listed in Files. Games ship them in
+        /// subfolders too, and the extension may be upper-case on case-sensitive filesystems, so
+        /// the scan is recursive and case-insensitive; missing either would silently open the
+        /// frame-generation gate for an anti-cheat-protected game.
         /// </summary>
         public static bool DeclaredInSteamScript(string root)
         {
+            if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return false;
             try
             {
-                return Directory.EnumerateFiles(root, "*.vdf").Any(vdf =>
+                var options = new EnumerationOptions
+                {
+                    RecurseSubdirectories = true,
+                    IgnoreInaccessible = true,
+                    MatchCasing = MatchCasing.CaseInsensitive,
+                    // Include hidden/system scripts (installers often mark them hidden), but do not
+                    // follow directory links outside the game: an unrelated .vdf found there would
+                    // falsely open the frame-generation gate for a clean game.
+                    AttributesToSkip = FileAttributes.ReparsePoint
+                };
+                return Directory.EnumerateFiles(root, "*.vdf", options).Any(vdf =>
                 {
                     var text = File.ReadAllText(vdf);
                     return text.Contains("anticheat", StringComparison.OrdinalIgnoreCase) ||
@@ -66,7 +80,12 @@ namespace OptiscalerClient.Helpers
             if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return false;
             try
             {
-                var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+                var options = new EnumerationOptions
+                {
+                    RecurseSubdirectories = true,
+                    IgnoreInaccessible = true,
+                    AttributesToSkip = FileAttributes.ReparsePoint
+                };
                 return Directory.EnumerateFiles(root, "*", options).Any(f => IsAntiCheatFile(Path.GetFileName(f)))
                        || DeclaredInSteamScript(root);
             }

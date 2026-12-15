@@ -1,3 +1,45 @@
+#### [1.1.0] ####
+
+# What’s Changed
+
+This update adds **Ukrainian localization** (bringing the app to 15 languages), updates the standalone **Flatpak runtime to Freedesktop 26.08**, and delivers a comprehensive **safety, stability, and architecture overhaul** across installations, downloads, backups, and UI components. It also fixes a crash where installing over an existing manual OptiScaler DLL misclassified it as **ReShade**, and introduces an expanded automated test suite running on Windows and Linux.
+
+# Changelog
+
+## Added
+
+- **Ukrainian Localization**
+  - Added full interface translation in Ukrainian (`Українська`), bringing total supported languages to 15 (by @VoronUA1, #140).
+- **Automated Testing & CI Checks**
+  - Added unit, application service, localization, and headless Avalonia UI test suites running automatically on Windows and Linux pull requests (by @pepe-god, #137).
+
+## Improvements
+
+- **Installation, Restore & Download Safety**
+  - Hardened path containment and archive extraction against path traversal and unsafe symlinks, and enforced SHA-256 verification on downloads and pinned packaging tools (by @pepe-god, #137).
+  - Prevented data loss on failed restores and rollbacks, and made Steam `localconfig.vdf` writes atomic (by @pepe-god, #137).
+- **Architecture & Stability**
+  - Refactored large installation, component management, DLSS-NR, and UI shell classes into smaller modular components with a shared `AppServices` composition root, dedicated configuration/UI state stores, and decoupled diagnostic logging (by @pepe-god, #137).
+  - Deferred `HttpClient` disposal to prevent lifecycle races and surfaced invalid proxy configurations in diagnostics (by @pepe-god, #137).
+- **Packaging & Flatpak Runtime**
+  - Updated the standalone Flatpak runtime from end-of-life `org.freedesktop.Platform` 24.08 to **26.08** (#139).
+  - Made release packaging reproducible with published SHA-256 checksums and least-privilege CI workflow permissions (by @pepe-god, #137).
+
+## Fixes
+
+- **Manual OptiScaler vs ReShade Classification**
+  - Fixed installing or switching OptiScaler builds over an existing manual OptiScaler DLL (such as `version.dll`) misclassifying it as ReShade, copying it to `ReShade64.dll`, forcing `LoadReshade=true`, and backing it up as an original game file — preventing double-OptiScaler launch crashes (#141).
+- **Configuration, Migrations & Security**
+  - Fixed scan exclusions not reading from the effective AppData configuration and improved root path handling in `SafePath` (by @pepe-god, #137).
+  - Retried failed startup migrations instead of stamping the app version prematurely (by @pepe-god, #137).
+  - Hardened the elevated Windows Defender exclusion PowerShell command using `-EncodedCommand` with an async timeout (by @pepe-god, #137).
+- **UI & Resources**
+  - Fixed missing UI resource keys (`BrAccent` token and localized tooltips/labels across all languages) (by @pepe-god, #137).
+
+## New Contributors
+
+- @VoronUA1 made their first contribution with the Ukrainian localization (#140).
+
 #### [1.0.9] ####
 
 # What’s Changed
