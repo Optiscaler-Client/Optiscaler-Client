@@ -227,7 +227,10 @@ jobs:
       - name: Build flatpak bundle
         env:
           PUBLISH_DIR: ${{ github.workspace }}/packaging/flatpak/build/publish
-        run: bash packaging/flatpak/build.sh
+        run: |
+          # actions/download-artifact@v4 does not preserve POSIX +x permissions.
+          chmod +x "$PUBLISH_DIR/OptiscalerClient"
+          bash packaging/flatpak/build.sh
 
       - uses: actions/upload-artifact@v4
         with:
