@@ -14,7 +14,7 @@ OptiscalerClient-<version>-x86_64.flatpak`.
 
 ```sh
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+flatpak install -y flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
 ```
 
 Also needs `flatpak-builder` on PATH. A `dotnet` (10.x SDK) is only needed when
@@ -44,6 +44,6 @@ Nothing extra is bundled into the `.flatpak`.
 - `build/` (publish output, staged desktop/icon files, flatpak repo/builddir) is a local
   build cache — safe to delete, gets regenerated on the next run.
 - This standalone bundle uses app ID `io.github.optiscaler_client.OptiscalerClient` and
-  runtime 24.08; the Flathub manifest intentionally uses
+  runtime 26.08; the Flathub manifest intentionally uses
   `io.github.optiscaler_client.Optiscaler_Client` and 25.08. See
   [`PACKAGING.md`](../../PACKAGING.md) for why they differ.

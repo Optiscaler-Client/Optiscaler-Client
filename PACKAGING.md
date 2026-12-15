@@ -57,7 +57,7 @@ The two Flatpak manifests are intentionally **not** identical and should not be
 
 - `packaging/flatpak/io.github.optiscaler_client.OptiscalerClient.yml` builds a
   standalone bundle with app ID `io.github.optiscaler_client.OptiscalerClient` and
-  `org.freedesktop.Platform` 24.08. It consumes a local publish directory and needs no
+  `org.freedesktop.Platform` 26.08. It consumes a local publish directory and needs no
   review by Flathub.
 - `packaging/flatpak/flathub/io.github.optiscaler_client.Optiscaler_Client.yml` is the
   Flathub submission manifest, with app ID
