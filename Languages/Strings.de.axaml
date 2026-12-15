@@ -1081,11 +1081,11 @@ Diese Version steht nicht zum Herunterladen zur Verfügung. Überprüfen Sie Ihr
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Das Programm wurde aufgrund mehrfacher wiederkehrender Abstürze in den Software-Rendering-Modus versetzt.&#x0a;&#x0a;Du kannst in den Einstellungen zum Hardware-Rendering (empfohlen) zurückkehren.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Render-Modus geändert</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Neu: Experimentelle Unterstützung für HelixSR sowie FSR-4.1.2-SDK-Builds als INT8-Swaps für RX 6000 und RX 7000.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Neu: Spiele, die mit dem neuen Epic Games Launcher installiert wurden, werden jetzt samt Titel und Cover erkannt.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Behoben: Die XeSS-MFG-Freischaltung (XeFGUnlock) wird jetzt geladen, und XeSS Frame Generation wird mit der in OptiScaler enthaltenen Runtime angeboten.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Behoben: Das Aktualisieren oder Deinstallieren von OptiScaler löscht keine anderen Mods mehr aus dem plugins-Ordner des Spiels (z. B. Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …und viele weitere Korrekturen und Leistungsverbesserungen. Das vollständige Changelog findest du auf GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Neu: Ukrainische Sprachunterstützung (Українська) — die Oberfläche ist jetzt in 15 Sprachen vollständig übersetzt.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Verbessert: Umfassende Stabilitäts-, Sicherheits- und Architekturüberarbeitung — sichereres Entpacken, Hash-Prüfung, atomare Steam-Konfigurationsschreibvorgänge und besserer Rollback-Schutz.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbessert: Standalone-Flatpak-Runtime auf Freedesktop 26.08 aktualisiert, inklusive reproduzierbarem Packaging und SHA-256-Prüfsummen.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Behoben: Beim Installieren oder Wechseln über eine manuelle OptiScaler-DLL (z. B. version.dll) wird diese nicht mehr fälschlich als ReShade erkannt oder als ReShade64.dll kopiert.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …und viele weitere Proxy-, Konfigurations- und UI-Korrekturen. Vollständiges Changelog auf GitHub ansehen.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

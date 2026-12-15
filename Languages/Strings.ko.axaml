@@ -1077,11 +1077,11 @@
     <x:String x:Key="TxtUpscalingQualityApplyError">업스케일링 품질 설정을 적용할 수 없습니다:</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">출력 해상도로부터 내부 입력 해상도를 계산할 때 사용할 배율을 선택하세요.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">사용자 지정 업스케일링 품질</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 새 기능: HelixSR 실험적 지원, RX 6000 및 RX 7000용 INT8 교체로 FSR 4.1.2 SDK 빌드 제공.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 새 기능: 새 Epic Games Launcher로 설치한 게임을 제목과 표지와 함께 감지합니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 수정: XeSS MFG 잠금 해제(XeFGUnlock)가 이제 로드되며, OptiScaler에 포함된 런타임으로도 XeSS 프레임 생성을 사용할 수 있습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: OptiScaler를 업데이트하거나 제거해도 게임의 plugins 폴더에 있는 다른 모드(예: Cyber Engine Tweaks)가 더 이상 삭제되지 않습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 밖에도 많은 수정과 성능 개선이 있습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 신규: 우크라이나어(Українська) 지원을 추가하여 총 15개 언어로 전체 UI를 제공합니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 개선: 안정성, 보안 및 아키텍처 대폭 개편 — 안전한 압축 해제, 해시 검증, 원자적 Steam 설정 저장 및 롤백 보호 강화.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 개선: 독립형 Flatpak 런타임을 Freedesktop 26.08로 업데이트하고 재현 가능한 패키징 및 SHA-256 체크섬을 추가했습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: 수동 설치된 OptiScaler DLL(예: version.dll) 위에 설치·변경 시 ReShade로 오인해 ReShade64.dll을 만들고 이중 로드 충돌이 발생하던 문제를 수정했습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 외 프록시, 설정 및 UI 관련 다수의 수정 사항이 포함되었습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

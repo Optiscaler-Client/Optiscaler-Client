@@ -1081,11 +1081,11 @@ Deze versie is niet beschikbaar om te downloaden. Controleer uw internetverbindi
     <x:String x:Key="TxtUpscalingQualityApplyError">De upscaling-kwaliteitsconfiguratie kon niet worden toegepast:</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Kies de deler die wordt gebruikt om de interne invoerresolutie te berekenen op basis van de outputresolutie.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Aangepaste upscaling-kwaliteit</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nieuw: experimentele ondersteuning voor HelixSR, en FSR 4.1.2 SDK-builds als INT8-swaps voor RX 6000 en RX 7000.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Nieuw: games die met de nieuwe Epic Games Launcher zijn geïnstalleerd, worden nu gedetecteerd, met titels en covers.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Opgelost: de XeSS MFG-ontgrendeling (XeFGUnlock) wordt nu geladen, en XeSS Frame Generation wordt aangeboden met de runtime die bij OptiScaler zit.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Opgelost: OptiScaler bijwerken of verwijderen wist geen andere mods meer uit de plugins-map van de game (bijv. Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …en nog veel meer oplossingen en prestatieverbeteringen. Bekijk het volledige changelog op GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Nieuw: Ondersteuning voor Oekraïens (Українська), waarmee de interface nu volledig beschikbaar is in 15 talen.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Verbeterd: Grote stabiliteits-, veiligheids- en architectuurverbetering — veilig uitpakken, hashverificatie, atomaire Steam-configuratieschrijfacties en sterkere rollback-bescherming.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbeterd: Standalone Flatpak-runtime bijgewerkt naar Freedesktop 26.08, met reproduceerbare releases en SHA-256-checksums.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Opgelost: Installeren of wisselen over een handmatige OptiScaler-DLL (zoals version.dll) herkent deze niet langer foutief als ReShade en voorkomt een dubbele-OptiScaler-crash.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …en nog veel meer proxy-, configuratie- en UI-oplossingen. Bekijk de volledige changelog op GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

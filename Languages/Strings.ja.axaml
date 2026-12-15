@@ -790,11 +790,11 @@
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">変更履歴</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 新機能：HelixSR の実験的サポート。RX 6000 と RX 7000 向けに FSR 4.1.2 SDK ビルドを INT8 スワップとして提供。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 新機能：新しい Epic Games Launcher でインストールしたゲームを、タイトルとカバー付きで検出できるように。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 修正：XeSS MFG のロック解除（XeFGUnlock）が読み込まれるように。OptiScaler 同梱のランタイムでも XeSS フレーム生成を選択可能に。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正：OptiScaler の更新・アンインストール時に、ゲームの plugins フォルダーにある他の MOD（Cyber Engine Tweaks など）が削除されなくなりました。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …その他多数の修正とパフォーマンス改善。完全な変更履歴は GitHub をご覧ください。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 新機能: ウクライナ語（Українська）に対応し、UIの完全翻訳は合計15言語になりました。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 改善: 安定性・安全性・アーキテクチャの大幅な刷新 — 安全なアーカイブ展開、ハッシュ検証、Steam設定のアトミック書き込み、ロールバック保護を強化。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 改善: スタンドアロンFlatpakランタイムをFreedesktop 26.08に更新し、再現可能なパッケージングとSHA-256チェックサムを導入。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正: 手動導入されたOptiScaler DLL（version.dllなど）への上書き時にReShadeと誤認してReShade64.dllを作成し、二重起動クラッシュする問題を修正。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …その他プロキシ・設定・UIに関する多数の修正を含みます。完全な変更履歴はGitHubをご覧ください。</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">このバージョンの変更点と新機能の完全なリストはGitHubで確認できます。</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; GitHubで変更履歴を見る</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">はじめに</x:String>

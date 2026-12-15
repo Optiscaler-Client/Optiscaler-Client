@@ -1081,11 +1081,11 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Il programma è passato alla modalità di rendering software a causa di più arresti anomali ricorrenti.&#x0a;&#x0a;Puoi tornare al rendering hardware (consigliato) dalle Impostazioni.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Modalità di rendering modificata</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nuovo: supporto sperimentale a HelixSR, e build dell'SDK FSR 4.1.2 come swap INT8 per RX 6000 e RX 7000.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Nuovo: i giochi installati con il nuovo Epic Games Launcher ora vengono rilevati, con titoli e copertine.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Corretto: lo sblocco di XeSS MFG (XeFGUnlock) ora viene caricato, e XeSS Frame Generation viene offerto con il runtime incluso in OptiScaler.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Corretto: aggiornare o disinstallare OptiScaler non elimina più altre mod dalla cartella plugins del gioco (ad esempio Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …e molte altre correzioni e miglioramenti delle prestazioni. Consulta il changelog completo su GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Nuovo: Supporto per la lingua ucraina (Українська), portando l&apos;interfaccia a 15 lingue complete.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Migliorato: Importante revisione di stabilità, sicurezza e architettura — estrazione sicura degli archivi, verifica degli hash, scrittura atomica della configurazione Steam e migliore protezione nei rollback.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Migliorato: Runtime Flatpak standalone aggiornato a Freedesktop 26.08, con packaging riproducibile e checksum SHA-256.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Risolto: Installare o cambiare versione sopra una DLL OptiScaler manuale (es. version.dll) non la classifica più come ReShade evitando il crash da doppio OptiScaler.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …e molte altre correzioni per proxy, configurazione e interfaccia. Vedi il changelog completo su GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

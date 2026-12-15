@@ -790,11 +790,11 @@
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">更新日誌</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：HelixSR 實驗性支援，並為 RX 6000 與 RX 7000 提供作為 INT8 替換的 FSR 4.1.2 SDK 版本。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 新增：現在可偵測透過新版 Epic Games Launcher 安裝的遊戲，並顯示標題與封面。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 修正：XeSS MFG 解鎖（XeFGUnlock）現在會載入，使用 OptiScaler 內附的執行階段時也會提供 XeSS 畫格生成。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正：更新或解除安裝 OptiScaler 不再刪除遊戲 plugins 資料夾中的其他模組（例如 Cyber Engine Tweaks）。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• ……以及更多修正與效能改進。完整更新日誌請至 GitHub 查看。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：支援烏克蘭語（Українська），完整介面在地化現已涵蓋 15 種語言。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 改進：穩定性、安全性與架構大幅重構——更安全的壓縮檔解壓、雜湊驗證、原子化寫入 Steam 設定以及更可靠的復原保護。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 改進：獨立 Flatpak 執行階段升級至 Freedesktop 26.08，並支援可重現打包與 SHA-256 校驗碼。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 修復：在手動安裝的 OptiScaler DLL（例如 version.dll）上覆蓋或切換版本時，不再將其誤判為 ReShade 並導致雙 OptiScaler 當機。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• ……以及更多代理、設定與介面修復。請在 GitHub 查看完整更新日誌。</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">此版本的完整變更和新功能列表可在 GitHub 上查看。</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; 在 GitHub 上查看更新日誌</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">快速入門</x:String>

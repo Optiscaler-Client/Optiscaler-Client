@@ -1075,11 +1075,11 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtUpscalingQualityApplyError">Upscaling kalite yapılandırması uygulanamadı:</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Çıkış çözünürlüğünden dahili giriş çözünürlüğünü hesaplamak için kullanılan böleni seçin.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Özel Upscaling Kalitesi</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: Deneysel HelixSR desteği ve RX 6000 ile RX 7000 için INT8 takası olarak FSR 4.1.2 SDK derlemeleri.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Yeni: Yeni Epic Games Launcher ile kurulan oyunlar artık başlıkları ve kapaklarıyla birlikte algılanıyor.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Düzeltildi: XeSS MFG kilidi (XeFGUnlock) artık yükleniyor ve XeSS Frame Generation, OptiScaler ile gelen runtime ile sunuluyor.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: OptiScaler'ı güncellemek veya kaldırmak artık oyunun plugins klasöründeki diğer modları silmiyor (ör. Cyber Engine Tweaks).</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve daha birçok düzeltme ve performans iyileştirmesi. Tam değişiklik günlüğü GitHub'da.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: Ukraynaca dil desteği (Українська) eklendi; arayüz artık toplam 15 dilde tam olarak çevrili.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• İyileştirildi: Büyük kararlılık, güvenlik ve mimari yenilemesi — güvenli arşiv çıkarma, hash doğrulaması, atomik Steam yapılandırma yazımı ve daha güçlü geri alma koruması.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• İyileştirildi: Bağımsız Flatpak çalışma zamanı Freedesktop 26.08 sürümüne güncellendi; tekrarlanabilir paketleme ve SHA-256 sağlama toplamları eklendi.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: Manuel OptiScaler DLL (ör. version.dll) üzerine kurulum veya sürüm değişikliği artık bunu yanlışlıkla ReShade sanıp çift OptiScaler çökmesine yol açmıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve çok daha fazla proxy, yapılandırma ve arayüz düzeltmesi. Tam değişiklik günlüğünü GitHub&apos;da görüntüleyin.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Değerleri geri yükle</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Özgün değeri geri yükle</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Kaydet</x:String>
