@@ -222,7 +222,7 @@ jobs:
           # --user: the runner has no polkit session, so system-wide flatpak operations
           # are refused with "ConfigureRemote not allowed for user".
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
 
       - name: Build flatpak bundle
         env:

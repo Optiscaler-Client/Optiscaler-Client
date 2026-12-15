@@ -2,7 +2,7 @@
 #
 # Builds a standalone .flatpak bundle of Optiscaler-Client from a linux-x64 publish output.
 #
-# Requires `flatpak` and `flatpak-builder`, plus the org.freedesktop.Platform/Sdk 24.08
+# Requires `flatpak` and `flatpak-builder`, plus the org.freedesktop.Platform/Sdk 26.08
 # runtimes from Flathub (one-time setup, see packaging/flatpak/README.md).
 #
 # The app is self-contained (bundles its own .NET runtime), so this bundle only needs
