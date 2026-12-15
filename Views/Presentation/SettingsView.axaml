@@ -91,6 +91,7 @@
                                         <ComboBoxItem Tag="pl" Content="Polski"/>
                                         <ComboBoxItem Tag="tr" Content="Türkçe"/>
                                         <ComboBoxItem Tag="nl" Content="Nederlands"/>
+                                        <ComboBoxItem Tag="uk" Content="Українська"/>
                                     </ComboBox>
                                 </Grid>
                             </Border>

@@ -122,7 +122,7 @@ Optional integrations, enabled from **Settings → Experimental**:
 
 ### Localization
 
-Full interface translation in **14 languages**:
+Full interface translation in **15 languages**:
 
 | Language | Language |
 |---|---|
@@ -133,6 +133,7 @@ Full interface translation in **14 languages**:
 | 🇮🇹 Italian | 🇷🇺 Russian |
 | 🇧🇷 Portuguese (Brazil) | 🇹🇷 Turkish |
 | 🇨🇳 Chinese (Simplified) | 🇹🇼 Chinese (Traditional) |
+| 🇺🇦 Ukrainian | |
 
 ---
 

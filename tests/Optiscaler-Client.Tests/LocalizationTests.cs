@@ -43,7 +43,7 @@ public class LocalizationTests
     public void AllLanguagesUseTheSameKeysAsEnglish()
     {
         var files = LanguageFiles();
-        Assert.Equal(14, files.Count);
+        Assert.Equal(15, files.Count);
 
         var englishKeys = ReadEntries(EnglishFile).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
 
