@@ -230,4 +230,55 @@ public sealed class GameInstallationServiceNewFeaturesTests : IDisposable
         ini.Should().Contain("LoadReshade=true",
             "the preserved ReShade64.dll is useless unless OptiScaler is told to load it");
     }
+
+    [Fact]
+    public void InstallOptiScaler_OverExistingManualOptiScalerDll_DoesNotPreserveAsReshadeOrBackupAsOriginal()
+    {
+        var installer = new GameInstallationService();
+
+        // OptiScaler binaries embed both "OptiScaler" and "ReShade" (for LoadReshade plugin support).
+        var fakeOldOptiScalerBytes = System.Text.Encoding.ASCII.GetBytes(
+            "MZ....OptiScaler v10.0.0-dev....LoadReshade....ReShade64.dll....");
+        var versionDllPath = Path.Combine(_gameDir, "version.dll");
+        File.WriteAllBytes(versionDllPath, fakeOldOptiScalerBytes);
+
+        installer.InstallOptiScaler(_game, _cache, "version.dll", optiscalerVersion: "1.0",
+            overrideGameDir: _gameDir, installRenodx: false);
+
+        File.Exists(Path.Combine(_gameDir, "ReShade64.dll")).Should().BeFalse(
+            "an existing manual OptiScaler DLL must never be misclassified as ReShade and copied to ReShade64.dll");
+
+        var ini = ReadInstalledIni();
+        ini.Should().NotContain("LoadReshade=true",
+            "LoadReshade must not be forced when no real ReShade DLL was preserved");
+
+        var manifestPath = new BackupStoreService().GetManifestPath(_gameDir);
+        var manifest = System.Text.Json.JsonSerializer.Deserialize<InstallationManifest>(
+            File.ReadAllText(manifestPath));
+        manifest.Should().NotBeNull();
+        manifest!.BackedUpFiles.Should().NotContain("version.dll",
+            "an existing manual OptiScaler DLL must not be backed up as if it were an original game file");
+
+        installer.UninstallOptiScaler(_game);
+        File.Exists(versionDllPath).Should().BeFalse(
+            "uninstalling should remove version.dll instead of restoring the old manual OptiScaler copy");
+    }
+
+    [Fact]
+    public void LooksLikeReshadeDll_RejectsOptiScalerBinaryContainingReshadeString()
+    {
+        var optiPath = Path.Combine(_root, "opti_version.dll");
+        File.WriteAllBytes(optiPath,
+            System.Text.Encoding.ASCII.GetBytes("MZ....OptiScaler v10.0.0-dev....ReShade64.dll...."));
+
+        var reshadePath = Path.Combine(_root, "real_reshade.dll");
+        File.WriteAllBytes(reshadePath,
+            System.Text.Encoding.ASCII.GetBytes("MZ....ReShade 6.3.0....crosire...."));
+
+        OptiscalerClient.Services.Installation.InstallationFileOps.LooksLikeOptiScalerDll(optiPath).Should().BeTrue();
+        OptiscalerClient.Services.Installation.InstallationFileOps.LooksLikeReshadeDll(optiPath).Should().BeFalse();
+
+        OptiscalerClient.Services.Installation.InstallationFileOps.LooksLikeOptiScalerDll(reshadePath).Should().BeFalse();
+        OptiscalerClient.Services.Installation.InstallationFileOps.LooksLikeReshadeDll(reshadePath).Should().BeTrue();
+    }
 }
