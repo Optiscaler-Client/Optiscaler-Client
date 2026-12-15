@@ -5,12 +5,15 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
 
 namespace OptiscalerClient.Views.Presentation;
 
 public partial class ProfileEditorView : UserControl
 {
+    public ProfileEditorView() => AvaloniaXamlLoader.Load(this);
+
     private MainWindow? Shell => this.VisualRoot as MainWindow;
 
         private void BtnAdvancedModeEd_Click(object? sender, RoutedEventArgs e) => Shell?.BtnAdvancedModeEd_Click(sender, e);
