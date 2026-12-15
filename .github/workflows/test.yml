@@ -44,12 +44,14 @@ jobs:
             OptiscalerClient.csproj
             tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj
             tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj
+            tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj
 
       - name: Restore
         run: |
           dotnet restore OptiscalerClient.csproj
           dotnet restore tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj
           dotnet restore tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj
+          dotnet restore tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj
 
       # The test project links BCL-only helpers instead of referencing the app, so without this
       # step a compile error in App.axaml.cs / Views / Services would pass CI unnoticed.
@@ -71,6 +73,15 @@ jobs:
       - name: Test application services
         run: dotnet test tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj --no-restore -c Release --logger "trx;LogFileName=apptests.trx"
 
+      # Headless Avalonia UI tests (deterministic, self-contained tests only).
+      - name: Test headless UI (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet test tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj --no-restore -c Release --filter "OS=Linux|OS=Shared" --logger "trx;LogFileName=uitests.trx"
+
+      - name: Test headless UI (Windows)
+        if: matrix.os == 'windows-latest'
+        run: dotnet test tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj --no-restore -c Release --filter "OS=Windows|OS=Shared" --logger "trx;LogFileName=uitests.trx"
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -79,6 +90,7 @@ jobs:
           path: |
             tests/Optiscaler-Client.Tests/TestResults/
             tests/Optiscaler-Client.AppTests/TestResults/
+            tests/Optiscaler-Client.UiTests/TestResults/
           retention-days: 7
           if-no-files-found: ignore
 

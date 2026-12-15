@@ -76,10 +76,16 @@
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
   </ItemGroup>
 
-  <!-- Expose internals to the test project so tests can use the injectable constructor -->
+  <!-- Expose internals to the test projects so tests can use injectable constructors and helpers -->
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>Optiscaler-Client.Tests</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Optiscaler-Client.AppTests</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Optiscaler-Client.UiTests</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 
