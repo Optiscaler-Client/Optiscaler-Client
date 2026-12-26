@@ -66,12 +66,14 @@ jobs:
           PREV_VERSION=""
           if [ -n "$LATEST_TAG" ]; then
             PREV_VERSION="${LATEST_TAG#OptiscalerClient-}"
-            PREV_VERSION="${PREV_VERSION%$SUFFIX}"
+            PREV_VERSION="${PREV_VERSION%"$SUFFIX"}"
           fi
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "prev_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "prev_tag=$LATEST_TAG"
+          } >> "$GITHUB_OUTPUT"
           if [ "$TAG" = "$LATEST_TAG" ]; then
             echo "No version bump ($TAG already tagged) — skipping release."
             echo "should_release=false" >> "$GITHUB_OUTPUT"
