@@ -164,6 +164,7 @@ printf '==> Verifying SHA-256 checksums\n'
 ( cd "$DIR" && sha256sum -c SHA256SUMS )
 
 printf '==> Verifying Sigstore signature on SHA256SUMS\n'
+# shellcheck disable=SC2016 # sed script intentionally uses single quotes so $ and \ stay literal
 REPO_ESCAPED="$(printf '%s' "$REPO" | sed 's/[.[\*^$()+?{}|]/\\&/g')"
 IDENTITY_REGEXP="^https://github\\.com/${REPO_ESCAPED}/\\.github/workflows/release\\.yml@refs/(heads|tags)/.*$"
 cosign verify-blob \
