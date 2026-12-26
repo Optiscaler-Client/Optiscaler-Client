@@ -751,6 +751,16 @@ public class GameAnalyzerService
     /// <summary>Legacy static entry point forwarded to the shared runtime analyzer.</summary>
     public static void FlushCacheToDisk() => AppServices.Analyzer.FlushAnalysisCacheToDisk();
 
+    /// <summary>Drops the cached analysis for the game, re-runs detection immediately, and
+    /// persists the cache unless the caller still needs to adjust the game before flushing.</summary>
+    internal static void RefreshGameAnalysis(Game game, bool forceRefresh = true, bool flushCache = true)
+    {
+        InvalidateCacheForPath(game.InstallPath);
+        AppServices.Analyzer.AnalyzeGame(game, forceRefresh: forceRefresh);
+        if (flushCache)
+            FlushCacheToDisk();
+    }
+
     public void FlushAnalysisCacheToDisk()
     {
         try

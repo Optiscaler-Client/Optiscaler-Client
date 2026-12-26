@@ -80,6 +80,35 @@ public static class GitHubReleaseParser
         }
     }
 
+    internal static bool TryMatchAssetUrl(JsonElement asset, string downloadUrl, out string? url)
+    {
+        url = null;
+        if (asset.ValueKind != JsonValueKind.Object) return false;
+        if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
+            urlProp.ValueKind != JsonValueKind.String) return false;
+        url = urlProp.GetString();
+        return string.Equals(url, downloadUrl, StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static bool TryGetAssetUrl(JsonElement asset, out string? url)
+    {
+        url = null;
+        if (asset.ValueKind != JsonValueKind.Object) return false;
+        if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
+            urlProp.ValueKind != JsonValueKind.String) return false;
+        url = urlProp.GetString();
+        return true;
+    }
+
+    internal static string? ParseSha256Digest(string? digest)
+    {
+        const string prefix = "sha256:";
+        return !string.IsNullOrEmpty(digest) &&
+               digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? digest[prefix.Length..]
+            : null;
+    }
+
     /// <summary>
     /// Reads GitHub's per-asset "digest" field ("sha256:&lt;hex&gt;") for the asset whose
     /// browser_download_url matches <paramref name="assetUrl"/>. Returns null when the publisher
@@ -94,20 +123,12 @@ public static class GitHubReleaseParser
 
         foreach (var asset in assets.EnumerateArray())
         {
-            if (asset.ValueKind != JsonValueKind.Object) continue;
-            if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
-                urlProp.ValueKind != JsonValueKind.String ||
-                !string.Equals(urlProp.GetString(), assetUrl, StringComparison.OrdinalIgnoreCase))
+            if (!TryMatchAssetUrl(asset, assetUrl, out _))
                 continue;
             if (!asset.TryGetProperty("digest", out var digestProp) ||
                 digestProp.ValueKind != JsonValueKind.String)
                 return null;
-            var digest = digestProp.GetString();
-            const string prefix = "sha256:";
-            return !string.IsNullOrEmpty(digest) &&
-                   digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                ? digest[prefix.Length..]
-                : null;
+            return ParseSha256Digest(digestProp.GetString());
         }
         return null;
     }

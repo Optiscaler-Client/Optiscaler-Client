@@ -58,17 +58,8 @@ namespace OptiscalerClient.Helpers
 
         /// <summary>Short human label for the FidelityFX effect a known filename belongs to, used
         /// wherever the user picks which packaged file(s) to swap/copy (e.g. Fsr4SwapSelectionWindow).</summary>
-        public static string GetEffectDisplayName(string fileName)
-        {
-            if (string.Equals(fileName, LegacyFileName, System.StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(fileName, CurrentFileName, System.StringComparison.OrdinalIgnoreCase))
-                return "Upscaler";
-            if (string.Equals(fileName, RadianceCacheFileName, System.StringComparison.OrdinalIgnoreCase)) return "Radiance Cache";
-            if (string.Equals(fileName, LoaderFileName, System.StringComparison.OrdinalIgnoreCase)) return "Loader";
-            if (string.Equals(fileName, FrameGenerationFileName, System.StringComparison.OrdinalIgnoreCase)) return "Frame Generation";
-            if (string.Equals(fileName, DenoiserFileName, System.StringComparison.OrdinalIgnoreCase)) return "Denoiser";
-            return fileName;
-        }
+        public static string GetEffectDisplayName(string fileName) =>
+            GetLogicalKeyDisplayName(GetLogicalKey(fileName));
 
         /// <summary>
         /// Stable (non-localized, never renamed) identifiers for the 5 logical FSR4 file "slots" a

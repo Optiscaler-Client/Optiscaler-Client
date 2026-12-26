@@ -117,7 +117,7 @@ public sealed class Phase2ConfigurationTests
             }
             Assert.True(saved.TryGetProperty(property.Name, out var actual),
                 $"legacy key '{property.Name}' was dropped");
-            AssertLegacyValue(property.Name, property.Value, actual);
+            TestJsonAssertions.AssertLegacyValue(property.Name, property.Value, actual, IsSecretPath);
         }
 
         Assert.False(saved.TryGetProperty("SteamGridDBApiKey", out _));
@@ -131,43 +131,6 @@ public sealed class Phase2ConfigurationTests
 
     private static bool IsSecretPath(string path) => path is
         "SteamGridDBApiKey" or "LastCoverSearchApiKey" or "Network.ProxyPassword";
-
-    /// <summary>Compares only keys the old file actually had; newly materialized defaults are fine.</summary>
-    private static void AssertLegacyValue(string path, JsonElement expected, JsonElement actual)
-    {
-        if (expected.ValueKind == JsonValueKind.Object)
-        {
-            Assert.Equal(JsonValueKind.Object, actual.ValueKind);
-            foreach (var child in expected.EnumerateObject())
-            {
-                var childPath = $"{path}.{child.Name}";
-                if (IsSecretPath(childPath))
-                {
-                    Assert.False(actual.TryGetProperty(child.Name, out _),
-                        $"secret key '{childPath}' must not be serialized");
-                    continue;
-                }
-                Assert.True(actual.TryGetProperty(child.Name, out var childActual),
-                    $"legacy key '{childPath}' was dropped");
-                AssertLegacyValue(childPath, child.Value, childActual);
-            }
-            return;
-        }
-
-        if (expected.ValueKind == JsonValueKind.Array)
-        {
-            Assert.Equal(JsonValueKind.Array, actual.ValueKind);
-            var expectedItems = expected.EnumerateArray().ToList();
-            var actualItems = actual.EnumerateArray().ToList();
-            Assert.Equal(expectedItems.Count, actualItems.Count);
-            for (var i = 0; i < expectedItems.Count; i++)
-                AssertLegacyValue($"{path}[{i}]", expectedItems[i], actualItems[i]);
-            return;
-        }
-
-        Assert.True(JsonElement.DeepEquals(expected, actual),
-            $"legacy key '{path}' changed value: {expected.GetRawText()} -> {actual.GetRawText()}");
-    }
 
     [Fact]
     public void UnknownFieldsAndMissingSections_KeepComposedDefaults()

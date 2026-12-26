@@ -10,21 +10,18 @@ public sealed class Phase0DownloadIntegrityTests : IDisposable
     private const string AbcHash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     private const string AssetUrl = "https://github.com/example/repo/releases/download/v1/OptiScaler.zip";
 
-    private readonly string _dir = Path.Combine(
-        Path.GetTempPath(), "optic-phase0-integrity-" + Guid.NewGuid().ToString("N"));
+    private readonly TempDirectoryFixture _fixture = new("phase0-integrity");
     private readonly string _file;
+
+    private string _dir => _fixture.Root;
 
     public Phase0DownloadIntegrityTests()
     {
-        Directory.CreateDirectory(_dir);
         _file = Path.Combine(_dir, "payload.dll");
         File.WriteAllText(_file, "abc");
     }
 
-    public void Dispose()
-    {
-        try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     [Fact]
     public void VerifyHash_AcceptsMatchingHashIgnoringCase()

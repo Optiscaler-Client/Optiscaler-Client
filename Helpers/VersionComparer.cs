@@ -229,5 +229,20 @@ namespace OptiscalerClient.Helpers
                 return val;
             return 0;
         }
+
+        /// <summary>Lenient numeric version parse for cache ordering: trims a leading "v", cuts
+        /// at '-' (and optionally '+'), and falls back to 0.0 when unparsable.</summary>
+        internal static Version ParseLooseVersion(string v, bool stripBuildMetadata = false)
+        {
+            var clean = v.TrimStart('v');
+            var dash = clean.IndexOf('-');
+            if (dash >= 0) clean = clean[..dash];
+            if (stripBuildMetadata)
+            {
+                var plus = clean.IndexOf('+');
+                if (plus >= 0) clean = clean[..plus];
+            }
+            return Version.TryParse(clean, out var parsed) ? parsed : new Version(0, 0);
+        }
     }
 }

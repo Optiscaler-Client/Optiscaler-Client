@@ -29,6 +29,11 @@
   <!-- Share the test infrastructure with the linked-source suite. -->
   <ItemGroup>
     <Compile Include="../Optiscaler-Client.Tests/TempDirectoryFixture.cs" Link="TestInfrastructure/TempDirectoryFixture.cs" />
+    <Compile Include="../Optiscaler-Client.Tests/TestAppEnvironment.cs" Link="TestInfrastructure/TestAppEnvironment.cs" />
+    <Compile Include="../Optiscaler-Client.Tests/TestRepositoryLayout.cs" Link="TestInfrastructure/TestRepositoryLayout.cs" />
+    <Compile Include="../Shared/FakeHttpHandler.cs" Link="TestInfrastructure/FakeHttpHandler.cs" />
+    <Compile Include="../Shared/TestJsonAssertions.cs" Link="TestInfrastructure/TestJsonAssertions.cs" />
+    <Compile Include="../Shared/TestModelFactories.cs" Link="TestInfrastructure/TestModelFactories.cs" />
     <Compile Include="../Optiscaler-Client.Tests/DeterministicClock.cs" Link="TestInfrastructure/DeterministicClock.cs" />
     <Compile Include="../Optiscaler-Client.Tests/PlatformFacts.cs" Link="TestInfrastructure/PlatformFacts.cs" />
   </ItemGroup>

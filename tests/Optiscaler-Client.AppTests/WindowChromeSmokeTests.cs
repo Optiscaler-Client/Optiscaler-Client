@@ -148,8 +148,9 @@ public class WindowChromeSmokeTests
             .OrderBy(file => file, StringComparer.Ordinal)
             .ToArray();
 
-        // 23 windows originally had a TitleBar and three were migrated here.
-        Assert.Equal(20, remaining.Length);
+        // 23 windows originally had a TitleBar, three were migrated here,
+        // and two legacy profile windows were removed.
+        Assert.Equal(18, remaining.Length);
         Assert.Contains("PromptDialog.axaml", remaining);
         Assert.DoesNotContain("ConfirmDialog.axaml", remaining);
     }

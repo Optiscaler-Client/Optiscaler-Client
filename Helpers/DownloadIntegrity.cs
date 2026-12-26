@@ -111,11 +111,7 @@ public static class DownloadIntegrity
                     assets.ValueKind != JsonValueKind.Array) continue;
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (asset.ValueKind != JsonValueKind.Object) continue;
-                    if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
-                        urlProp.ValueKind != JsonValueKind.String) continue;
-                    var assetUrl = urlProp.GetString();
-                    if (!string.Equals(assetUrl, downloadUrl, StringComparison.OrdinalIgnoreCase))
+                    if (!GitHubReleaseParser.TryMatchAssetUrl(asset, downloadUrl, out _))
                         continue;
 
                     long? size = asset.TryGetProperty("size", out var sizeProp) &&
@@ -127,13 +123,7 @@ public static class DownloadIntegrity
                     string? hash = null;
                     if (asset.TryGetProperty("digest", out var digestProp) &&
                         digestProp.ValueKind == JsonValueKind.String)
-                    {
-                        var digest = digestProp.GetString();
-                        const string sha256Prefix = "sha256:";
-                        if (!string.IsNullOrEmpty(digest) &&
-                            digest.StartsWith(sha256Prefix, StringComparison.OrdinalIgnoreCase))
-                            hash = digest[sha256Prefix.Length..];
-                    }
+                        hash = GitHubReleaseParser.ParseSha256Digest(digestProp.GetString());
 
                     return new PublishedChecksum(size, hash);
                 }
@@ -165,10 +155,7 @@ public static class DownloadIntegrity
                 string? assetName = null;
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (asset.ValueKind != JsonValueKind.Object) continue;
-                    if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
-                        urlProp.ValueKind != JsonValueKind.String) continue;
-                    if (!string.Equals(urlProp.GetString(), downloadUrl, StringComparison.OrdinalIgnoreCase))
+                    if (!GitHubReleaseParser.TryMatchAssetUrl(asset, downloadUrl, out _))
                         continue;
                     assetName = asset.TryGetProperty("name", out var nameProp) &&
                                 nameProp.ValueKind == JsonValueKind.String
@@ -180,14 +167,12 @@ public static class DownloadIntegrity
 
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (asset.ValueKind != JsonValueKind.Object) continue;
+                    if (!GitHubReleaseParser.TryGetAssetUrl(asset, out var url))
+                        continue;
                     if (!asset.TryGetProperty("name", out var nameProp) ||
-                        !asset.TryGetProperty("browser_download_url", out var urlProp) ||
-                        nameProp.ValueKind != JsonValueKind.String ||
-                        urlProp.ValueKind != JsonValueKind.String)
+                        nameProp.ValueKind != JsonValueKind.String)
                         continue;
                     var name = nameProp.GetString() ?? "";
-                    var url = urlProp.GetString();
                     if (string.IsNullOrEmpty(url)) continue;
 
                     var isDedicated = string.Equals(name, assetName + ".sha256", StringComparison.OrdinalIgnoreCase) ||

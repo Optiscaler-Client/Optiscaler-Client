@@ -11,31 +11,13 @@ using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Helpers;
 
-public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
+public class BulkGamepadNavigationHelper : ScrollableGamepadHelperBase
 {
-    private readonly ScrollViewer? _scrollViewer;
-    private readonly IGamepadDetectionService? _gamepadService;
-    private bool _isDisposed;
     private IInputElement? _lastSidebarFocus;
 
-    private readonly DispatcherTimer _scrollTimer;
-    private bool _isRightStickUpHeld;
-    private bool _isRightStickDownHeld;
-    private double _scrollVelocity;
-
-    public BulkGamepadNavigationHelper(Window window, ScrollViewer? scrollViewer) : base(window)
+    public BulkGamepadNavigationHelper(Window window, ScrollViewer? scrollViewer) : base(window, scrollViewer)
     {
-        _scrollViewer = scrollViewer;
-
-        _scrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
-        _scrollTimer.Tick += ScrollTimer_Tick;
-
-        _gamepadService = PlatformServiceFactory.CreateGamepadDetectionService();
-        if (_gamepadService != null)
-        {
-            _gamepadService.GamepadInputReceived += OnGamepadInput;
-            _gamepadService.StartListening();
-        }
+        StartGamepadListening(OnGamepadInput);
     }
 
     private void OnGamepadInput(object? sender, GamepadEventArgs e)
@@ -71,7 +53,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
                     {
                         if (!IsControlVisibleInScrollViewer(focused))
                         {
-                            FocusFirstVisibleGame(false);
+                            FocusFirstGame();
                             break;
                         }
 
@@ -108,7 +90,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
 
                     if (IsInGamesList(focused) && !IsControlVisibleInScrollViewer(focused))
                     {
-                        FocusFirstVisibleGame(true);
+                        FocusFirstGame(reverse: true);
                         break;
                     }
                     if (focused?.Name == "CmbOptiVersion")
@@ -179,7 +161,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
                                 else
                                 {
                                     _lastSidebarFocus = focused;
-                                    FocusFirstGame();
+                                    FocusFirstGame(fallbackToFirst: true);
                                 }
                             }
                         }
@@ -191,13 +173,13 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
                             else
                             {
                                 _lastSidebarFocus = focused;
-                                FocusFirstGame();
+                                FocusFirstGame(fallbackToFirst: true);
                             }
                         }
                         else
                         {
                             _lastSidebarFocus = focused;
-                            FocusFirstGame();
+                            FocusFirstGame(fallbackToFirst: true);
                         }
                     }
                     else
@@ -214,7 +196,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
                         Avalonia.Threading.Dispatcher.UIThread.Post(() => openComboA.Focus(Avalonia.Input.NavigationMethod.Directional), Avalonia.Threading.DispatcherPriority.Background);
                         break;
                     }
-                    ActivateFocusedElement();
+                    ActivateFocusedElement(raiseClickOnCheckBox: true);
                     break;
 
                 case GamepadButton.B:
@@ -250,52 +232,13 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
     private bool IsControlVisibleInScrollViewer(Avalonia.Controls.Control? control) =>
         IsControlVisibleInScrollViewer(control, _scrollViewer);
 
-    private void FocusFirstVisibleGame(bool reverse)
+    private void FocusFirstGame(bool reverse = false, bool fallbackToFirst = false)
     {
         var gamesList = _window.FindControl<ItemsControl>("GamesList");
         if (gamesList != null)
         {
             var items = gamesList.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("InteractiveOption")).ToList();
             if (reverse) items.Reverse();
-
-            Border? firstVisibleItem = null;
-            double firstVisibleY = -1;
-
-            foreach (var item in items)
-            {
-                if (IsControlVisibleInScrollViewer(item))
-                {
-                    if (firstVisibleItem == null)
-                    {
-                        firstVisibleItem = item;
-                        firstVisibleY = item.Bounds.Top;
-                    }
-                    else
-                    {
-                        if (Math.Abs(item.Bounds.Top - firstVisibleY) >= 5.0)
-                        {
-                            item.Focus(NavigationMethod.Directional);
-                            return;
-                        }
-                    }
-                }
-            }
-
-            if (firstVisibleItem != null)
-            {
-                firstVisibleItem.Focus(NavigationMethod.Directional);
-                return;
-            }
-        }
-        SimulateKey(Key.Tab);
-    }
-
-    private void FocusFirstGame()
-    {
-        var gamesList = _window.FindControl<ItemsControl>("GamesList");
-        if (gamesList != null)
-        {
-            var items = gamesList.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("InteractiveOption")).ToList();
 
             // Prefer second visible item to avoid snapping back if user scrolled
             Border? firstVisibleItem = null;
@@ -327,135 +270,16 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
                 return;
             }
 
-            var firstItem = items.FirstOrDefault();
-            if (firstItem != null)
+            if (fallbackToFirst)
             {
-                firstItem.Focus(NavigationMethod.Directional);
-                return;
+                var firstItem = items.FirstOrDefault();
+                if (firstItem != null)
+                {
+                    firstItem.Focus(NavigationMethod.Directional);
+                    return;
+                }
             }
         }
         SimulateKey(Key.Tab);
-    }
-
-    private bool HandleRightStickVerticalInput(GamepadEventArgs e)
-    {
-        if (e.Button != GamepadButton.ThumbRightUp && e.Button != GamepadButton.ThumbRightDown)
-            return false;
-
-        if (e.Button == GamepadButton.ThumbRightUp)
-            _isRightStickUpHeld = e.IsPressed;
-        else
-            _isRightStickDownHeld = e.IsPressed;
-
-        if (e.IsPressed)
-            MarkGamepadModeActive();
-
-        UpdateScrollTimerState();
-        return true;
-    }
-
-    private void UpdateScrollTimerState()
-    {
-        bool hasDirection = _isRightStickUpHeld ^ _isRightStickDownHeld;
-        bool shouldScroll = hasDirection && _scrollViewer != null && _window.IsVisible;
-
-        if (shouldScroll)
-        {
-            if (!_scrollTimer.IsEnabled)
-            {
-                _scrollVelocity = 0;
-                _scrollTimer.Start();
-                ScrollViewport(_isRightStickUpHeld ? -10.0 : 10.0);
-            }
-            return;
-        }
-
-        if (_scrollTimer.IsEnabled)
-            _scrollTimer.Stop();
-
-        _scrollVelocity = 0;
-    }
-
-    private void ScrollTimer_Tick(object? sender, EventArgs e)
-    {
-        if (_isRightStickUpHeld == _isRightStickDownHeld || _scrollViewer == null || !_window.IsVisible)
-        {
-            UpdateScrollTimerState();
-            return;
-        }
-
-        _scrollVelocity = Math.Min(28.0, _scrollVelocity + 1.5);
-        double delta = 6.0 + _scrollVelocity;
-
-        if (_isRightStickUpHeld)
-            delta = -delta;
-
-        ScrollViewport(delta);
-    }
-
-    private void ScrollViewport(double deltaY)
-    {
-        if (_scrollViewer == null || !_scrollViewer.IsVisible)
-            return;
-
-        double currentY = _scrollViewer.Offset.Y;
-        double maxY = Math.Max(0, _scrollViewer.Extent.Height - _scrollViewer.Viewport.Height);
-        double targetY = Math.Clamp(currentY + deltaY, 0, maxY);
-
-        _scrollViewer.Offset = new Vector(_scrollViewer.Offset.X, targetY);
-    }
-
-    private void ActivateFocusedElement()
-    {
-        var allDescendants = _window.GetVisualDescendants().ToList();
-        var focused = allDescendants.OfType<Avalonia.Controls.Control>().FirstOrDefault(x => x.IsFocused);
-
-        if (focused != null)
-        {
-            if (focused is ToggleSwitch t) { t.IsChecked = !(t.IsChecked ?? false); return; }
-            if (focused is RadioButton r) { r.IsChecked = true; return; }
-            if (focused is CheckBox c)
-            {
-                c.IsChecked = !(c.IsChecked ?? false);
-                c.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                return;
-            }
-            if (focused is ComboBox cb) { cb.IsDropDownOpen = !cb.IsDropDownOpen; return; }
-            if (focused is Button b) { b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); return; }
-
-            var childTgl = focused.GetVisualDescendants().OfType<ToggleSwitch>().FirstOrDefault();
-            if (childTgl != null) { childTgl.IsChecked = !(childTgl.IsChecked ?? false); return; }
-
-            var childRb = focused.GetVisualDescendants().OfType<RadioButton>().FirstOrDefault();
-            if (childRb != null) { childRb.IsChecked = true; return; }
-
-            var childChk = focused.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
-            if (childChk != null)
-            {
-                childChk.IsChecked = !(childChk.IsChecked ?? false);
-                childChk.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                return;
-            }
-
-            var childBtn = focused.GetVisualDescendants().OfType<Button>().FirstOrDefault();
-            if (childBtn != null) { childBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); return; }
-        }
-
-        SimulateKey(Key.Enter);
-        SimulateKey(Key.Space);
-    }
-
-    public void Dispose()
-    {
-        if (_isDisposed) return;
-        _isDisposed = true;
-
-        _scrollTimer.Stop();
-        if (_gamepadService != null)
-        {
-            _gamepadService.GamepadInputReceived -= OnGamepadInput;
-            _gamepadService.StopListening();
-        }
-        UnhookGamepadModeDetection();
     }
 }

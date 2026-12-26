@@ -19,7 +19,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using Xunit;
 
 namespace OptiscalerClient.Tests;
@@ -30,7 +29,7 @@ namespace OptiscalerClient.Tests;
 /// </summary>
 public class LocalizationTests
 {
-    private static string LanguageDirectory => Path.Combine(AppContext.BaseDirectory, "Languages");
+    private static string LanguageDirectory => TestRepositoryLayout.LanguageDirectory;
 
     private static string EnglishFile => Path.Combine(LanguageDirectory, "Strings.en.axaml");
 
@@ -127,7 +126,7 @@ public class LocalizationTests
             .Select(entry => entry.Key)
             .ToHashSet(StringComparer.Ordinal);
 
-        var sourceRoot = FindSourceRoot();
+        var sourceRoot = TestRepositoryLayout.FindRepositoryRoot();
         var dictionaries = new[] { Path.Combine(sourceRoot, "App.axaml") }
             .Concat(Directory.GetFiles(Path.Combine(sourceRoot, "Styles"), "*.axaml"))
             .Concat(Directory.GetFiles(Path.Combine(sourceRoot, "Views"), "*.axaml"));
@@ -183,7 +182,7 @@ public class LocalizationTests
     [Fact]
     public void HelpPageKeyReferencesExistInEnglishAndAllLanguages()
     {
-        var sourceRoot = FindSourceRoot();
+        var sourceRoot = TestRepositoryLayout.FindRepositoryRoot();
         var helpPagesPath = Path.Combine(sourceRoot, "assets", "configs", "help-pages.json");
         Assert.True(File.Exists(helpPagesPath), $"Missing {helpPagesPath}");
 
@@ -256,20 +255,6 @@ public class LocalizationTests
            key.StartsWith("Br", StringComparison.Ordinal) ||
            key.StartsWith("Icon.", StringComparison.Ordinal);
 
-    private static string FindSourceRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "OptiscalerClient.csproj")))
-                return directory.FullName;
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException(
-            $"Could not locate OptiscalerClient.csproj above {AppContext.BaseDirectory}.");
-    }
-
     private static string[] Placeholders(string value)
         => Regex.Matches(value, @"\{\d+\}")
             .Select(match => match.Value)
@@ -281,13 +266,5 @@ public class LocalizationTests
         => Path.GetFileNameWithoutExtension(file)["Strings.".Length..];
 
     private static List<(string Key, string Value)> ReadEntries(string path)
-    {
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var document = XDocument.Load(path);
-
-        return document.Descendants()
-            .Where(element => element.Attribute(x + "Key") is not null)
-            .Select(element => (Key: element.Attribute(x + "Key")!.Value, Value: element.Value))
-            .ToList();
-    }
+        => TestRepositoryLayout.ReadLocalizationEntries(path);
 }

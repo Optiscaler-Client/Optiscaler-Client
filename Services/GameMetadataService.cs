@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services;
@@ -444,30 +445,75 @@ public class GameMetadataService : IDisposable
         }
     }
 
+    private async Task<HttpResponseMessage> SendGetAsync(string url, string? bearerToken)
+    {
+        if (bearerToken == null) return await _httpClient.GetAsync(url);
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {bearerToken}");
+        return await _httpClient.SendAsync(request);
+    }
+
+    private async Task<JsonDocument?> GetJsonAsync(
+        string url,
+        string label,
+        Stopwatch? sw = null,
+        bool logTiming = false,
+        bool logBodyTiming = false,
+        string? bearerToken = null,
+        bool logResponses = true)
+    {
+        if (logResponses)
+            _diagnostics.Log(() => $"[Cover]     GET {url}");
+
+        var t0 = sw?.ElapsedMilliseconds ?? 0;
+        using var response = await SendGetAsync(url, bearerToken);
+        var t1 = sw?.ElapsedMilliseconds ?? 0;
+
+        if (!response.IsSuccessStatusCode)
+        {
+            if (logResponses)
+            {
+                _diagnostics.Log(() => logTiming
+                    ? $"[Cover]     {label} {(int)response.StatusCode} in {t1 - t0}ms"
+                    : $"[Cover]     {label} {(int)response.StatusCode}");
+            }
+            return null;
+        }
+
+        var json = await response.Content.ReadAsStringAsync();
+        var t2 = sw?.ElapsedMilliseconds ?? 0;
+        if (logResponses)
+        {
+            if (logBodyTiming)
+                _diagnostics.Log(() => $"[Cover]     {label} 200 in {t1 - t0}ms, body read in {t2 - t1}ms");
+            else if (logTiming)
+                _diagnostics.Log(() => $"[Cover]     {label} 200 in {t1 - t0}ms");
+        }
+
+        return JsonDocument.Parse(json);
+    }
+
+    private async Task<string?> TryDownloadAndSaveCoverAsync(string imageUrl, string localPath, Stopwatch? sw)
+    {
+        var (_, bytes) = await TryFetchImageBytesAsync(imageUrl, sw, CancellationToken.None);
+        if (bytes == null) return null;
+
+        await File.WriteAllBytesAsync(localPath, bytes);
+        return localPath;
+    }
+
+    private static string SteamSearchUrl(string query) =>
+        $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(query)}&l=english&cc=US";
+
     private async Task<string?> TryFetchFromSteamSearch(string gameName, string localPath, Stopwatch? sw = null, int? skipAppId = null)
     {
         try
         {
             string cleanName = CleanGameName(gameName);
-            string queryName = Uri.EscapeDataString(cleanName);
-            string url = $"https://store.steampowered.com/api/storesearch/?term={queryName}&l=english&cc=US";
+            using var doc = await GetJsonAsync(SteamSearchUrl(cleanName), "Steam search", sw, logBodyTiming: true);
+            if (doc == null) return null;
 
-            _diagnostics.Log(() => $"[Cover]     GET {url}");
-            var t0 = sw?.ElapsedMilliseconds ?? 0;
-            using var response = await _httpClient.GetAsync(url);
-            var t1 = sw?.ElapsedMilliseconds ?? 0;
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _diagnostics.Log(() => $"[Cover]     Steam search {(int)response.StatusCode} in {t1 - t0}ms");
-                return null;
-            }
-
-            var json = await response.Content.ReadAsStringAsync();
-            var t2 = sw?.ElapsedMilliseconds ?? 0;
-            _diagnostics.Log(() => $"[Cover]     Steam search 200 in {t1 - t0}ms, body read in {t2 - t1}ms");
-
-            using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 
             if (root.TryGetProperty("total", out var totalEl) && totalEl.GetInt32() > 0)
@@ -591,15 +637,9 @@ public class GameMetadataService : IDisposable
             string cleanName = CleanGameName(gameName);
             string url = $"https://catalog.gog.com/v1/catalog?limit=20&query=like:{Uri.EscapeDataString(cleanName)}&productType=in:game,pack&order=desc:score";
 
-            _diagnostics.Log(() => $"[Cover]     GET {url}");
-            using var response = await _httpClient.GetAsync(url);
-            if (!response.IsSuccessStatusCode)
-            {
-                _diagnostics.Log(() => $"[Cover]     GOG search {(int)response.StatusCode}");
-                return null;
-            }
+            using var doc = await GetJsonAsync(url, "GOG search", sw);
+            if (doc == null) return null;
 
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             if (!doc.RootElement.TryGetProperty("products", out var products) || products.GetArrayLength() == 0)
             {
                 _diagnostics.Log(() => $"[Cover]     GOG search returned 0 results for: \"{cleanName}\"");
@@ -616,11 +656,7 @@ public class GameMetadataService : IDisposable
             }
 
             _diagnostics.Log(() => $"[Cover]     GOG search matched: \"{bestMatch.Value.GetProperty("title").GetString()}\"");
-            var (_, bytes) = await TryFetchImageBytesAsync(coverUrl, sw, CancellationToken.None);
-            if (bytes == null) return null;
-
-            await File.WriteAllBytesAsync(localPath, bytes);
-            return localPath;
+            return await TryDownloadAndSaveCoverAsync(coverUrl, localPath, sw);
         }
         catch (Exception ex)
         {
@@ -640,15 +676,9 @@ public class GameMetadataService : IDisposable
             string cleanName = CleanGameName(gameName);
             string url = $"https://lutris.net/api/games?search={Uri.EscapeDataString(cleanName)}";
 
-            _diagnostics.Log(() => $"[Cover]     GET {url}");
-            using var response = await _httpClient.GetAsync(url);
-            if (!response.IsSuccessStatusCode)
-            {
-                _diagnostics.Log(() => $"[Cover]     Lutris search {(int)response.StatusCode}");
-                return null;
-            }
+            using var doc = await GetJsonAsync(url, "Lutris search", sw);
+            if (doc == null) return null;
 
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0)
             {
                 _diagnostics.Log(() => $"[Cover]     Lutris search returned 0 results for: \"{cleanName}\"");
@@ -671,19 +701,12 @@ public class GameMetadataService : IDisposable
             var igdb = System.Text.RegularExpressions.Regex.Match(coverUrl, @"/media/igdb/cover_big/(\w+\.jpg)$");
             if (igdb.Success)
             {
-                var hiRes = await TryFetchImageBytesAsync($"https://images.igdb.com/igdb/image/upload/t_cover_big_2x/{igdb.Groups[1].Value}", sw, CancellationToken.None);
-                if (hiRes.bytes != null)
-                {
-                    await File.WriteAllBytesAsync(localPath, hiRes.bytes);
-                    return localPath;
-                }
+                var hiResPath = await TryDownloadAndSaveCoverAsync(
+                    $"https://images.igdb.com/igdb/image/upload/t_cover_big_2x/{igdb.Groups[1].Value}", localPath, sw);
+                if (hiResPath != null) return hiResPath;
             }
 
-            var (_, bytes) = await TryFetchImageBytesAsync(coverUrl, sw, CancellationToken.None);
-            if (bytes == null) return null;
-
-            await File.WriteAllBytesAsync(localPath, bytes);
-            return localPath;
+            return await TryDownloadAndSaveCoverAsync(coverUrl, localPath, sw);
         }
         catch (Exception ex)
         {
@@ -708,22 +731,8 @@ public class GameMetadataService : IDisposable
             string queryName = Uri.EscapeDataString(cleanName);
             string searchUrl = $"https://www.steamgriddb.com/api/v2/search/autocomplete/{queryName}";
 
-            _diagnostics.Log(() => $"[Cover]     GET {searchUrl}");
-            var t0 = sw?.ElapsedMilliseconds ?? 0;
-            var request = new HttpRequestMessage(HttpMethod.Get, searchUrl);
-            request.Headers.Add("Authorization", $"Bearer {apiKey}");
-            using var response = await _httpClient.SendAsync(request);
-            var t1 = sw?.ElapsedMilliseconds ?? 0;
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _diagnostics.Log(() => $"[Cover]     SteamGridDB search {(int)response.StatusCode} in {t1 - t0}ms");
-                return null;
-            }
-
-            var json = await response.Content.ReadAsStringAsync();
-            _diagnostics.Log(() => $"[Cover]     SteamGridDB search 200 in {t1 - t0}ms");
-            using var doc = JsonDocument.Parse(json);
+            using var doc = await GetJsonAsync(searchUrl, "SteamGridDB search", sw, logTiming: true, bearerToken: apiKey);
+            if (doc == null) return null;
 
             if (doc.RootElement.TryGetProperty("data", out var data) && data.GetArrayLength() > 0)
             {
@@ -734,49 +743,33 @@ public class GameMetadataService : IDisposable
                     // Request up to 10 static grids — we'll prefer JPEG over PNG client-side
                     string gridsUrl = $"https://www.steamgriddb.com/api/v2/grids/game/{gridGameId}?dimensions=600x900&types=static&limit=10";
 
-                    _diagnostics.Log(() => $"[Cover]     GET {gridsUrl}");
-                    var t2 = sw?.ElapsedMilliseconds ?? 0;
-                    var gridsRequest = new HttpRequestMessage(HttpMethod.Get, gridsUrl);
-                    gridsRequest.Headers.Add("Authorization", $"Bearer {apiKey}");
-                    using var gridsResponse = await _httpClient.SendAsync(gridsRequest);
-                    var t3 = sw?.ElapsedMilliseconds ?? 0;
-
-                    if (gridsResponse.IsSuccessStatusCode)
+                    using var gridsDoc = await GetJsonAsync(gridsUrl, "SteamGridDB grids", sw, logTiming: true, bearerToken: apiKey);
+                    if (gridsDoc != null
+                        && gridsDoc.RootElement.TryGetProperty("data", out var grids) && grids.GetArrayLength() > 0)
                     {
-                        var gridsJson = await gridsResponse.Content.ReadAsStringAsync();
-                        _diagnostics.Log(() => $"[Cover]     SteamGridDB grids 200 in {t3 - t2}ms");
-                        using var gridsDoc = JsonDocument.Parse(gridsJson);
-
-                        if (gridsDoc.RootElement.TryGetProperty("data", out var grids) && grids.GetArrayLength() > 0)
-                        {
-                            // Prefer JPEG over PNG (smaller file size), then fall back to first result
-                            var gridsList = grids.EnumerateArray().ToList();
-                            var grid = gridsList
-                                .Select(g => new
-                                {
-                                    el = g,
-                                    url = g.TryGetProperty("url", out var u) ? u.GetString() ?? "" : ""
-                                })
-                                .OrderByDescending(x =>
-                                    x.url.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
-                                    x.url.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
-                                .First();
-
-                            if (!string.IsNullOrEmpty(grid.url))
+                        // Prefer JPEG over PNG (smaller file size), then fall back to first result
+                        var gridsList = grids.EnumerateArray().ToList();
+                        var grid = gridsList
+                            .Select(g => new
                             {
-                                _diagnostics.Log(() => $"[Cover]     GET {grid.url}");
-                                var t4 = sw?.ElapsedMilliseconds ?? 0;
-                                var imgBytes = await _httpClient.GetByteArrayAsync(grid.url);
-                                var t5 = sw?.ElapsedMilliseconds ?? 0;
-                                await File.WriteAllBytesAsync(localPath, imgBytes);
-                                _diagnostics.Log(() => $"[Cover]     OK {imgBytes.Length / 1024}KB in {t5 - t4}ms — SteamGridDB image ({Path.GetExtension(grid.url)})");
-                                return localPath;
-                            }
+                                el = g,
+                                url = g.TryGetProperty("url", out var u) ? u.GetString() ?? "" : ""
+                            })
+                            .OrderByDescending(x =>
+                                x.url.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                                x.url.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
+                            .First();
+
+                        if (!string.IsNullOrEmpty(grid.url))
+                        {
+                            _diagnostics.Log(() => $"[Cover]     GET {grid.url}");
+                            var t4 = sw?.ElapsedMilliseconds ?? 0;
+                            var imgBytes = await _httpClient.GetByteArrayAsync(grid.url);
+                            var t5 = sw?.ElapsedMilliseconds ?? 0;
+                            await File.WriteAllBytesAsync(localPath, imgBytes);
+                            _diagnostics.Log(() => $"[Cover]     OK {imgBytes.Length / 1024}KB in {t5 - t4}ms — SteamGridDB image ({Path.GetExtension(grid.url)})");
+                            return localPath;
                         }
-                    }
-                    else
-                    {
-                        _diagnostics.Log(() => $"[Cover]     SteamGridDB grids {(int)gridsResponse.StatusCode} in {t3 - t2}ms");
                     }
                 }
             }
@@ -842,33 +835,7 @@ public class GameMetadataService : IDisposable
         return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
     }
 
-    private string CleanGameName(string gameName)
-    {
-        // Remove common suffixes and prefixes that might interfere with search
-        var cleaned = gameName;
-
-        // Replace dots and underscores with spaces
-        cleaned = cleaned.Replace(".", " ").Replace("_", " ");
-
-        // Remove scene release group suffixes like "-InsaneRamZes", "-RUNE", "-FLT", "-TENOKE", "-DODI"
-        // This regex removes a dash followed by a single alphanumeric word at the very end.
-        cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"-[A-Za-z0-9]+$", "");
-
-        // Remove year suffixes like "(2024)", "- 2024"
-        cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"\s*[\(\-]\s*\d{4}\s*[\)]?\s*$", "");
-
-        // Remove edition suffixes
-        var editionPatterns = new[] { "Deluxe", "Ultimate", "Gold", "GOTY", "Complete", "Enhanced", "Remastered", "Definitive" };
-        foreach (var pattern in editionPatterns)
-        {
-            cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, $@"\s*-?\s*{pattern}\s*(Edition)?\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        }
-
-        // Clean up multiple spaces
-        cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"\s+", " ");
-
-        return cleaned.Trim();
-    }
+    private string CleanGameName(string gameName) => GameTitleCleaner.CleanGameName(gameName);
 
     private string SanitizeFileName(string fileName)
     {
@@ -876,19 +843,12 @@ public class GameMetadataService : IDisposable
         return string.Join("_", fileName.Split(invalid, StringSplitOptions.RemoveEmptyEntries));
     }
 
-    public async Task<string?> FetchCoverImageUrlAsync(string gameName)
+    private async Task<int?> SearchSteamAppIdAsync(string query)
     {
-        // Legacy method if still used elsewhere
         try
         {
-            string queryName = Uri.EscapeDataString(gameName);
-            string url = $"https://store.steampowered.com/api/storesearch/?term={queryName}&l=english&cc=US";
-
-            using var response = await _httpClient.GetAsync(url);
-            if (!response.IsSuccessStatusCode) return null;
-
-            var json = await response.Content.ReadAsStringAsync();
-            using var doc = JsonDocument.Parse(json);
+            using var doc = await GetJsonAsync(SteamSearchUrl(query), "Steam search", logResponses: false);
+            if (doc == null) return null;
 
             var root = doc.RootElement;
             if (root.TryGetProperty("total", out var totalEl) && totalEl.GetInt32() > 0)
@@ -899,7 +859,7 @@ public class GameMetadataService : IDisposable
                     if (firstItem.TryGetProperty("id", out var idEl))
                     {
                         int appId = idEl.GetInt32();
-                        return string.Format(SteamImageTemplates[0], appId);
+                        return appId;
                     }
                 }
             }
@@ -909,5 +869,12 @@ public class GameMetadataService : IDisposable
             _diagnostics.Log(() => $"[Cover] SteamGridDB search error: {ex.Message}");
         }
         return null;
+    }
+
+    public async Task<string?> FetchCoverImageUrlAsync(string gameName)
+    {
+        // Legacy method if still used elsewhere
+        int? appId = await SearchSteamAppIdAsync(gameName);
+        return appId.HasValue ? string.Format(SteamImageTemplates[0], appId.Value) : null;
     }
 }

@@ -22,6 +22,7 @@ namespace OptiscalerClient.Services.Components;
 /// <summary>FSR 4 INT8/FP8/SKD-INT8 decisions, kept separate from download and storage code.</summary>
 public interface IFsr4VariantPolicy
 {
+    List<string> AvailableVersions { get; }
     Fsr4DllVariant InferVariant(string? source);
     Fsr4DllVariant GetVariant(string version);
     string GetDisplayName(string version);

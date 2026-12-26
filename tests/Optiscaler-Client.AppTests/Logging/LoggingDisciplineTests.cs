@@ -15,6 +15,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System.Text.RegularExpressions;
+using OptiscalerClient.Tests;
 using Xunit;
 
 namespace OptiscalerClient.AppTests.Logging;
@@ -33,8 +34,8 @@ public sealed class LoggingDisciplineTests
     [Fact]
     public void ProductionCode_DoesNotCallDebugWriteLineOutsideLoggingAdapter()
     {
-        var root = FindRepositoryRoot();
-        var offenders = EnumerateProductionSources(root)
+        var root = TestRepositoryLayout.FindRepositoryRoot();
+        var offenders = TestRepositoryLayout.EnumerateProductionSources(root)
             .Where(file => !Path.GetRelativePath(root, file).Replace('\\', '/')
                 .StartsWith("Services/Logging/", StringComparison.OrdinalIgnoreCase))
             .SelectMany(file => File.ReadLines(file)
@@ -44,35 +45,5 @@ public sealed class LoggingDisciplineTests
             .ToArray();
 
         Assert.Empty(offenders);
-    }
-
-    private static IEnumerable<string> EnumerateProductionSources(string root)
-    {
-        foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
-        {
-            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (relative.StartsWith("tests/", StringComparison.OrdinalIgnoreCase) ||
-                relative.StartsWith("bin/", StringComparison.OrdinalIgnoreCase) ||
-                relative.Contains("/bin/", StringComparison.OrdinalIgnoreCase) ||
-                relative.StartsWith("obj/", StringComparison.OrdinalIgnoreCase) ||
-                relative.Contains("/obj/", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            yield return file;
-        }
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "OptiscalerClient.csproj")) &&
-                Directory.Exists(Path.Combine(dir.FullName, "Services")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-        throw new DirectoryNotFoundException("Could not locate the repository root from " + AppContext.BaseDirectory);
     }
 }

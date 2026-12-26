@@ -30,36 +30,12 @@ namespace OptiscalerClient.Views
 
             Opacity = 0;
 
-            if (owner != null)
-            {
-                var scaling = owner.DesktopScaling;
-                double dialogW = 600 * scaling;
-                double dialogH = 520 * scaling;
-
-                var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
-                var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
-
-                Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
-            }
-
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) =>
-                {
-                    BeginMoveDrag(e);
-                };
-            }
+            DialogCenterHelper.PlaceInitial(this, owner, 600, 520);
+            DialogChromeHelper.AttachTitleBarDrag(this);
 
             Opened += (s, e) =>
             {
-                Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
+                DialogChromeHelper.ApplyFadeIn(this);
 
                 if (_gamepadHelper == null)
                 {
@@ -80,22 +56,9 @@ namespace OptiscalerClient.Views
             AvaloniaXamlLoader.Load(this);
         }
 
-        private bool _isAnimatingClose = false;
-
         private void BtnClose_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
-        private async Task CloseAnimated()
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-
-            DialogDimHelper.HideDimNow(this);
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-
-            await Task.Delay(220);
-            Close();
-        }
+        private Task CloseAnimated() => DialogChromeHelper.CloseAnimatedAsync(this);
 
         private void BtnOpenSteamGridPage_Click(object? sender, RoutedEventArgs e)
         {

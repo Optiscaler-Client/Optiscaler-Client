@@ -69,17 +69,7 @@ namespace OptiscalerClient.Views
             this.Opacity = 0;
             this.Position = owner?.Position ?? new PixelPoint(0, 0); // Temporary but doesn't matter yet
 
-            if (owner != null)
-            {
-                var scaling = owner.DesktopScaling;
-                double dialogW = 440 * scaling;
-                double dialogH = 220 * scaling;
-
-                var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
-                var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
-
-                this.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
-            }
+            DialogCenterHelper.PlaceInitial(this, owner, 440, 220);
 
             var txtMessage = this.FindControl<TextBlock>("TxtMessage");
             var btnCancel = this.FindControl<Button>("BtnCancel");
@@ -159,13 +149,7 @@ namespace OptiscalerClient.Views
                 // clicking the triggering action.
                 this.Activate();
 
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
+                DialogChromeHelper.ApplyFadeIn(this);
                 if (_gamepadHelper == null)
                 {
                     _gamepadHelper = new GamepadDialogNavigationHelper(this, null);
@@ -290,8 +274,6 @@ namespace OptiscalerClient.Views
             _chromeBehavior?.SetGamepadModeActive(isGamepadModeActive);
         }
 
-        private bool _isAnimatingClose = false;
-
         private async void BtnCopy_Click(object? sender, RoutedEventArgs e)
         {
             try
@@ -358,16 +340,7 @@ namespace OptiscalerClient.Views
             SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(BtnThird_Click));
         }
 
-        private async Task CloseAnimated(bool result)
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            HideOwnerDimNow();
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            Close(result);
-        }
+        private Task CloseAnimated(bool result) => DialogChromeHelper.CloseAnimatedAsync(this, result);
 
         private static string Res(string key, string fallback) =>
             Application.Current?.TryFindResource(key, out var res) == true ? res?.ToString() ?? fallback : fallback;

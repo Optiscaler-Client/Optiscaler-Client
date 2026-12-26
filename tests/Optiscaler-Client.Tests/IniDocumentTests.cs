@@ -148,74 +148,50 @@ public class IniDocumentTests
     [Fact]
     public void LoadAndSave_RoundTripsUtf16LeBom()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "optic-ini-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, "utf16.ini");
-        try
-        {
-            var original = "\uFEFF[General]\r\nA=1\r\n";
-            var bytes = Encoding.Unicode.GetBytes(original);
-            File.WriteAllBytes(path, bytes);
+        using var fixture = new TempDirectoryFixture("ini");
+        var path = Path.Combine(fixture.Root, "utf16.ini");
+        var original = "\uFEFF[General]\r\nA=1\r\n";
+        var bytes = Encoding.Unicode.GetBytes(original);
+        File.WriteAllBytes(path, bytes);
 
-            var doc = IniDocument.Load(path);
-            Assert.Equal("1", doc.GetValue("General", "A"));
-            doc.SetValue("General", "A", "2");
-            doc.Save(path);
+        var doc = IniDocument.Load(path);
+        Assert.Equal("1", doc.GetValue("General", "A"));
+        doc.SetValue("General", "A", "2");
+        doc.Save(path);
 
-            var actual = File.ReadAllBytes(path);
-            Assert.Equal(bytes.Take(2), actual.Take(2));
-            Assert.Equal("\uFEFF[General]\r\nA=2\r\n", Encoding.Unicode.GetString(actual));
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        var actual = File.ReadAllBytes(path);
+        Assert.Equal(bytes.Take(2), actual.Take(2));
+        Assert.Equal("\uFEFF[General]\r\nA=2\r\n", Encoding.Unicode.GetString(actual));
     }
 
     [Fact]
     public void LoadAndSave_PreservesNonUtf8BytesInsteadOfReplacingWithReplacementChars()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "optic-ini-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, "ansi.ini");
-        try
-        {
-            var bytes = new byte[] { (byte)'[', (byte)'G', (byte)']', (byte)'\n', (byte)'N', (byte)'=', (byte)0xE9, (byte)'\n' };
-            File.WriteAllBytes(path, bytes);
+        using var fixture = new TempDirectoryFixture("ini");
+        var path = Path.Combine(fixture.Root, "ansi.ini");
+        var bytes = new byte[] { (byte)'[', (byte)'G', (byte)']', (byte)'\n', (byte)'N', (byte)'=', (byte)0xE9, (byte)'\n' };
+        File.WriteAllBytes(path, bytes);
 
-            var doc = IniDocument.Load(path);
-            doc.Save(path);
+        var doc = IniDocument.Load(path);
+        doc.Save(path);
 
-            Assert.Equal(bytes, File.ReadAllBytes(path));
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        Assert.Equal(bytes, File.ReadAllBytes(path));
     }
 
     [Fact]
     public void LoadAndSave_RoundTripUtf8Bom()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "optic-ini-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, "test.ini");
-        try
-        {
-            var bytes = new UTF8Encoding(true).GetBytes("\uFEFF[General]\r\nA=1\r\n");
-            File.WriteAllBytes(path, bytes);
+        using var fixture = new TempDirectoryFixture("ini");
+        var path = Path.Combine(fixture.Root, "test.ini");
+        var bytes = new UTF8Encoding(true).GetBytes("\uFEFF[General]\r\nA=1\r\n");
+        File.WriteAllBytes(path, bytes);
 
-            var doc = IniDocument.Load(path);
-            doc.SetValue("General", "A", "2");
+        var doc = IniDocument.Load(path);
+        doc.SetValue("General", "A", "2");
 
-            var actual = File.ReadAllBytes(doc.SaveAndReturnPath(path));
-            Assert.Equal(bytes.Take(3), actual.Take(3));
-            Assert.Equal("[General]\r\nA=2\r\n", Encoding.UTF8.GetString(actual, 3, actual.Length - 3));
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        var actual = File.ReadAllBytes(doc.SaveAndReturnPath(path));
+        Assert.Equal(bytes.Take(3), actual.Take(3));
+        Assert.Equal("[General]\r\nA=2\r\n", Encoding.UTF8.GetString(actual, 3, actual.Length - 3));
     }
 }
 

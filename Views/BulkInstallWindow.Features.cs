@@ -300,15 +300,8 @@ public partial class BulkInstallWindow
             else
             {
                 // Global preference exists (e.g. "v1.0.0"), find it in items
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    var itemVer = (cmb.Items[i] as ComboBoxItem)?.Tag?.ToString();
-                    if (itemVer == globalDefault)
-                    {
-                        targetIndex = i;
-                        break;
-                    }
-                }
+                int foundIndex = VersionComboHelper.FindItemIndexByTag(cmb, globalDefault, startIndex: 1);
+                if (foundIndex >= 0) targetIndex = foundIndex;
 
                 // If not found (e.g. it was an old version), fallback logic:
                 if (targetIndex == 0)
@@ -344,32 +337,10 @@ public partial class BulkInstallWindow
 
     private void UpdateExtrasVariantButtons()
     {
-        var int8 = this.FindControl<Button>("BtnExtrasInt8");
-        var fp8 = this.FindControl<Button>("BtnExtrasFp8");
-        if (int8 == null || fp8 == null) return;
-
-        void SetActive(Button button)
-        {
-            button.Classes.Remove("BtnSecondary");
-            button.Classes.Add("BtnPrimary");
-        }
-
-        void SetInactive(Button button)
-        {
-            button.Classes.Remove("BtnPrimary");
-            button.Classes.Add("BtnSecondary");
-        }
-
-        if (_extrasVariant == Fsr4DllVariant.Int8)
-        {
-            SetActive(int8);
-            SetInactive(fp8);
-        }
-        else
-        {
-            SetInactive(int8);
-            SetActive(fp8);
-        }
+        VersionComboHelper.UpdateExtrasVariantButtons(
+            this.FindControl<Button>("BtnExtrasInt8"),
+            this.FindControl<Button>("BtnExtrasFp8"),
+            _extrasVariant);
     }
 
     private void BtnExtrasInt8_Click(object? sender, RoutedEventArgs e)
@@ -391,46 +362,22 @@ public partial class BulkInstallWindow
         UpdateSelectionCount();
     }
 
-    private static Border CreateFsr4VariantBadge(Fsr4DllVariant variant) => new()
-    {
-        CornerRadius = new CornerRadius(4),
-        Background = new SolidColorBrush(Color.Parse(variant == Fsr4DllVariant.Fp8 ? "#2563EB" : "#16A34A")),
-        Padding = new Thickness(5, 1),
-        Child = new TextBlock { Text = variant == Fsr4DllVariant.Fp8 ? "FP8" : "INT8", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold }
-    };
+    private static Border CreateFsr4VariantBadge(Fsr4DllVariant variant)
+        => VersionComboHelper.CreateFsr4VariantBadge(variant, centerVertically: false);
 
     private void PopulateOptiPatcherComboBox()
     {
         var cmb = this.FindControl<ComboBox>("CmbOptiPatcherVersion");
         if (cmb == null) return;
 
-        cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = Resource("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
-
         var versions = _componentService.OptiPatcherAvailableVersions;
-        foreach (var ver in versions)
-        {
-            bool isLatest = ver == _componentService.LatestOptiPatcherVersion;
-            cmb.Items.Add(BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-        }
-
-        // Respect configured default
-        int targetIndex = 0;
-        var savedDefault = _componentService.Config.DefaultOptiPatcherVersion;
-        if (!string.IsNullOrEmpty(savedDefault) && !savedDefault.Equals("none", StringComparison.OrdinalIgnoreCase))
-        {
-            for (int i = 1; i < cmb.Items.Count; i++)
-            {
-                if (cmb.Items[i] is ComboBoxItem ci &&
-                    string.Equals(ci.Tag?.ToString(), savedDefault, StringComparison.OrdinalIgnoreCase))
-                {
-                    targetIndex = i;
-                    break;
-                }
-            }
-        }
-
-        cmb.SelectedIndex = targetIndex;
+        VersionComboHelper.PopulateOptiPatcherCombo(
+            cmb,
+            versions,
+            Resource("TxtOptionNone", "None"),
+            ver => BuildVersionItem(ver, isBeta: false, isLatest: ver == _componentService.LatestOptiPatcherVersion),
+            includeAutoSentinel: false,
+            targetVersion: _componentService.Config.DefaultOptiPatcherVersion);
     }
 
     private void PopulateFakenvapiComboBox()
@@ -438,42 +385,16 @@ public partial class BulkInstallWindow
         var cmb = this.FindControl<ComboBox>("CmbFakenvapiVersion");
         if (cmb == null) return;
 
-        cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = Resource("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
-
         var versions = _componentService.FakenvapiAvailableVersions;
-        foreach (var ver in versions)
-        {
-            var isLatest = ver == _componentService.LatestFakenvapiVersion;
-            cmb.Items.Add(BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-        }
-
-        cmb.Items.Add(ComboActionItemHelper.Build(this, GetResourceString("TxtManageVersionsEllipsis", "Manage versions\u2026"), "__manage__"));
-
-        // Pre-select configured default
-        var savedFakenvapi = _componentService.Config.DefaultFakenvapiVersion;
-        cmb.SelectedIndex = 0;
-        if (!string.IsNullOrEmpty(savedFakenvapi) && !savedFakenvapi.Equals("none", StringComparison.OrdinalIgnoreCase))
-        {
-            for (int i = 1; i < cmb.Items.Count; i++)
-            {
-                if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == savedFakenvapi)
-                {
-                    cmb.SelectedIndex = i;
-                    break;
-                }
-            }
-        }
-
-        cmb.SelectionChanged += (s, e) =>
-        {
-            if (cmb.SelectedItem is ComboBoxItem item && item.Tag?.ToString() == "__manage__")
-            {
-                cmb.SelectedIndex = 0;
-                var cacheWindow = new CacheManagementWindow("fakenvapi");
-                cacheWindow.ShowDialog(this);
-            }
-        };
+        VersionComboHelper.PopulateNoneVersionsManageCombo(
+            this,
+            cmb,
+            versions,
+            Resource("TxtOptionNone", "None"),
+            _componentService.Config.DefaultFakenvapiVersion,
+            buildVersionItem: ver => BuildVersionItem(ver, isBeta: false, isLatest: ver == _componentService.LatestFakenvapiVersion),
+            manageText: GetResourceString("TxtManageVersionsEllipsis", "Manage versions\u2026"),
+            manageSection: "fakenvapi");
     }
 
     private void PopulateNukemFGComboBox()
@@ -481,40 +402,14 @@ public partial class BulkInstallWindow
         var cmb = this.FindControl<ComboBox>("CmbNukemFGVersion");
         if (cmb == null) return;
 
-        cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = Resource("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
-
         var versions = _componentService.GetDownloadedNukemFGVersions();
-        foreach (var ver in versions)
-        {
-            cmb.Items.Add(new ComboBoxItem { Content = ver, Tag = ver });
-        }
-
-        cmb.Items.Add(ComboActionItemHelper.Build(this, GetResourceString("TxtManageVersionsEllipsis", "Manage versions\u2026"), "__manage__"));
-
-        // Pre-select configured default
-        var savedNukemFG = _componentService.Config.DefaultNukemFGVersion;
-        cmb.SelectedIndex = 0;
-        if (!string.IsNullOrEmpty(savedNukemFG) && !savedNukemFG.Equals("none", StringComparison.OrdinalIgnoreCase))
-        {
-            for (int i = 1; i < cmb.Items.Count; i++)
-            {
-                if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == savedNukemFG)
-                {
-                    cmb.SelectedIndex = i;
-                    break;
-                }
-            }
-        }
-
-        cmb.SelectionChanged += (s, e) =>
-        {
-            if (cmb.SelectedItem is ComboBoxItem item && item.Tag?.ToString() == "__manage__")
-            {
-                cmb.SelectedIndex = 0;
-                var cacheWindow = new CacheManagementWindow("nukemfg");
-                cacheWindow.ShowDialog(this);
-            }
-        };
+        VersionComboHelper.PopulateNoneVersionsManageCombo(
+            this,
+            cmb,
+            versions,
+            Resource("TxtOptionNone", "None"),
+            _componentService.Config.DefaultNukemFGVersion,
+            manageText: GetResourceString("TxtManageVersionsEllipsis", "Manage versions\u2026"),
+            manageSection: "nukemfg");
     }
 }

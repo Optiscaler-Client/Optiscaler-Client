@@ -5,35 +5,27 @@ namespace OptiscalerClient.Tests;
 
 public class AssetConfigLoaderTests
 {
-    private static string NewBase() =>
-        Path.Combine(Path.GetTempPath(), "optic-assets-" + Guid.NewGuid().ToString("N"));
-
     [Fact]
     public void TryRead_ReturnsBundledConfigContent()
     {
-        var baseDir = NewBase();
+        using var fixture = new TempDirectoryFixture("assets");
+        var baseDir = fixture.Root;
         var configDir = Path.Combine(baseDir, "assets", "configs");
         Directory.CreateDirectory(configDir);
-        try
-        {
-            File.WriteAllText(Path.Combine(configDir, "help-pages.json"), "{\"pages\":[]}");
+        File.WriteAllText(Path.Combine(configDir, "help-pages.json"), "{\"pages\":[]}");
 
-            var loader = new AssetConfigLoader(baseDir);
+        var loader = new AssetConfigLoader(baseDir);
 
-            Assert.True(loader.TryRead("help-pages.json", out var content));
-            Assert.Equal("{\"pages\":[]}", content);
-            Assert.Equal(content, loader.Read("help-pages.json"));
-        }
-        finally
-        {
-            Directory.Delete(baseDir, recursive: true);
-        }
+        Assert.True(loader.TryRead("help-pages.json", out var content));
+        Assert.Equal("{\"pages\":[]}", content);
+        Assert.Equal(content, loader.Read("help-pages.json"));
     }
 
     [Fact]
     public void TryRead_MissingAssetReturnsSafeDefault()
     {
-        var loader = new AssetConfigLoader(NewBase());
+        using var fixture = new TempDirectoryFixture("assets");
+        var loader = new AssetConfigLoader(fixture.Root);
 
         Assert.False(loader.TryRead("missing.json", out var content));
         Assert.Equal(string.Empty, content);
@@ -43,7 +35,8 @@ public class AssetConfigLoaderTests
     [Fact]
     public void TryRead_CorruptAssetReturnsSafeDefault()
     {
-        var loader = new AssetConfigLoader(NewBase(), readAllText: _ => throw new InvalidOperationException("bad encoding"));
+        using var fixture = new TempDirectoryFixture("assets");
+        var loader = new AssetConfigLoader(fixture.Root, readAllText: _ => throw new InvalidOperationException("bad encoding"));
 
         Assert.False(loader.TryRead("corrupt.json", out var content));
         Assert.Equal(string.Empty, content);
@@ -56,7 +49,8 @@ public class AssetConfigLoaderTests
     [InlineData("")]
     public void TryRead_RejectsAnythingButAPlainFileName(string name)
     {
-        var loader = new AssetConfigLoader(NewBase());
+        using var fixture = new TempDirectoryFixture("assets");
+        var loader = new AssetConfigLoader(fixture.Root);
 
         Assert.False(loader.TryRead(name, out _));
     }

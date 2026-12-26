@@ -119,7 +119,6 @@ public sealed class MainDllStep : IComponentInstallStep
 
             bool injIsOriginal = context.PriorBackedUpOriginals.Contains(plan.InjectionDllName);
             bool injIsOptiCreated = context.PriorCreatedByOptiScaler.Contains(plan.InjectionDllName);
-            string? injectionPreHash = null;
 
             // An existing manual OptiScaler install at the injection DLL name (e.g. version.dll)
             // contains "ReShade" strings for plugin support. Treat it as OptiScaler-managed so it
@@ -162,23 +161,13 @@ public sealed class MainDllStep : IComponentInstallStep
                 }
             }
 
-            if (injectionExisted && !injIsOriginal && !injIsOptiCreated)
-            {
-                injectionPreHash = InstallationFileOps.ComputeSha256(injectionDllPath);
-                context.Backups.BackupFile(context.StoreKey, gameDir, plan.InjectionDllName);
-                manifest.BackedUpFiles.Add(plan.InjectionDllName);
-                AppServices.Diagnostics.Log($"[Install] Backed up existing file: {plan.InjectionDllName}");
-            }
+            var priorCreatedForMainDll = context.PriorCreatedByOptiScaler;
+            if (injIsOptiCreated && !priorCreatedForMainDll.Contains(plan.InjectionDllName))
+                priorCreatedForMainDll = new HashSet<string>(priorCreatedForMainDll) { plan.InjectionDllName };
 
-            journal.CaptureFile(plan.InjectionDllName);
-            File.Copy(context.MainDllPath, injectionDllPath, true);
-            manifest.InstalledFiles.Add(plan.InjectionDllName);
-            InstallationManifestHelper.TrackManifestFileMutation(
-                manifest,
-                relativePath: plan.InjectionDllName,
-                existedBefore: injectionExisted && !injIsOptiCreated,
-                preInstallHash: injectionPreHash,
-                postInstallHash: InstallationFileOps.ComputeSha256(injectionDllPath));
+            InstallationFileCopier.InstallFileWithBackupTracking(
+                context.Backups, manifest, context.StoreKey, gameDir, context.MainDllPath, injectionDllPath, plan.InjectionDllName,
+                journal, context.PriorBackedUpOriginals, priorCreatedForMainDll);
             AppServices.Diagnostics.Log("[Install] Installed main OptiScaler DLL");
         }
         else
@@ -235,27 +224,9 @@ public sealed class AdditionalFilesStep : IComponentInstallStep
                     manifest.InstalledDirectories.Add(relativeDir);
             }
 
-            bool existedBefore = File.Exists(destPath);
-            bool fileIsOriginal = context.PriorBackedUpOriginals.Contains(relativePath);
-            bool fileIsOptiCreated = context.PriorCreatedByOptiScaler.Contains(relativePath);
-            string? preHash = null;
-            if (existedBefore && !fileIsOriginal && !fileIsOptiCreated)
-            {
-                preHash = InstallationFileOps.ComputeSha256(destPath);
-                context.Backups.BackupFile(context.StoreKey, gameDir, relativePath);
-                manifest.BackedUpFiles.Add(relativePath);
-                AppServices.Diagnostics.Log($"[Install] Backed up existing file: {relativePath}");
-            }
-
-            journal.CaptureFile(relativePath);
-            File.Copy(sourcePath, destPath, true);
-            manifest.InstalledFiles.Add(relativePath);
-            InstallationManifestHelper.TrackManifestFileMutation(
-                manifest,
-                relativePath: relativePath,
-                existedBefore: existedBefore && !fileIsOptiCreated,
-                preInstallHash: (!fileIsOriginal && !fileIsOptiCreated) ? preHash : null,
-                postInstallHash: InstallationFileOps.ComputeSha256(destPath));
+            InstallationFileCopier.InstallFileWithBackupTracking(
+                context.Backups, manifest, context.StoreKey, gameDir, sourcePath, destPath, relativePath,
+                journal, context.PriorBackedUpOriginals, context.PriorCreatedByOptiScaler);
             additionalFileCount++;
         }
 
@@ -358,27 +329,9 @@ public sealed class StreamlineStep : IComponentInstallStep
                     manifest.InstalledDirectories.Add(relativeDirectory);
             }
 
-            var existedBefore = File.Exists(destinationPath);
-            var fileIsOriginal = context.PriorBackedUpOriginals.Contains(relativePath);
-            var fileIsOptiCreated = context.PriorCreatedByOptiScaler.Contains(relativePath);
-            string? preHash = null;
-            if (existedBefore && !fileIsOriginal && !fileIsOptiCreated)
-            {
-                preHash = InstallationFileOps.ComputeSha256(destinationPath);
-                context.Backups.BackupFile(context.StoreKey, gameDir, relativePath);
-                manifest.BackedUpFiles.Add(relativePath);
-                AppServices.Diagnostics.Log($"[Install] Backed up existing Streamline file: {relativePath}");
-            }
-
-            context.Journal.CaptureFile(relativePath);
-            File.Copy(sourcePath, destinationPath, overwrite: true);
-            manifest.InstalledFiles.Add(relativePath);
-            InstallationManifestHelper.TrackManifestFileMutation(
-                manifest,
-                relativePath: relativePath,
-                existedBefore: existedBefore && !fileIsOptiCreated,
-                preInstallHash: (!fileIsOriginal && !fileIsOptiCreated) ? preHash : null,
-                postInstallHash: InstallationFileOps.ComputeSha256(destinationPath));
+            InstallationFileCopier.InstallFileWithBackupTracking(
+                context.Backups, manifest, context.StoreKey, gameDir, sourcePath, destinationPath, relativePath,
+                context.Journal, context.PriorBackedUpOriginals, context.PriorCreatedByOptiScaler);
             streamlineFileCount++;
         }
 
@@ -418,27 +371,9 @@ public sealed class DlssEnablerStep : IComponentInstallStep
                 manifest.InstalledDirectories.Add(relativeDirectory);
         }
 
-        var existedBefore = File.Exists(destinationPath);
-        var fileIsOriginal = context.PriorBackedUpOriginals.Contains(relativePath);
-        var fileIsOptiCreated = context.PriorCreatedByOptiScaler.Contains(relativePath);
-        string? preHash = null;
-        if (existedBefore && !fileIsOriginal && !fileIsOptiCreated)
-        {
-            preHash = InstallationFileOps.ComputeSha256(destinationPath);
-            context.Backups.BackupFile(context.StoreKey, gameDir, relativePath);
-            manifest.BackedUpFiles.Add(relativePath);
-            AppServices.Diagnostics.Log($"[Install] Backed up existing DLSS Enabler file: {relativePath}");
-        }
-
-        context.Journal.CaptureFile(relativePath);
-        File.Copy(dlssEnablerSourceFile, destinationPath, overwrite: true);
-        manifest.InstalledFiles.Add(relativePath);
-        InstallationManifestHelper.TrackManifestFileMutation(
-            manifest,
-            relativePath: relativePath,
-            existedBefore: existedBefore && !fileIsOptiCreated,
-            preInstallHash: (!fileIsOriginal && !fileIsOptiCreated) ? preHash : null,
-            postInstallHash: InstallationFileOps.ComputeSha256(destinationPath));
+        InstallationFileCopier.InstallFileWithBackupTracking(
+            context.Backups, manifest, context.StoreKey, gameDir, dlssEnablerSourceFile, destinationPath, relativePath,
+            context.Journal, context.PriorBackedUpOriginals, context.PriorCreatedByOptiScaler);
 
         manifest.IncludesDlssEnabler = true;
         AppServices.Diagnostics.Log("[Install] Installed DLSS Enabler headless DLL");
@@ -529,27 +464,9 @@ public sealed class RenoDxStep : IComponentInstallStep
 
             var relativePath = Path.GetFileName(plan.RenodxAddonCachePath);
             var destinationPath = Path.Combine(gameDir, relativePath);
-            var existedBefore = File.Exists(destinationPath);
-            var fileIsOriginal = context.PriorBackedUpOriginals.Contains(relativePath);
-            var fileIsOptiCreated = context.PriorCreatedByOptiScaler.Contains(relativePath);
-            string? preHash = null;
-            if (existedBefore && !fileIsOriginal && !fileIsOptiCreated)
-            {
-                preHash = InstallationFileOps.ComputeSha256(destinationPath);
-                context.Backups.BackupFile(context.StoreKey, gameDir, relativePath);
-                manifest.BackedUpFiles.Add(relativePath);
-                AppServices.Diagnostics.Log($"[Install] Backed up existing RenoDX file: {relativePath}");
-            }
-
-            context.Journal.CaptureFile(relativePath);
-            File.Copy(plan.RenodxAddonCachePath, destinationPath, overwrite: true);
-            manifest.InstalledFiles.Add(relativePath);
-            InstallationManifestHelper.TrackManifestFileMutation(
-                manifest,
-                relativePath: relativePath,
-                existedBefore: existedBefore && !fileIsOptiCreated,
-                preInstallHash: (!fileIsOriginal && !fileIsOptiCreated) ? preHash : null,
-                postInstallHash: InstallationFileOps.ComputeSha256(destinationPath));
+            InstallationFileCopier.InstallFileWithBackupTracking(
+                context.Backups, manifest, context.StoreKey, gameDir, plan.RenodxAddonCachePath, destinationPath, relativePath,
+                context.Journal, context.PriorBackedUpOriginals, context.PriorCreatedByOptiScaler);
 
             manifest.IncludesRenodx = true;
             manifest.RenodxAddonFileName = relativePath;
@@ -747,10 +664,7 @@ public sealed class CommitInstallStep : IComponentInstallStep
             plan.Game.OptiscalerVersion = plan.OptiscalerVersion;
 
         AppServices.Diagnostics.Log("[Install] Re-analyzing game to update component information...");
-        var analyzer = AppServices.Analyzer;
-        GameAnalyzerService.InvalidateCacheForPath(plan.Game.InstallPath);
-        analyzer.AnalyzeGame(plan.Game, forceRefresh: true);
-        GameAnalyzerService.FlushCacheToDisk();
+        GameAnalyzerService.RefreshGameAnalysis(plan.Game);
 
         AppServices.Diagnostics.Log($"[Install] OptiScaler installation completed successfully for {plan.Game.Name}");
         AppServices.Diagnostics.Log($"[Install] Total files installed: {manifest.InstalledFiles.Count}");

@@ -6,16 +6,13 @@ namespace OptiscalerClient.Tests;
 
 public class ExclusionServiceTests : IDisposable
 {
-    private readonly string _root = Path.Combine(
-        Path.GetTempPath(), "optic-exclusion-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly TempDirectoryFixture _fixture = new("exclusion");
+
+    private string _root => _fixture.Root;
 
     private string ConfigPath => Path.Combine(_root, "config.json");
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private ExclusionService Load(string json)
     {

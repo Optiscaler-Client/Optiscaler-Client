@@ -141,31 +141,7 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
 
                         _catalog.XeFGUnlock.Merge(await xeFGUnlockTask);
 
-                        var newDlssEnablerMirror = await dlssEnablerMirrorTask;
-                        if (newDlssEnablerMirror.Count > 0)
-                        {
-                            var existingMirror = new System.Collections.Generic.HashSet<string>(
-                                State._dlssEnablerMirrorCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
-                            foreach (var e in State._dlssEnablerMirrorCache.Releases) e.IsLatest = false;
-                            foreach (var entry in newDlssEnablerMirror)
-                            {
-                                if (!existingMirror.Contains(entry.Version))
-                                    State._dlssEnablerMirrorCache.Releases.Add(entry);
-                                else
-                                {
-                                    var ex = State._dlssEnablerMirrorCache.Releases.FirstOrDefault(
-                                        r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
-                                    if (ex != null)
-                                    {
-                                        if (string.IsNullOrEmpty(ex.DownloadUrl)) ex.DownloadUrl = entry.DownloadUrl;
-                                        ex.IsLatest = entry.IsLatest;
-                                    }
-                                }
-                            }
-                            State._dlssEnablerMirrorCache.LastUpdated = DateTime.Now;
-                            _catalog.DlssEnablerMirror.Save();
-                            _catalog.RebuildInMemoryDlssEnablerMirrorCache();
-                        }
+                        _catalog.DlssEnablerMirror.Merge(await dlssEnablerMirrorTask);
 
                         _catalog.MergeStreamlineReleases(await streamlineTask);
 

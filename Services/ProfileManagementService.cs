@@ -379,8 +379,5 @@ namespace OptiscalerClient.Services
             var sanitized = string.Join("_", fileName.Split(invalid, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.');
             return sanitized;
         }
-
-        public string GetProfilesDirectory() => _profilesDir;
-        public string GetCustomProfilesDirectory() => _customProfilesDir;
     }
 }

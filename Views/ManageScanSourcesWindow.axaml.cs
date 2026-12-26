@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -8,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
@@ -20,7 +18,7 @@ namespace OptiscalerClient.Views
     {
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
-        private readonly List<string> _customFolders = new();
+        private readonly ScanSourcesFormHelper _scanSourcesForm;
         private GamepadDialogNavigationHelper? _gamepadHelper;
         private WindowChromeBehavior? _chromeBehavior;
 
@@ -31,6 +29,7 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             InitializeDialogBehavior();
             _componentService = AppServices.Components;
+            _scanSourcesForm = new ScanSourcesFormHelper(this, normalizeFolders: true, logContext: "ScanSources");
         }
 
         public ManageScanSourcesWindow(Window owner, ComponentManagementService componentService)
@@ -38,6 +37,7 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             WindowScreenFitHelper.FitToScreen(this);
             _componentService = componentService;
+            _scanSourcesForm = new ScanSourcesFormHelper(this, normalizeFolders: true, logContext: "ScanSources");
 
             this.Opacity = 0;
 
@@ -96,27 +96,9 @@ namespace OptiscalerClient.Views
         {
             var config = _componentService.Config.ScanSources;
 
-            var tglSteam = this.FindControl<ToggleSwitch>("TglSteam");
-            var tglHeroic = this.FindControl<ToggleSwitch>("TglHeroic");
-            var tglEpic = this.FindControl<ToggleSwitch>("TglEpic");
-            var tglGOG = this.FindControl<ToggleSwitch>("TglGOG");
-            var tglXbox = this.FindControl<ToggleSwitch>("TglXbox");
-            var tglEA = this.FindControl<ToggleSwitch>("TglEA");
-            var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
-            var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
-            var tglItch = this.FindControl<ToggleSwitch>("TglItch");
+            ScanSourcesFormHelper.ApplySourceToggles(this, config);
 
-            if (tglSteam != null) tglSteam.IsChecked = config.ScanSteam;
-            if (tglHeroic != null) tglHeroic.IsChecked = config.ScanHeroic;
-            if (tglEpic != null) tglEpic.IsChecked = config.ScanEpic;
-            if (tglGOG != null) tglGOG.IsChecked = config.ScanGOG;
-            if (tglXbox != null) tglXbox.IsChecked = config.ScanXbox;
-            if (tglEA != null) tglEA.IsChecked = config.ScanEA;
-            if (tglUbisoft != null) tglUbisoft.IsChecked = config.ScanUbisoft;
-            if (tglLutris != null) tglLutris.IsChecked = config.ScanLutris;
-            if (tglItch != null) tglItch.IsChecked = config.ScanItch;
-
-            SetFilterMode(config.UpscalerFilter);
+            ScanSourcesFormHelper.SetFilterMode(this, config.UpscalerFilter);
 
             var isWindows = _platform.IsWindows();
             var gridEpic = this.FindControl<Border>("GridEpic");
@@ -132,174 +114,24 @@ namespace OptiscalerClient.Views
             if (gridUbisoft != null) gridUbisoft.IsVisible = isWindows;
             if (gridLutris != null) gridLutris.IsVisible = !isWindows; // Lutris is Linux-only
 
-            _customFolders.Clear();
-            _customFolders.AddRange(config.CustomFolders);
-            RefreshCustomFoldersList();
+            _scanSourcesForm.LoadCustomFolders(config.CustomFolders);
         }
 
-        private void SetFilterMode(UpscalerFilterMode mode)
+        private void BtnAddFolder_Click(object? sender, RoutedEventArgs e)
         {
-            var rb1 = this.FindControl<RadioButton>("RbFilterShowAll");
-            var rb2 = this.FindControl<RadioButton>("RbFilterHideWithoutUpscaler");
-            var rb3 = this.FindControl<RadioButton>("RbFilterSkipWithoutUpscaler");
-            if (rb1 == null || rb2 == null || rb3 == null) return;
-            rb1.IsChecked = mode == UpscalerFilterMode.ShowAll;
-            rb2.IsChecked = mode == UpscalerFilterMode.HideWithoutUpscaler;
-            rb3.IsChecked = mode == UpscalerFilterMode.SkipWithoutUpscaler;
+            _scanSourcesForm.BtnAddFolder_Click(sender, e);
         }
-
-        private UpscalerFilterMode GetSelectedFilterMode()
-        {
-            if (this.FindControl<RadioButton>("RbFilterHideWithoutUpscaler")?.IsChecked == true)
-                return UpscalerFilterMode.HideWithoutUpscaler;
-            if (this.FindControl<RadioButton>("RbFilterSkipWithoutUpscaler")?.IsChecked == true)
-                return UpscalerFilterMode.SkipWithoutUpscaler;
-            return UpscalerFilterMode.ShowAll;
-        }
-
-        private void RefreshCustomFoldersList()
-        {
-            var pnlCustomFolders = this.FindControl<StackPanel>("PnlCustomFolders");
-            var txtNoCustomFolders = this.FindControl<TextBlock>("TxtNoCustomFolders");
-
-            if (pnlCustomFolders == null) return;
-
-            pnlCustomFolders.Children.Clear();
-
-            if (_customFolders.Count == 0)
-            {
-                if (txtNoCustomFolders != null)
-                {
-                    pnlCustomFolders.Children.Add(txtNoCustomFolders);
-                }
-                return;
-            }
-
-            foreach (var folder in _customFolders)
-            {
-                var card = CreateFolderCard(folder);
-                pnlCustomFolders.Children.Add(card);
-            }
-        }
-
-        private Border CreateFolderCard(string folderPath)
-        {
-            var grid = new Grid
-            {
-                ColumnDefinitions = new ColumnDefinitions("*, Auto")
-            };
-
-            var txtPath = new TextBlock
-            {
-                Text = folderPath,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Foreground = Application.Current?.FindResource("BrTextPrimary") as IBrush ?? Brushes.White,
-                TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(0, 0, 12, 0)
-            };
-
-            var btnRemove = new Button
-            {
-                Content = Application.Current?.FindResource("TxtRemove") as string ?? "Remove",
-                Classes = { "BtnSecondary" },
-                Padding = new Thickness(12, 4),
-                FontSize = 11,
-                Tag = folderPath
-            };
-            btnRemove.Click += BtnRemoveFolder_Click;
-
-            grid.Children.Add(txtPath);
-            Grid.SetColumn(txtPath, 0);
-
-            grid.Children.Add(btnRemove);
-            Grid.SetColumn(btnRemove, 1);
-
-            return new Border
-            {
-                Background = Application.Current?.FindResource("BrBgSurface") as IBrush ?? Brushes.Transparent,
-                BorderBrush = Application.Current?.FindResource("BrBorderSubtle") as IBrush ?? Brushes.DimGray,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(12, 8),
-                Child = grid
-            };
-        }
-
-        private async void BtnAddFolder_Click(object? sender, RoutedEventArgs e)
-        {
-            try
-            {
-                try
-                {
-                    var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-                    {
-                        Title = "Select Game Folder",
-                        AllowMultiple = false
-                    });
-
-                    if (folders != null && folders.Count > 0)
-                    {
-                        var folder = folders[0];
-                        var selectedPath = folder.Path.IsAbsoluteUri
-                            ? folder.Path.LocalPath
-                            : folder.TryGetLocalPath();
-
-                        if (string.IsNullOrEmpty(selectedPath) || !Directory.Exists(selectedPath))
-                            return;
-
-                        // Folder URIs can carry a trailing separator, so "Games" and "Games/" would
-                        // otherwise both be added and scanned twice.
-                        selectedPath = NormalizeFolderPath(selectedPath);
-                        if (!_customFolders.Any(f => NormalizeFolderPath(f) == selectedPath))
-                        {
-                            _customFolders.Add(selectedPath);
-                            RefreshCustomFoldersList();
-                        }
-                    }
-                }
-                catch (Exception ex) { DebugWindow.Log($"[ScanSources] Add folder failed: {ex.Message}"); }
-            }
-            catch (Exception handlerException)
-            {
-                SafeFireAndForget.Report(handlerException, context: nameof(BtnAddFolder_Click));
-            }
-        }
-
-        private static string NormalizeFolderPath(string path) =>
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
         private void BtnRemoveFolder_Click(object? sender, RoutedEventArgs e)
         {
-            if (sender is Button btn && btn.Tag is string folderPath)
-            {
-                _customFolders.Remove(folderPath);
-                RefreshCustomFoldersList();
-            }
+            _scanSourcesForm.BtnRemoveFolder_Click(sender, e);
         }
 
         private void BtnSave_Click(object? sender, RoutedEventArgs e)
         {
-            var tglSteam = this.FindControl<ToggleSwitch>("TglSteam");
-            var tglHeroic = this.FindControl<ToggleSwitch>("TglHeroic");
-            var tglEpic = this.FindControl<ToggleSwitch>("TglEpic");
-            var tglGOG = this.FindControl<ToggleSwitch>("TglGOG");
-            var tglXbox = this.FindControl<ToggleSwitch>("TglXbox");
-            var tglEA = this.FindControl<ToggleSwitch>("TglEA");
-            var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
-            var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
-            var tglItch = this.FindControl<ToggleSwitch>("TglItch");
-
-            _componentService.Config.ScanSources.ScanSteam = tglSteam?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanHeroic = tglHeroic?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanEpic = tglEpic?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanGOG = tglGOG?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanXbox = tglXbox?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanEA = tglEA?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanUbisoft = tglUbisoft?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanLutris = tglLutris?.IsChecked ?? true;
-            _componentService.Config.ScanSources.ScanItch = tglItch?.IsChecked ?? true;
-            _componentService.Config.ScanSources.CustomFolders = _customFolders.ToList();
-            _componentService.Config.ScanSources.UpscalerFilter = GetSelectedFilterMode();
+            ScanSourcesFormHelper.ReadSourceToggles(this, _componentService.Config.ScanSources);
+            _componentService.Config.ScanSources.CustomFolders = _scanSourcesForm.CustomFolders.ToList();
+            _componentService.Config.ScanSources.UpscalerFilter = ScanSourcesFormHelper.GetSelectedFilterMode(this);
 
             _componentService.SaveConfiguration();
             Close(true);

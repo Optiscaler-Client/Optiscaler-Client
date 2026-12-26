@@ -22,6 +22,7 @@ using System.Security.Cryptography;
 using System.Text;
 using OptiscalerClient.Services;
 using OptiscalerClient.Services.Components;
+using OptiscalerClient.Tests;
 using Xunit;
 
 namespace OptiscalerClient.AppTests;
@@ -37,24 +38,6 @@ public sealed class ComponentCollaboratorDownloadTests
     private const string PatchAsset = "https://assets.test/OptiPatcher.asi";
     private const string OptiApi = "https://api.github.com/repos/optiscaler/OptiScaler/releases/tags/v1.0.0";
     private const string EvilAsset = "https://assets.test/evil-optiscaler.zip";
-
-    private sealed class FakeHandler : HttpMessageHandler
-    {
-        private readonly Dictionary<string, Func<HttpResponseMessage>> _routes;
-
-        internal FakeHandler(Dictionary<string, Func<HttpResponseMessage>> routes) => _routes = routes;
-
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var url = request.RequestUri?.ToString() ?? string.Empty;
-            if (_routes.TryGetValue(url, out var factory)) return Task.FromResult(factory());
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
-            {
-                Content = new StringContent(string.Empty)
-            });
-        }
-    }
 
     private sealed class CapturingSink : IDiagnosticSink
     {
@@ -116,7 +99,7 @@ public sealed class ComponentCollaboratorDownloadTests
             var payload = Encoding.UTF8.GetBytes("OptiPatcher payload");
             var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
             var sink = new CapturingSink();
-            using var client = new HttpClient(new FakeHandler(new()
+            using var client = new HttpClient(new FakeHttpHandler(new Dictionary<string, Func<HttpResponseMessage>>()
             {
                 [PatchApi] = () => Json(PatchRelease(hash, payload.Length)),
                 [PatchAsset] = () => Bytes(payload),
@@ -144,7 +127,7 @@ public sealed class ComponentCollaboratorDownloadTests
         {
             var payload = Encoding.UTF8.GetBytes("No checksum published");
             var sink = new CapturingSink();
-            using var client = new HttpClient(new FakeHandler(new()
+            using var client = new HttpClient(new FakeHttpHandler(new Dictionary<string, Func<HttpResponseMessage>>()
             {
                 [PatchApi] = () => Json(PatchRelease(null, payload.Length)),
                 [PatchAsset] = () => Bytes(payload),
@@ -168,7 +151,7 @@ public sealed class ComponentCollaboratorDownloadTests
         {
             var payload = Encoding.UTF8.GetBytes("tampered bytes");
             var sink = new CapturingSink();
-            using var client = new HttpClient(new FakeHandler(new()
+            using var client = new HttpClient(new FakeHttpHandler(new Dictionary<string, Func<HttpResponseMessage>>()
             {
                 [PatchApi] = () => Json(PatchRelease(new string('0', 64), payload.Length)),
                 [PatchAsset] = () => Bytes(payload),
@@ -196,7 +179,7 @@ public sealed class ComponentCollaboratorDownloadTests
             var release = $$"""
                 {"tag_name":"v1.0.0","assets":[{"name":"evil.zip","browser_download_url":"{{EvilAsset}}","size":{{payload.Length}},"digest":"sha256:{{hash}}"}]}
                 """;
-            using var client = new HttpClient(new FakeHandler(new()
+            using var client = new HttpClient(new FakeHttpHandler(new Dictionary<string, Func<HttpResponseMessage>>()
             {
                 [OptiApi] = () => Json(release),
                 [EvilAsset] = () => Bytes(payload),

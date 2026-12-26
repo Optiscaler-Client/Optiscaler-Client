@@ -20,6 +20,7 @@ using System.Security.Cryptography;
 using System.Text;
 using OptiscalerClient.Services;
 using OptiscalerClient.Services.DlssNr;
+using OptiscalerClient.Tests;
 using Xunit;
 
 namespace OptiscalerClient.AppTests;
@@ -29,18 +30,6 @@ namespace OptiscalerClient.AppTests;
 /// actually consulted.</summary>
 public class DlssNrChecksumVerificationTests
 {
-    private sealed class RouteHandler : HttpMessageHandler
-    {
-        private readonly Dictionary<string, Func<HttpResponseMessage>> _routes = new(StringComparer.Ordinal);
-
-        public void Add(string url, Func<HttpResponseMessage> response) => _routes[url] = response;
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            => Task.FromResult(_routes.TryGetValue(request.RequestUri!.ToString(), out var response)
-                ? response()
-                : new HttpResponseMessage(HttpStatusCode.NotFound));
-    }
-
     private sealed class StubCatalog : IReleaseCatalog
     {
         public List<DlssNrOnAmdRelease> Releases { get; } = new();
@@ -92,7 +81,7 @@ public class DlssNrChecksumVerificationTests
         {
             const string url = "https://example.test/setup.exe";
             var bytes = Encoding.UTF8.GetBytes("release payload");
-            var handler = new RouteHandler();
+            var handler = new FakeHttpHandler();
             handler.Add(url, () => Ok(bytes));
             using var client = new HttpClient(handler);
 
@@ -123,7 +112,7 @@ public class DlssNrChecksumVerificationTests
         try
         {
             const string url = "https://example.test/setup.exe";
-            var handler = new RouteHandler();
+            var handler = new FakeHttpHandler();
             handler.Add(url, () => Ok(Encoding.UTF8.GetBytes("tampered payload")));
             using var client = new HttpClient(handler);
 
@@ -159,7 +148,7 @@ public class DlssNrChecksumVerificationTests
             var bytes = Encoding.UTF8.GetBytes("tar payload");
             var hash = Sha256Of(bytes);
 
-            var handler = new RouteHandler();
+            var handler = new FakeHttpHandler();
             handler.Add(tagUrl, () => Ok($$"""
                 {"assets":[{"name":"dlssnr-linux-portable.tar.gz","browser_download_url":"{{tarUrl}}"},
                 {"name":"dlssnr-linux-portable.tar.gz.sha256","browser_download_url":"{{sidecarUrl}}"}]}
@@ -201,7 +190,7 @@ public class DlssNrChecksumVerificationTests
                 {"assets":[{"name":"checksums.txt","browser_download_url":"{{sumsUrl}}"}]}
                 """;
 
-            var handler = new RouteHandler();
+            var handler = new FakeHttpHandler();
             handler.Add("https://api.github.com/repos/danielblnc/DLSS-NR-on-AMD/releases/tags/v1.0", () => Ok(tags));
             handler.Add("https://api.github.com/repos/danielblnc/DLSS-NR-on-AMD/releases/tags/1.0", () => Ok(tags));
             handler.Add(sumsUrl, () => Ok($"{hash} *{asset}\n"));

@@ -44,9 +44,7 @@ namespace OptiscalerClient.Views
             this.Opacity = 0;
             DialogCenterHelper.Register(this, owner);
 
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
+            DialogChromeHelper.AttachTitleBarDrag(this);
 
             var versionLabel = this.FindControl<TextBlock>("TxtVersionDisplay");
             if (versionLabel != null)
@@ -73,24 +71,13 @@ namespace OptiscalerClient.Views
                 }
             }
 
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-            };
+            DialogChromeHelper.AttachFadeIn(this);
         }
 
         private void InitializeComponent()
         {
             AvaloniaXamlLoader.Load(this);
         }
-
-        private bool _isAnimatingClose = false;
 
         private void BtnClose_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
@@ -107,16 +94,7 @@ namespace OptiscalerClient.Views
             catch { }
         }
 
-        private async Task CloseAnimated()
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            DialogDimHelper.HideDimNow(this);
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            Close();
-        }
+        private Task CloseAnimated() => DialogChromeHelper.CloseAnimatedAsync(this);
 
         private string GetResourceString(string key, string fallback)
         {

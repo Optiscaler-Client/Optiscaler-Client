@@ -12,25 +12,19 @@ namespace OptiscalerClient.Tests.Unit.Services;
 [Trait("OS", "Shared")]
 public sealed class EpicScannerTests : IDisposable
 {
-    private readonly string _root;
-    private readonly string _programData;
-    private readonly string _eglv2;
-    private readonly string _games;
+    private readonly TempDirectoryFixture _fixture = new("epic-scanner");
+
+    private string _root => _fixture.Root;
+    private string _programData => Path.Combine(_root, "ProgramData");
+    private string _eglv2 => Path.Combine(_root, "com.epicgames.eglv2");
+    private string _games => Path.Combine(_root, "Games");
 
     public EpicScannerTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"EpicScannerTest_{Guid.NewGuid():N}");
-        _programData = Path.Combine(_root, "ProgramData");
-        _eglv2 = Path.Combine(_root, "com.epicgames.eglv2");
-        _games = Path.Combine(_root, "Games");
         Directory.CreateDirectory(_games);
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private string GameDir(string name)
     {

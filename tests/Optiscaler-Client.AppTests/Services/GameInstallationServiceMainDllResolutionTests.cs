@@ -28,42 +28,20 @@ public sealed class GameInstallationServiceMainDllResolutionTests : IDisposable
     private static readonly byte[] DlssgBytes = [0x4D, 0x5A, 3, 3];
     private static readonly byte[] NvngxBytes = [0x4D, 0x5A, 4, 4];
 
-    private readonly string _root;
-    private readonly string _gameDir;
-    private readonly string _cache;
-    private readonly Game _game;
+    private readonly GameInstallationTestFixture _fixture;
+
+    private string _gameDir => _fixture.GameDir;
+    private string _cache => _fixture.CacheDir;
+    private Game _game => _fixture.Game;
 
     public GameInstallationServiceMainDllResolutionTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"MainDllResolution_{Guid.NewGuid():N}");
-        _gameDir = Path.Combine(_root, "Game");
-        _cache = Path.Combine(_root, "cache");
-
-        Directory.CreateDirectory(_gameDir);
-        Directory.CreateDirectory(_cache);
-
+        _fixture = new GameInstallationTestFixture("main-dll-resolution");
+        _fixture.TrackGameBackup();
         File.WriteAllText(Path.Combine(_cache, "OptiScaler.ini"), "[Render]\r\nUpscalerBackend=fsr\r\n");
-
-        _game = new Game { Name = "TestGame", InstallPath = _gameDir, ExecutablePath = Path.Combine(_gameDir, "game.exe") };
     }
 
-    public void Dispose()
-    {
-        try
-        {
-            var dir = new BackupStoreService().GetBackupRoot(_gameDir);
-            if (Directory.Exists(dir))
-                Directory.Delete(dir, recursive: true);
-        }
-        catch { /* best-effort cleanup */ }
-
-        try
-        {
-            if (Directory.Exists(_root))
-                Directory.Delete(_root, recursive: true);
-        }
-        catch { /* best-effort cleanup */ }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private void SeedCacheFile(string name, byte[] bytes) =>
         File.WriteAllBytes(Path.Combine(_cache, name), bytes);

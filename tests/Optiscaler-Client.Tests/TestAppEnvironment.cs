@@ -12,7 +12,8 @@ internal static class TestAppEnvironment
     [ModuleInitializer]
     internal static void Initialize()
     {
-        Root = Path.Combine(Path.GetTempPath(), "optic-client-tests-" + Guid.NewGuid().ToString("N"));
+        var assemblyName = typeof(TestAppEnvironment).Assembly.GetName().Name ?? "tests";
+        Root = Path.Combine(Path.GetTempPath(), $"optic-{assemblyName}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Root);
         Environment.SetEnvironmentVariable("OPTISCALER_CLIENT_APPDATA", Root);
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>

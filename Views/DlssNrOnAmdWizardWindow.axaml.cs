@@ -77,9 +77,7 @@ public partial class DlssNrOnAmdWizardWindow : Window
         _isModeB = isModeB;
         _nvngxPickerOnly = nvngxPickerOnly;
 
-        var titleBar = this.FindControl<Border>("TitleBar");
-        if (titleBar != null)
-            titleBar.PointerPressed += (_, e) => BeginMoveDrag(e);
+        DialogChromeHelper.AttachTitleBarDrag(this);
 
         if (_nvngxPickerOnly)
         {

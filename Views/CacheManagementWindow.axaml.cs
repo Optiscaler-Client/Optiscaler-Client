@@ -59,50 +59,7 @@ namespace OptiscalerClient.Views
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
             _componentService = _viewServices.Components;
-            _currentSection = initialSection;
-
-            this.Opened += (s, e) =>
-            {
-                if (Owner is IGamepadInputHost host)
-                {
-                    _suspendedOwnerHost = host;
-                    host.SuspendInput();
-                }
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("CacheContentScrollViewer"));
-                    _gamepadHelper.CustomNavigationHandler = OnGamepadNavigation;
-                    _gamepadHelper.GamepadModeActiveChanged += OnGamepadModeActiveChanged;
-
-                    if (Owner is IGamepadInputHost seedHost)
-                        _gamepadHelper.SeedGamepadModeActive(seedHost.IsGamepadModeActive);
-                }
-            };
-
-            this.Closed += (s, e) =>
-            {
-                if (_suspendedOwnerHost != null)
-                {
-                    _suspendedOwnerHost.ResumeInput();
-                    _suspendedOwnerHost = null;
-                }
-                if (_gamepadHelper != null)
-                    _gamepadHelper.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
-
-            BuildSidebar();
-            ShowSection(_currentSection);
-            UpdateSidebarSelection(_currentSection);
-            UpdateCacheInfo();
+            InitializeCommon(initialSection);
         }
 
         private void OnGamepadModeActiveChanged(object? sender, bool isGamepadModeActive)
@@ -180,14 +137,19 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
-            _componentService = _viewServices.Components;
-            _currentSection = initialSection;
-
             this.Opacity = 0;
 
             var titleBar = this.FindControl<Border>("TitleBar");
             if (titleBar != null)
                 titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
+
+            _componentService = _viewServices.Components;
+            InitializeCommon(initialSection);
+        }
+
+        private void InitializeCommon(string initialSection)
+        {
+            _currentSection = initialSection;
 
             this.Opened += (s, e) =>
             {
@@ -1726,11 +1688,68 @@ namespace OptiscalerClient.Views
 
         // ── Import ─────────────────────────────────────────────────────────────
 
-        private async void BtnImportCustom_Click(object? sender, RoutedEventArgs e)
+        private async Task RunCacheImportAsync<T>(
+            object? sender,
+            string context,
+            Func<T, string> logSuccessPrefix,
+            string logFailurePrefix,
+            string errorFormatKey,
+            string errorFallback,
+            string section,
+            Func<Task<T?>> pick,
+            Func<T, Task<string>> import,
+            Action<T>? afterSuccess = null) where T : class
         {
             try
             {
                 try
+                {
+                    var selection = await pick();
+                    if (selection == null) return;
+
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = true;
+                    if (sender is Button btnSender) btnSender.IsEnabled = false;
+
+                    var versionName = await import(selection);
+                    DebugWindow.Log($"[Cache] {logSuccessPrefix(selection)}{versionName}");
+
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
+
+                    afterSuccess?.Invoke(selection);
+                    ShowSection(section);
+                    UpdateSidebarSelection(section);
+                    UpdateCacheInfo();
+                }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[Cache] {logFailurePrefix}{ex}");
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender) btnSender.IsEnabled = true;
+                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
+                        UserErrorFormatter.Format(Resource(errorFormatKey, errorFallback), ex))
+                        .ShowDialog<object>(this);
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: context);
+            }
+        }
+
+        private async void BtnImportCustom_Click(object? sender, RoutedEventArgs e)
+        {
+            await RunCacheImportAsync<string>(
+                sender,
+                context: nameof(BtnImportCustom_Click),
+                logSuccessPrefix: _ => "Custom version imported: ",
+                logFailurePrefix: "Import custom version failed: ",
+                errorFormatKey: "TxtCacheImportCustomErrorFormat",
+                errorFallback: "Failed to import custom version:\n{0}",
+                section: "opti",
+                pick: async () =>
                 {
                     var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
@@ -1745,96 +1764,56 @@ namespace OptiscalerClient.Views
                         }
                     });
 
-                    if (files == null || files.Count == 0) return;
+                    if (files == null || files.Count == 0) return null;
 
                     var filePath = files[0].Path.IsAbsoluteUri
                         ? files[0].Path.LocalPath
                         : files[0].TryGetLocalPath();
-                    if (string.IsNullOrEmpty(filePath)) return;
-
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = true;
-                    if (sender is Button btnSender) btnSender.IsEnabled = false;
-
-                    var versionName = await _componentService.ImportCustomOptiScalerVersionAsync(filePath);
-                    DebugWindow.Log($"[Cache] Custom version imported: {versionName}");
-
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
-
-                    _currentOptiTab = "opti-custom";
-                    ShowSection("opti");
-                    UpdateSidebarSelection("opti");
-                    UpdateCacheInfo();
-                }
-                catch (Exception ex)
-                {
-                    DebugWindow.Log($"[Cache] Import custom version failed: {ex}");
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender) btnSender.IsEnabled = true;
-                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
-                        UserErrorFormatter.Format(Resource("TxtCacheImportCustomErrorFormat", "Failed to import custom version:\n{0}"), ex))
-                        .ShowDialog<object>(this);
-                }
-            }
-            catch (Exception handlerException)
-            {
-                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportCustom_Click));
-            }
+                    return string.IsNullOrEmpty(filePath) ? null : filePath;
+                },
+                import: filePath => _componentService.ImportCustomOptiScalerVersionAsync(filePath),
+                afterSuccess: _ => _currentOptiTab = "opti-custom");
         }
 
         // ── Add FSR 4 DLL ─────────────────────────────────────────────────────
 
         private async void BtnImportCustomExtras_Click(object? sender, RoutedEventArgs e)
         {
-            try
-            {
-                try
+            await RunCacheImportAsync<AddFsr4DllWindow>(
+                sender,
+                context: nameof(BtnImportCustomExtras_Click),
+                logSuccessPrefix: addDialog => $"Custom FSR 4 {addDialog.SelectedVariant} version imported: ",
+                logFailurePrefix: "Add FSR 4 DLL failed: ",
+                errorFormatKey: "TxtCacheImportFsr4ErrorFormat",
+                errorFallback: "Failed to add FSR 4 DLL package:\n{0}",
+                section: "fsr4",
+                pick: async () =>
                 {
                     var addDialog = new AddFsr4DllWindow(this);
-                    if (await addDialog.ShowDialog<bool>(this) != true || string.IsNullOrEmpty(addDialog.SelectedFilePath)) return;
-
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = true;
-                    if (sender is Button btnSender) btnSender.IsEnabled = false;
-
-                    var versionName = await _componentService.ImportCustomExtrasArchiveAsync(addDialog.SelectedFilePath, addDialog.SelectedVariant);
-                    DebugWindow.Log($"[Cache] Custom FSR 4 {addDialog.SelectedVariant} version imported: {versionName}");
-
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
-
+                    if (await addDialog.ShowDialog<bool>(this) != true || string.IsNullOrEmpty(addDialog.SelectedFilePath)) return null;
+                    return addDialog;
+                },
+                import: addDialog => _componentService.ImportCustomExtrasArchiveAsync(addDialog.SelectedFilePath!, addDialog.SelectedVariant),
+                afterSuccess: addDialog =>
+                {
                     _currentFsr4Tab = "fsr4-custom";
                     _currentFsr4Variant = addDialog.SelectedVariant == Fsr4DllVariant.Fp8 ? "fsr4-fp8" : "fsr4-int8";
-                    ShowSection("fsr4");
-                    UpdateSidebarSelection("fsr4");
-                    UpdateCacheInfo();
-                }
-                catch (Exception ex)
-                {
-                    DebugWindow.Log($"[Cache] Add FSR 4 DLL failed: {ex}");
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender) btnSender.IsEnabled = true;
-                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
-                        UserErrorFormatter.Format(Resource("TxtCacheImportFsr4ErrorFormat", "Failed to add FSR 4 DLL package:\n{0}"), ex))
-                        .ShowDialog<object>(this);
-                }
-            }
-            catch (Exception handlerException)
-            {
-                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportCustomExtras_Click));
-            }
+                });
         }
 
         // ── Import NukemFG ─────────────────────────────────────────────────
 
         private async void BtnImportNukemFG_Click(object? sender, RoutedEventArgs e)
         {
-            try
-            {
-                try
+            await RunCacheImportAsync<string>(
+                sender,
+                context: nameof(BtnImportNukemFG_Click),
+                logSuccessPrefix: _ => "NukemFG version imported: ",
+                logFailurePrefix: "Import NukemFG failed: ",
+                errorFormatKey: "TxtCacheImportNukemFGErrorFormat",
+                errorFallback: "Failed to import NukemFG version:\n{0}",
+                section: "nukemfg",
+                pick: async () =>
                 {
                     var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
@@ -1849,86 +1828,37 @@ namespace OptiscalerClient.Views
                         }
                     });
 
-                    if (files == null || files.Count == 0) return;
+                    if (files == null || files.Count == 0) return null;
 
                     var filePath = files[0].Path.IsAbsoluteUri
                         ? files[0].Path.LocalPath
                         : files[0].TryGetLocalPath();
-                    if (string.IsNullOrEmpty(filePath)) return;
-
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = true;
-                    if (sender is Button btnSender) btnSender.IsEnabled = false;
-
-                    var versionName = await _componentService.ImportNukemFGArchiveAsync(filePath);
-                    DebugWindow.Log($"[Cache] NukemFG version imported: {versionName}");
-
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
-
-                    ShowSection("nukemfg");
-                    UpdateSidebarSelection("nukemfg");
-                    UpdateCacheInfo();
-                }
-                catch (Exception ex)
-                {
-                    DebugWindow.Log($"[Cache] Import NukemFG failed: {ex}");
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender) btnSender.IsEnabled = true;
-                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
-                        UserErrorFormatter.Format(Resource("TxtCacheImportNukemFGErrorFormat", "Failed to import NukemFG version:\n{0}"), ex))
-                        .ShowDialog<object>(this);
-                }
-            }
-            catch (Exception handlerException)
-            {
-                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportNukemFG_Click));
-            }
+                    return string.IsNullOrEmpty(filePath) ? null : filePath;
+                },
+                import: filePath => _componentService.ImportNukemFGArchiveAsync(filePath));
         }
 
         // ── Import DLSS Enabler ──────────────────────────────────────────────
 
         private async void BtnImportDlssEnabler_Click(object? sender, RoutedEventArgs e)
         {
-            try
-            {
-                try
+            await RunCacheImportAsync<AddDlssEnablerWindow>(
+                sender,
+                context: nameof(BtnImportDlssEnabler_Click),
+                logSuccessPrefix: _ => "DLSS Enabler version imported: ",
+                logFailurePrefix: "Import DLSS Enabler failed: ",
+                errorFormatKey: "TxtCacheImportDlssEnablerErrorFormat",
+                errorFallback: "Failed to import DLSS Enabler version:\n{0}",
+                section: "dlss-enabler",
+                pick: async () =>
                 {
                     var addDialog = new AddDlssEnablerWindow(this);
                     if (await addDialog.ShowDialog<bool>(this) != true || string.IsNullOrEmpty(addDialog.SelectedFilePath) || string.IsNullOrEmpty(addDialog.SelectedName))
-                        return;
-
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = true;
-                    if (sender is Button btnSender) btnSender.IsEnabled = false;
-
-                    var versionName = await _componentService.ImportDlssEnablerAsync(addDialog.SelectedFilePath, addDialog.SelectedName);
-                    DebugWindow.Log($"[Cache] DLSS Enabler version imported: {versionName}");
-
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
-
-                    _currentDlssTab = "dlss-custom";
-                    ShowSection("dlss-enabler");
-                    UpdateSidebarSelection("dlss-enabler");
-                    UpdateCacheInfo();
-                }
-                catch (Exception ex)
-                {
-                    DebugWindow.Log($"[Cache] Import DLSS Enabler failed: {ex}");
-                    var overlay = this.FindControl<Grid>("OverlayImporting");
-                    if (overlay != null) overlay.IsVisible = false;
-                    if (sender is Button btnSender) btnSender.IsEnabled = true;
-                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
-                        UserErrorFormatter.Format(Resource("TxtCacheImportDlssEnablerErrorFormat", "Failed to import DLSS Enabler version:\n{0}"), ex))
-                        .ShowDialog<object>(this);
-                }
-            }
-            catch (Exception handlerException)
-            {
-                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportDlssEnabler_Click));
-            }
+                        return null;
+                    return addDialog;
+                },
+                import: addDialog => _componentService.ImportDlssEnablerAsync(addDialog.SelectedFilePath!, addDialog.SelectedName!),
+                afterSuccess: _ => _currentDlssTab = "dlss-custom");
         }
 
         // ── Close ──────────────────────────────────────────────────────────────

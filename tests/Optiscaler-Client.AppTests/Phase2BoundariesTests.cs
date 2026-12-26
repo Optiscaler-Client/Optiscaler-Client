@@ -75,41 +75,12 @@ public sealed class Phase2BoundariesTests
         {
             Assert.True(saved.RootElement.TryGetProperty(property.Name, out var actual),
                 $"legacy key '{property.Name}' was dropped");
-            AssertLegacyValue(property.Name, property.Value, actual);
+            TestJsonAssertions.AssertLegacyValue(property.Name, property.Value, actual);
         }
         Assert.False(saved.RootElement.TryGetProperty("UiState", out _));
         var uiStateJson = File.ReadAllText(Path.Combine(fixture.Root, "ui-state.json"));
         Assert.Contains("WindowWidth", uiStateJson);
         Assert.DoesNotContain("Language", uiStateJson);
-    }
-
-    private static void AssertLegacyValue(string path, JsonElement expected, JsonElement actual)
-    {
-        if (expected.ValueKind == JsonValueKind.Object)
-        {
-            Assert.Equal(JsonValueKind.Object, actual.ValueKind);
-            foreach (var child in expected.EnumerateObject())
-            {
-                Assert.True(actual.TryGetProperty(child.Name, out var childActual),
-                    $"legacy key '{path}.{child.Name}' was dropped");
-                AssertLegacyValue($"{path}.{child.Name}", child.Value, childActual);
-            }
-            return;
-        }
-
-        if (expected.ValueKind == JsonValueKind.Array)
-        {
-            Assert.Equal(JsonValueKind.Array, actual.ValueKind);
-            var expectedItems = expected.EnumerateArray().ToList();
-            var actualItems = actual.EnumerateArray().ToList();
-            Assert.Equal(expectedItems.Count, actualItems.Count);
-            for (var i = 0; i < expectedItems.Count; i++)
-                AssertLegacyValue($"{path}[{i}]", expectedItems[i], actualItems[i]);
-            return;
-        }
-
-        Assert.True(JsonElement.DeepEquals(expected, actual),
-            $"legacy key '{path}' changed value: {expected.GetRawText()} -> {actual.GetRawText()}");
     }
 
     [Fact]

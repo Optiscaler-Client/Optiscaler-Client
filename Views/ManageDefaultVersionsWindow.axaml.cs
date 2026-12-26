@@ -209,16 +209,7 @@ namespace OptiscalerClient.Views
             {
                 var saved = _componentService.Config.DefaultOptiScalerVersion;
                 if (!string.IsNullOrEmpty(saved))
-                {
-                    for (int i = 1; i < cmb.Items.Count; i++)
-                    {
-                        if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                        {
-                            cmb.SelectedIndex = i;
-                            break;
-                        }
-                    }
-                }
+                    VersionComboHelper.SelectItemByTag(cmb, saved, startIndex: 1);
             }
 
             UpdateFakenvapiNukemFGLockState();
@@ -266,43 +257,12 @@ namespace OptiscalerClient.Views
 
         private void UpdateOptiDefaultChannelButtons()
         {
-            var btnStable = this.FindControl<Button>("BtnOptiDefaultStable");
-            var btnBeta = this.FindControl<Button>("BtnOptiDefaultBeta");
-            var btnNightly = this.FindControl<Button>("BtnOptiDefaultNightly");
-            var btnCustom = this.FindControl<Button>("BtnOptiDefaultCustom");
-            if (btnStable == null || btnBeta == null || btnNightly == null) return;
-
-            void SetActive(Button b) { b.Classes.Remove("BtnSecondary"); b.Classes.Add("BtnPrimary"); }
-            void SetInactive(Button b) { b.Classes.Remove("BtnPrimary"); b.Classes.Add("BtnSecondary"); }
-
-            if (_optiDefaultShowingCustom)
-            {
-                SetInactive(btnStable);
-                SetInactive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetActive(btnCustom);
-            }
-            else if (_optiDefaultShowingNightly)
-            {
-                SetInactive(btnStable);
-                SetInactive(btnBeta);
-                SetActive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
-            else if (_optiDefaultShowingBeta)
-            {
-                SetInactive(btnStable);
-                SetActive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
-            else
-            {
-                SetActive(btnStable);
-                SetInactive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
+            VersionComboHelper.UpdateChannelButtons(
+                this.FindControl<Button>("BtnOptiDefaultStable"),
+                this.FindControl<Button>("BtnOptiDefaultBeta"),
+                this.FindControl<Button>("BtnOptiDefaultNightly"),
+                this.FindControl<Button>("BtnOptiDefaultCustom"),
+                _optiDefaultShowingCustom, _optiDefaultShowingNightly, _optiDefaultShowingBeta);
         }
 
         private void CmbDefaultOptiScalerVersion_SelectionChanged(object? sender, Avalonia.Controls.SelectionChangedEventArgs e)
@@ -410,14 +370,8 @@ namespace OptiscalerClient.Views
 
             if (!string.IsNullOrEmpty(saved) && !saved.Equals("none", StringComparison.OrdinalIgnoreCase))
             {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        targetIndex = i;
-                        break;
-                    }
-                }
+                int foundIndex = VersionComboHelper.FindItemIndexByTag(cmb, saved, startIndex: 1);
+                if (foundIndex >= 0) targetIndex = foundIndex;
             }
             else if (!string.IsNullOrEmpty(saved))
             {
@@ -455,23 +409,10 @@ namespace OptiscalerClient.Views
 
         private void UpdateExtrasDefaultVariantButtons()
         {
-            var int8 = this.FindControl<Button>("BtnExtrasDefaultInt8");
-            var fp8 = this.FindControl<Button>("BtnExtrasDefaultFp8");
-            if (int8 == null || fp8 == null) return;
-
-            void SetActive(Button b) { b.Classes.Remove("BtnSecondary"); b.Classes.Add("BtnPrimary"); }
-            void SetInactive(Button b) { b.Classes.Remove("BtnPrimary"); b.Classes.Add("BtnSecondary"); }
-
-            if (_extrasDefaultVariant == Fsr4DllVariant.Int8)
-            {
-                SetActive(int8);
-                SetInactive(fp8);
-            }
-            else
-            {
-                SetInactive(int8);
-                SetActive(fp8);
-            }
+            VersionComboHelper.UpdateExtrasVariantButtons(
+                this.FindControl<Button>("BtnExtrasDefaultInt8"),
+                this.FindControl<Button>("BtnExtrasDefaultFp8"),
+                _extrasDefaultVariant);
         }
 
         private void BtnExtrasDefaultInt8_Click(object? sender, RoutedEventArgs e)
@@ -495,43 +436,24 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbDefaultOptiPatcherVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-
             // "Auto" reproduces the existing per-game behavior (ManageGameWindow / Quick Install):
             // installs the latest OptiPatcher version when the compatibility list flags a game as
             // needing it. Pinning a specific version here (or "None") now overrides that instead of
             // always being ignored.
-            cmb.Items.Add(new ComboBoxItem { Content = "Auto", Tag = "auto", Classes = { "SentinelOption" } });
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-
-            var versions = _componentService.OptiPatcherAvailableVersions;
-            if (versions.Count == 0)
-            {
-                cmb.SelectedIndex = 0;
-                return;
-            }
-
-            foreach (var ver in versions)
-            {
-                bool isLatest = ver == _componentService.LatestOptiPatcherVersion;
-                cmb.Items.Add(ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-            }
-
             // Restore saved: null/empty → "Auto" (default), "none" → never install, else a pinned version.
             var saved = _componentService.Config.DefaultOptiPatcherVersion;
-            cmb.SelectedIndex = 0; // Auto
-            if (!string.IsNullOrEmpty(saved) && !saved.Equals("auto", StringComparison.OrdinalIgnoreCase))
-            {
-                cmb.SelectedIndex = 1; // None, unless a pinned version is found below
-                for (int i = 2; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            bool restoreNone = !string.IsNullOrEmpty(saved) && !saved.Equals("auto", StringComparison.OrdinalIgnoreCase);
+
+            VersionComboHelper.PopulateOptiPatcherCombo(
+                cmb,
+                _componentService.OptiPatcherAvailableVersions,
+                "None",
+                ver => ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: ver == _componentService.LatestOptiPatcherVersion),
+                includeAutoSentinel: true,
+                targetVersion: restoreNone ? saved : null,
+                fallbackIndex: restoreNone ? 1 : 0,
+                searchStartIndex: 2,
+                comparison: StringComparison.Ordinal);
         }
 
         // ── Fakenvapi ───────────────────────────────────────────────────────
@@ -541,29 +463,15 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbDefaultFakenvapiVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-            cmb.Items.Add(new ComboBoxItem { Content = "Latest version available", Tag = ComponentManagementService.LatestAvailableTag, Classes = { "SentinelOption" } });
-
-            foreach (var ver in _componentService.FakenvapiAvailableVersions)
-            {
-                var isLatest = ver == _componentService.LatestFakenvapiVersion;
-                cmb.Items.Add(ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-            }
-
-            var saved = _componentService.Config.DefaultFakenvapiVersion;
-            cmb.SelectedIndex = 0;
-            if (!string.IsNullOrEmpty(saved) && !saved.Equals("none", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            VersionComboHelper.PopulateNoneVersionsManageCombo(
+                this,
+                cmb,
+                _componentService.FakenvapiAvailableVersions,
+                "None",
+                _componentService.Config.DefaultFakenvapiVersion,
+                buildVersionItem: ver => ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: ver == _componentService.LatestFakenvapiVersion),
+                includeLatestSentinel: true,
+                latestSentinelText: "Latest version available");
         }
 
         // ── NukemFG ─────────────────────────────────────────────────────────
@@ -573,28 +481,14 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbDefaultNukemFGVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-            cmb.Items.Add(new ComboBoxItem { Content = "Latest version available", Tag = ComponentManagementService.LatestAvailableTag, Classes = { "SentinelOption" } });
-
-            foreach (var ver in _componentService.GetDownloadedNukemFGVersions())
-            {
-                cmb.Items.Add(new ComboBoxItem { Content = ver, Tag = ver });
-            }
-
-            var saved = _componentService.Config.DefaultNukemFGVersion;
-            cmb.SelectedIndex = 0;
-            if (!string.IsNullOrEmpty(saved) && !saved.Equals("none", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            VersionComboHelper.PopulateNoneVersionsManageCombo(
+                this,
+                cmb,
+                _componentService.GetDownloadedNukemFGVersions(),
+                "None",
+                _componentService.Config.DefaultNukemFGVersion,
+                includeLatestSentinel: true,
+                latestSentinelText: "Latest version available");
         }
 
         // ── Injection Method ────────────────────────────────────────────────
@@ -607,16 +501,7 @@ namespace OptiscalerClient.Views
             var saved = _componentService.Config.DefaultInjectionMethod;
             cmb.SelectedIndex = 0; // Auto
             if (!string.IsNullOrEmpty(saved))
-            {
-                for (int i = 0; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+                VersionComboHelper.SelectItemByTag(cmb, saved);
         }
 
         // ── Spoofing (Dxgi + StreamlineSpoofing + VulkanExtensionSpoofing) ────
@@ -629,16 +514,7 @@ namespace OptiscalerClient.Views
             var saved = _componentService.Config.DefaultDxgiSpoofing;
             cmb.SelectedIndex = 0; // Auto
             if (!string.IsNullOrEmpty(saved))
-            {
-                for (int i = 0; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+                VersionComboHelper.SelectItemByTag(cmb, saved);
         }
 
         // ── RenoDX default ───────────────────────────────────────────────────

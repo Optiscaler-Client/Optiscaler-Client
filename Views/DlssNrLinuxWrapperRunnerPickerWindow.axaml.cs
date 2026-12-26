@@ -28,9 +28,7 @@ public partial class DlssNrLinuxWrapperRunnerPickerWindow : Window
     {
         Owner = owner;
 
-        var titleBar = this.FindControl<Border>("TitleBar");
-        if (titleBar != null)
-            titleBar.PointerPressed += (_, e) => BeginMoveDrag(e);
+        DialogChromeHelper.AttachTitleBarDrag(this);
 
         var list = this.FindControl<ListBox>("LstRunners")!;
         foreach (var runner in runners.OrderByDescending(r => r.Compatible))

@@ -236,12 +236,7 @@ public sealed class ConfigStore : IConfigStore
         }
 
         if (changed)
-        {
-            using var stream = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
-                root.WriteTo(writer);
-            strippedJson = Encoding.UTF8.GetString(stream.ToArray());
-        }
+            strippedJson = JsonTree.WriteIndented(root);
         return secrets;
     }
 

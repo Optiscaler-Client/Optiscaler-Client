@@ -30,21 +30,17 @@ namespace OptiscalerClient.Tests.Unit.Services;
 [Trait("OS", "Shared")]
 public sealed class ItchScannerTests : IDisposable
 {
-    private readonly string _root;
-    private readonly string _installLocation;
+    private readonly TempDirectoryFixture _fixture = new("itch-scanner");
+
+    private string _root => _fixture.Root;
+    private string _installLocation => Path.Combine(_root, "apps");
 
     public ItchScannerTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"ItchScannerTest_{Guid.NewGuid():N}");
-        _installLocation = Path.Combine(_root, "apps");
         Directory.CreateDirectory(_installLocation);
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private string CreateGameFolder(string folderName, bool withExecutable = true)
     {

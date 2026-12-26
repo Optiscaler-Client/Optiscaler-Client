@@ -23,36 +23,18 @@ public sealed class DlssNrOnAmdServiceTests : IDisposable
     private const string WeightsFileName = "dlssnr_on_amd_weights.bin";
 
     private readonly DlssNrOnAmdService _service = new();
-    private readonly string _root;
-    private readonly string _gameDir;
-    private readonly Game _game;
+    private readonly GameInstallationTestFixture _fixture;
+
+    private string _gameDir => _fixture.GameDir;
+    private Game _game => _fixture.Game;
 
     public DlssNrOnAmdServiceTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"DlssNrTest_{Guid.NewGuid():N}");
-        _gameDir = Path.Combine(_root, "Game");
-        Directory.CreateDirectory(_gameDir);
-
-        _game = new Game { Name = "TestGame", InstallPath = _gameDir, ExecutablePath = Path.Combine(_gameDir, "game.exe") };
+        _fixture = new GameInstallationTestFixture("dlssnr-on-amd");
+        _fixture.TrackBackup(_gameDir + "::dlssnr");
     }
 
-    public void Dispose()
-    {
-        try
-        {
-            var dir = new BackupStoreService().GetBackupRoot(_gameDir + "::dlssnr");
-            if (Directory.Exists(dir))
-                Directory.Delete(dir, recursive: true);
-        }
-        catch { /* best-effort cleanup */ }
-
-        try
-        {
-            if (Directory.Exists(_root))
-                Directory.Delete(_root, recursive: true);
-        }
-        catch { /* best-effort cleanup */ }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private string WeightsPath => Path.Combine(_gameDir, WeightsFileName);
 

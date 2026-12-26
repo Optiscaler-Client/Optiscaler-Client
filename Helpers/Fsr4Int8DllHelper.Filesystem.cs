@@ -24,9 +24,11 @@ namespace OptiscalerClient.Helpers
     public static partial class Fsr4Int8DllHelper
     {
         /// <summary>Returns the full path to whichever known DLL name exists in the directory, or null.</summary>
-        public static string? FindIn(string directory)
+        public static string? FindIn(string directory) => FindFirstExisting(directory, KnownFileNames);
+
+        private static string? FindFirstExisting(string directory, IEnumerable<string> names)
         {
-            foreach (var name in KnownFileNames)
+            foreach (var name in names)
             {
                 var path = Path.Combine(directory, name);
                 if (File.Exists(path)) return path;
@@ -47,13 +49,7 @@ namespace OptiscalerClient.Helpers
             var standardPath = Path.Combine(gameDir, standardName);
             if (File.Exists(standardPath)) return standardPath;
 
-            var logicalKey = GetLogicalKey(standardName);
-            var searchWord = logicalKey switch
-            {
-                "FrameGeneration" => "Frame Generation",
-                "RadianceCache" => "Radiance Cache",
-                _ => logicalKey
-            };
+            var searchWord = GetEffectDisplayName(standardName);
 
             try
             {
@@ -86,16 +82,8 @@ namespace OptiscalerClient.Helpers
         public static bool ExistsIn(string directory) => FindIn(directory) != null;
 
         /// <summary>Returns the full path to whichever swap-target name exists directly in the game's root, or null.</summary>
-        public static string? FindSwapTargetIn(string gameDir, bool includeRdna2Companion = true)
-        {
-            var names = includeRdna2Companion ? SwapTargetFileNames : KnownFileNames;
-            foreach (var name in names)
-            {
-                var path = Path.Combine(gameDir, name);
-                if (File.Exists(path)) return path;
-            }
-            return null;
-        }
+        public static string? FindSwapTargetIn(string gameDir, bool includeRdna2Companion = true) =>
+            FindFirstExisting(gameDir, includeRdna2Companion ? SwapTargetFileNames : KnownFileNames);
 
         /// <summary>
         /// Determines, for a package's recognized files, exactly which (targetPath, sourceContentPath)

@@ -23,19 +23,9 @@ public partial class GamepadNavigationHelper
         if (focused is not Visual v) return GamesSubZone.Header;
 
         bool isGridActive = IsGridViewActive();
-
-        if (isGridActive)
-        {
-            var lstGrid = _window.FindControl<ListBox>("LstGamesGrid");
-            if (lstGrid != null && IsInside(v, lstGrid))
-                return GamesSubZone.GameGrid;
-        }
-        else
-        {
-            var lstGames = _window.FindControl<ListBox>("LstGames");
-            if (lstGames != null && IsInside(v, lstGames))
-                return GamesSubZone.GameList;
-        }
+        var list = FindGamesListBox(isGridActive);
+        if (list != null && IsInside(v, list))
+            return isGridActive ? GamesSubZone.GameGrid : GamesSubZone.GameList;
 
         return GamesSubZone.Header;
     }
@@ -106,40 +96,20 @@ public partial class GamepadNavigationHelper
     // List view (LstGames): Up/Down only; Left always returns to sidebar
     private void HandleGameListInput(GamepadButton button, IInputElement? focused)
     {
-        var lst = _window.FindControl<ListBox>("LstGames");
+        var lst = FindGamesListBox(isGrid: false);
         if (lst == null || lst.ItemCount == 0) return;
 
-        var scroll = _window.FindControl<ScrollViewer>("GameListScrollViewer");
+        var scroll = FindGamesScrollViewer(isGrid: false);
         int currentIndex = GetCurrentListIndex(lst, focused);
 
-        bool isVisible = true;
-        if (scroll != null)
-        {
-            if (Environment.TickCount64 < _suppressVisibilityCheckUntil)
-            {
-                isVisible = true;
-            }
-            else
-            {
-                var container = lst.ContainerFromIndex(currentIndex) as Visual;
-                isVisible = container != null && IsControlVisibleInScrollViewer(container, scroll);
-            }
-        }
+        bool isVisible = IsListItemVisible(lst, scroll, currentIndex);
 
         switch (button)
         {
             case GamepadButton.DPadDown:
             case GamepadButton.ThumbLeftDown:
-                if (!isVisible && scroll != null)
-                {
-                    int vis = GetFirstVisibleListIndex(lst, scroll, false);
-                    if (vis >= 0)
-                    {
-                        lst.SelectedIndex = vis;
-                        FocusListItem(lst, vis);
-                        break;
-                    }
-                }
+                if (!isVisible && FocusFirstVisibleListItem(lst, scroll, reverse: false))
+                    break;
                 if (currentIndex < lst.ItemCount - 1)
                 {
                     int nextIndex = currentIndex + 1;
@@ -150,16 +120,8 @@ public partial class GamepadNavigationHelper
 
             case GamepadButton.DPadUp:
             case GamepadButton.ThumbLeftUp:
-                if (!isVisible && scroll != null)
-                {
-                    int vis = GetFirstVisibleListIndex(lst, scroll, true);
-                    if (vis >= 0)
-                    {
-                        lst.SelectedIndex = vis;
-                        FocusListItem(lst, vis);
-                        break;
-                    }
-                }
+                if (!isVisible && FocusFirstVisibleListItem(lst, scroll, reverse: true))
+                    break;
                 if (currentIndex <= 0)
                     FocusFirstHeaderButton();
                 else
@@ -195,55 +157,27 @@ public partial class GamepadNavigationHelper
     // (index ± 1), so we compute row/column manually from rendered positions.
     private void HandleGameGridInput(GamepadButton button, IInputElement? focused)
     {
-        var lst = _window.FindControl<ListBox>("LstGamesGrid");
+        var lst = FindGamesListBox(isGrid: true);
         if (lst == null || lst.ItemCount == 0) return;
 
-        var scroll = _window.FindControl<ScrollViewer>("GameGridScrollViewer");
+        var scroll = FindGamesScrollViewer(isGrid: true);
         int currentIndex = GetCurrentListIndex(lst, focused);
 
-        bool isVisible = true;
-        if (scroll != null)
-        {
-            if (Environment.TickCount64 < _suppressVisibilityCheckUntil)
-            {
-                isVisible = true;
-            }
-            else
-            {
-                var container = lst.ContainerFromIndex(currentIndex) as Visual;
-                isVisible = container != null && IsControlVisibleInScrollViewer(container, scroll);
-            }
-        }
+        bool isVisible = IsListItemVisible(lst, scroll, currentIndex);
 
         switch (button)
         {
             case GamepadButton.DPadDown:
             case GamepadButton.ThumbLeftDown:
-                if (!isVisible && scroll != null)
-                {
-                    int vis = GetFirstVisibleListIndex(lst, scroll, false);
-                    if (vis >= 0)
-                    {
-                        lst.SelectedIndex = vis;
-                        FocusListItem(lst, vis);
-                        break;
-                    }
-                }
+                if (!isVisible && FocusFirstVisibleListItem(lst, scroll, reverse: false))
+                    break;
                 NavigateGrid(lst, 0, +1);
                 break;
 
             case GamepadButton.DPadUp:
             case GamepadButton.ThumbLeftUp:
-                if (!isVisible && scroll != null)
-                {
-                    int vis = GetFirstVisibleListIndex(lst, scroll, true);
-                    if (vis >= 0)
-                    {
-                        lst.SelectedIndex = vis;
-                        FocusListItem(lst, vis);
-                        break;
-                    }
-                }
+                if (!isVisible && FocusFirstVisibleListItem(lst, scroll, reverse: true))
+                    break;
                 if (IsAtFirstGridRow(lst))
                     FocusFirstHeaderButton();
                 else
@@ -252,16 +186,8 @@ public partial class GamepadNavigationHelper
 
             case GamepadButton.DPadLeft:
             case GamepadButton.ThumbLeftLeft:
-                if (!isVisible && scroll != null)
-                {
-                    int vis = GetFirstVisibleListIndex(lst, scroll, false);
-                    if (vis >= 0)
-                    {
-                        lst.SelectedIndex = vis;
-                        FocusListItem(lst, vis);
-                        break;
-                    }
-                }
+                if (!isVisible && FocusFirstVisibleListItem(lst, scroll, reverse: false))
+                    break;
                 if (IsAtFirstGridColumn(lst))
                     GoToSidebar();
                 else
@@ -270,16 +196,8 @@ public partial class GamepadNavigationHelper
 
             case GamepadButton.DPadRight:
             case GamepadButton.ThumbLeftRight:
-                if (!isVisible && scroll != null)
-                {
-                    int vis = GetFirstVisibleListIndex(lst, scroll, false);
-                    if (vis >= 0)
-                    {
-                        lst.SelectedIndex = vis;
-                        FocusListItem(lst, vis);
-                        break;
-                    }
-                }
+                if (!isVisible && FocusFirstVisibleListItem(lst, scroll, reverse: false))
+                    break;
                 NavigateGrid(lst, +1, 0);
                 break;
 
@@ -299,10 +217,7 @@ public partial class GamepadNavigationHelper
 
     private void ScrollGamesViewport(double deltaY)
     {
-        var scroll = IsGridViewActive()
-            ? _window.FindControl<ScrollViewer>("GameGridScrollViewer")
-            : _window.FindControl<ScrollViewer>("GameListScrollViewer");
-
+        var scroll = FindGamesScrollViewer(IsGridViewActive());
         ScrollViewport(scroll, deltaY);
     }
 
@@ -359,15 +274,11 @@ public partial class GamepadNavigationHelper
         }
 
         bool isGrid = IsGridViewActive();
-        var list = isGrid
-            ? _window.FindControl<ListBox>("LstGamesGrid")
-            : _window.FindControl<ListBox>("LstGames");
+        var list = FindGamesListBox(isGrid);
 
         if (list == null || list.ItemCount == 0) return;
 
-        var scroll = isGrid
-            ? _window.FindControl<ScrollViewer>("GameGridScrollViewer")
-            : _window.FindControl<ScrollViewer>("GameListScrollViewer");
+        var scroll = FindGamesScrollViewer(isGrid);
 
         int targetIndex = 0;
         if (scroll != null)
@@ -520,6 +431,30 @@ public partial class GamepadNavigationHelper
 
         item.BringIntoView();
         item.Focus(NavigationMethod.Directional);
+        return true;
+    }
+
+    private ListBox? FindGamesListBox(bool isGrid) =>
+        _window.FindControl<ListBox>(isGrid ? "LstGamesGrid" : "LstGames");
+
+    private ScrollViewer? FindGamesScrollViewer(bool isGrid) =>
+        _window.FindControl<ScrollViewer>(isGrid ? "GameGridScrollViewer" : "GameListScrollViewer");
+
+    private bool IsListItemVisible(ListBox list, ScrollViewer? scroll, int index)
+    {
+        if (scroll == null) return true;
+        if (Environment.TickCount64 < _suppressVisibilityCheckUntil) return true;
+        var container = list.ContainerFromIndex(index) as Visual;
+        return container != null && IsControlVisibleInScrollViewer(container, scroll);
+    }
+
+    private bool FocusFirstVisibleListItem(ListBox list, ScrollViewer? scroll, bool reverse)
+    {
+        if (scroll == null) return false;
+        int vis = GetFirstVisibleListIndex(list, scroll, reverse);
+        if (vis < 0) return false;
+        list.SelectedIndex = vis;
+        FocusListItem(list, vis);
         return true;
     }
 

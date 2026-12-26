@@ -83,19 +83,8 @@ namespace OptiscalerClient.Views
             var subtitle = this.FindControl<TextBlock>("TxtSubtitle");
             if (subtitle != null) subtitle.Text = gameName;
 
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null) titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-            };
+            DialogChromeHelper.AttachTitleBarDrag(this);
+            DialogChromeHelper.AttachFadeIn(this);
 
             this.KeyDown += _keybindController.HandleKeyDown;
         }

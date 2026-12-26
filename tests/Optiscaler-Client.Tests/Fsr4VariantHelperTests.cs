@@ -23,7 +23,7 @@ namespace OptiscalerClient.Tests;
 
 public class Fsr4VariantHelperTests
 {
-    private static GpuInfo Gpu(GpuVendor vendor, string name) => new() { Vendor = vendor, Name = name };
+    private static GpuInfo Gpu(GpuVendor vendor, string name) => TestModelFactories.Gpu(vendor, name);
 
     [Theory]
     [InlineData("FSR_4.1.2_SDK_INT8", true)]

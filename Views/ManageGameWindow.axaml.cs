@@ -450,17 +450,8 @@ namespace OptiscalerClient.Views
 
             // Frameless centering logic
             this.Opacity = 0;
-            if (owner != null)
-            {
-                var scaling = owner.DesktopScaling;
-                double dialogW = 960 * scaling;
-                double dialogH = 660 * scaling; // estimate — window uses SizeToContent="Height"
-
-                var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
-                var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
-
-                this.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
-            }
+            // 660 is an estimate — window uses SizeToContent="Height"
+            DialogCenterHelper.PlaceInitial(this, owner, 960, 660);
 
             _gpuService = PlatformServiceFactory.CreateGpuDetectionService();
             _gamepadService = PlatformServiceFactory.CreateGamepadDetectionService();
@@ -495,16 +486,7 @@ namespace OptiscalerClient.Views
 
             SetupCompatSidebarToggle();
 
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-            };
+            DialogChromeHelper.AttachFadeIn(this);
 
             // The settings column this cap is measured against keeps changing after Opened —
             // versions load asynchronously, panels show and hide per game — so re-evaluate it on

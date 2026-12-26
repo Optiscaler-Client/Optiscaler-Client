@@ -95,10 +95,7 @@ public static class ConfigMigrator
         changed = Migrate(root);
         if (!changed) return rawJson;
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
-            root.WriteTo(writer);
-        return Encoding.UTF8.GetString(stream.ToArray());
+        return JsonTree.WriteIndented(root);
     }
 
     /// <summary>
@@ -168,22 +165,27 @@ public static class ConfigMigrator
     {
         var changed = false;
 
-        changed |= FlattenContainer(root, "Repositories", RepositoryKeys);
-        changed |= FlattenContainer(root, "RepositoryCatalog", RepositoryKeys);
-        changed |= FlattenContainer(root, "Preferences", PreferenceKeys);
-        changed |= FlattenContainer(root, "UserPreferences", PreferenceKeys);
-        changed |= FlattenContainer(root, "Experimental", ["ShowExperimentalFeatures"]);
-        changed |= FlattenContainer(root, "ExperimentalSettings", ["ShowExperimentalFeatures"]);
-        changed |= FlattenContainer(root, "Defaults", ComponentDefaultKeys);
-        changed |= FlattenContainer(root, "ComponentDefaults", ComponentDefaultKeys);
-        changed |= FlattenContainer(root, "Scanning", ScanKeys);
-        changed |= FlattenContainer(root, "ScanSettings", ScanKeys);
-        changed |= FlattenContainer(root, "Migration", [.. MigrationKeys, .. UpdateNotificationKeys]);
-        changed |= FlattenContainer(root, "MigrationState", [.. MigrationKeys, .. UpdateNotificationKeys]);
-        changed |= FlattenContainer(root, "UpdateNotification", UpdateNotificationKeys);
-        changed |= FlattenContainer(root, "UpdateNotificationState", UpdateNotificationKeys);
-        changed |= FlattenContainer(root, "UpdateNotifications", UpdateNotificationKeys);
-        changed |= FlattenContainer(root, "UiState", UiStateKeys);
+        (string Alias, IReadOnlyList<string> Keys)[] containers =
+        [
+            ("Repositories", RepositoryKeys),
+            ("RepositoryCatalog", RepositoryKeys),
+            ("Preferences", PreferenceKeys),
+            ("UserPreferences", PreferenceKeys),
+            ("Experimental", ["ShowExperimentalFeatures"]),
+            ("ExperimentalSettings", ["ShowExperimentalFeatures"]),
+            ("Defaults", ComponentDefaultKeys),
+            ("ComponentDefaults", ComponentDefaultKeys),
+            ("Scanning", ScanKeys),
+            ("ScanSettings", ScanKeys),
+            ("Migration", [.. MigrationKeys, .. UpdateNotificationKeys]),
+            ("MigrationState", [.. MigrationKeys, .. UpdateNotificationKeys]),
+            ("UpdateNotification", UpdateNotificationKeys),
+            ("UpdateNotificationState", UpdateNotificationKeys),
+            ("UpdateNotifications", UpdateNotificationKeys),
+            ("UiState", UiStateKeys),
+        ];
+        foreach (var (alias, keys) in containers)
+            changed |= FlattenContainer(root, alias, keys);
 
         // Connections/NetworkSettings wrap the proxy object under "Values" (or expose it directly).
         changed |= FlattenNetworkContainer(root, "Connections");
@@ -237,5 +239,17 @@ public static class ConfigMigrator
                 root[pair.Key] = pair.Value?.DeepClone();
         }
         return true;
+    }
+}
+
+/// <summary>Shared indented JSON serialization for config-tree migrations.</summary>
+internal static class JsonTree
+{
+    internal static string WriteIndented(JsonObject root)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+            root.WriteTo(writer);
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 }

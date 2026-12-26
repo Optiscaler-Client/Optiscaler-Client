@@ -21,6 +21,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using OptiscalerClient.Services;
+using OptiscalerClient.Tests;
 using OptiscalerClient.Views;
 using OptiscalerClient.Views.Presentation;
 using Xunit;
@@ -79,8 +80,8 @@ public sealed class ViewServiceInjectionTests
     [Fact]
     public void ProductionViews_DoNotConstructServicesDirectly()
     {
-        var root = FindRepositoryRoot();
-        var offenders = EnumerateViewSources(root)
+        var root = TestRepositoryLayout.FindRepositoryRoot();
+        var offenders = TestRepositoryLayout.EnumerateProductionSources(root, "Views")
             .Where(file => !AllowedImplementationFiles.Contains(
                 Path.GetRelativePath(root, file).Replace('\\', '/'), StringComparer.OrdinalIgnoreCase))
             .SelectMany(file => File.ReadLines(file)
@@ -173,33 +174,5 @@ public sealed class ViewServiceInjectionTests
         public bool SupportsAmdNrBridge => false;
         public bool SupportsDefenderExclusion => false;
         public bool SupportsDesktopIntegration => false;
-    }
-
-    private static IEnumerable<string> EnumerateViewSources(string root)
-    {
-        var views = Path.Combine(root, "Views");
-        foreach (var file in Directory.EnumerateFiles(views, "*.cs", SearchOption.AllDirectories))
-        {
-            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (relative.Contains("/bin/", StringComparison.OrdinalIgnoreCase) ||
-                relative.Contains("/obj/", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            yield return file;
-        }
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "OptiscalerClient.csproj")) &&
-                Directory.Exists(Path.Combine(dir.FullName, "Views")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-        throw new DirectoryNotFoundException("Could not locate the repository root from " + AppContext.BaseDirectory);
     }
 }

@@ -266,48 +266,9 @@ public class GameScannerService
         return games;
     }
 
-    private static readonly System.Text.RegularExpressions.Regex SceneSuffixRegex =
-        new(@"\s*-[A-Za-z0-9_.]+$", System.Text.RegularExpressions.RegexOptions.Compiled);
-    private static readonly System.Text.RegularExpressions.Regex YearSuffixRegex =
-        new(@"\s*[\(\-]\s*\d{4}\s*[\)]?\s*$", System.Text.RegularExpressions.RegexOptions.Compiled);
-    private static readonly string[] EditionNames = { "Deluxe", "Ultimate", "Gold", "GOTY", "Complete", "Enhanced", "Remastered", "Definitive" };
-    private static readonly System.Text.RegularExpressions.Regex[] EditionRegexes =
-        EditionNames.Select(p => new System.Text.RegularExpressions.Regex(
-            $@"\s*-?\s*{p}\s*(Edition)?\s*$",
-            System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToArray();
-    private static readonly System.Text.RegularExpressions.Regex PrefixRegex =
-        new(@"^(Custom|Rune|Razor|PLAZA|CODEX|RELOADED|FLT|SKIDROW|CPY|PROPHET|HOODLUM|SiMPLEX)\s+",
-            System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
     /// <summary>
     /// Converts a raw scene/release folder name into a human-readable game display name.
     /// e.g. "Custom_Alan.Wake.2.Deluxe.Edition-InsaneRamZes" → "Alan Wake 2"
     /// </summary>
-    public static string CleanFolderName(string folderName)
-    {
-        var cleaned = folderName;
-
-        // Replace underscores and dots with spaces if used as word separators. Both are checked
-        // against the original name: "Custom_Alan.Wake.2" mixes them, and replacing "_" first
-        // used to add a space that then skipped the dots.
-        if (!cleaned.Contains(' '))
-            cleaned = cleaned.Replace('_', ' ').Replace('.', ' ');
-
-        // Remove scene/release group suffixes like "-InsaneRamZes", "-CODEX", "-FLT", etc.
-        cleaned = SceneSuffixRegex.Replace(cleaned, "");
-
-        // Remove year suffixes like "(2024)", "- 2024"
-        cleaned = YearSuffixRegex.Replace(cleaned, "");
-
-        // Remove edition suffixes
-        foreach (var editionRegex in EditionRegexes)
-        {
-            cleaned = editionRegex.Replace(cleaned, "");
-        }
-
-        // Remove scene/release group prefixes that appear before the real game name
-        cleaned = PrefixRegex.Replace(cleaned, "");
-
-        return cleaned.Trim();
-    }
+    public static string CleanFolderName(string folderName) => GameTitleCleaner.CleanFolderName(folderName);
 }

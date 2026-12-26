@@ -327,8 +327,6 @@ namespace OptiscalerClient.Views
             txtGameName.IsVisible = true;
         }
 
-        private bool _isAnimatingClose = false;
-
         private void BtnClose_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
         private void BtnHelp_Click(object? sender, RoutedEventArgs e)
@@ -338,16 +336,7 @@ namespace OptiscalerClient.Views
                 mainWindow.NavigateToHelp("game-management");
         }
 
-        private async Task CloseAnimated()
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            DialogDimHelper.HideDimNow(this);
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            this.Close();
-        }
+        private Task CloseAnimated() => DialogChromeHelper.CloseAnimatedAsync(this);
 
         private void BtnOpenFolder_Click(object sender, RoutedEventArgs e)
         {

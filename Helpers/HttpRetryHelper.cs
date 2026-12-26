@@ -46,10 +46,17 @@ namespace OptiscalerClient.Helpers
         /// immediately, no retry) — only correct for api.github.com; callers hitting other hosts
         /// (e.g. raw.githubusercontent.com) should check the status code themselves instead.
         /// </summary>
-        public static async Task<HttpResponseMessage> GetWithRetryAsync(
+        public static Task<HttpResponseMessage> GetWithRetryAsync(
             Func<HttpClient> getClient, string url,
             int maxRetries = 3, int timeoutSeconds = 30,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) =>
+            GetWithRetryCoreAsync(getClient, url, maxRetries, timeoutSeconds, cancellationToken,
+                forbiddenIsRateLimit: true);
+
+        private static async Task<HttpResponseMessage> GetWithRetryCoreAsync(
+            Func<HttpClient> getClient, string url,
+            int maxRetries, int timeoutSeconds,
+            CancellationToken cancellationToken, bool forbiddenIsRateLimit)
         {
             EnsureHttpsUrl(url);
             int[] backoff = { 1000, 3000, 7000 };
@@ -65,7 +72,7 @@ namespace OptiscalerClient.Helpers
                 try
                 {
                     var resp = await getClient().GetAsync(url, cts.Token);
-                    if ((int)resp.StatusCode == 403)
+                    if (forbiddenIsRateLimit && (int)resp.StatusCode == 403)
                     {
                         resp.Dispose();
                         throw new GitHubRateLimitException();
@@ -185,39 +192,11 @@ namespace OptiscalerClient.Helpers
         /// simply returned to the caller to inspect. Use this for hosts other than api.github.com
         /// (e.g. raw.githubusercontent.com), where a 403 doesn't necessarily mean rate limiting.
         /// </summary>
-        public static async Task<HttpResponseMessage> GetWithRetryNoRateLimitAsync(
+        public static Task<HttpResponseMessage> GetWithRetryNoRateLimitAsync(
             Func<HttpClient> getClient, string url,
             int maxRetries = 3, int timeoutSeconds = 30,
-            CancellationToken cancellationToken = default)
-        {
-            EnsureHttpsUrl(url);
-            int[] backoff = { 1000, 3000, 7000 };
-            Exception? lastEx = null;
-            for (int attempt = 0; attempt <= maxRetries; attempt++)
-            {
-                // A caller that has already cancelled must not reach the network at all. The
-                // linked CTS below only signals cancellation to an in-flight request; a stub or
-                // a handler that ignores its token would otherwise complete successfully.
-                cancellationToken.ThrowIfCancellationRequested();
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
-                try
-                {
-                    return await getClient().GetAsync(url, cts.Token);
-                }
-                catch (Exception ex) when (ex is HttpRequestException
-                    || ex is ObjectDisposedException
-                    || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
-                {
-                    lastEx = ex is OperationCanceledException
-                        ? new TimeoutException($"Request timed out after {timeoutSeconds}s (attempt {attempt + 1})")
-                        : ex;
-                    ServiceLog.Log($"[HTTP] Attempt {attempt + 1}/{maxRetries + 1} failed for {url}: {lastEx.Message}");
-                }
-                if (attempt < maxRetries)
-                    await Task.Delay(backoff[Math.Min(attempt, backoff.Length - 1)], cancellationToken);
-            }
-            throw lastEx!;
-        }
+            CancellationToken cancellationToken = default) =>
+            GetWithRetryCoreAsync(getClient, url, maxRetries, timeoutSeconds, cancellationToken,
+                forbiddenIsRateLimit: false);
     }
 }

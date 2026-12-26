@@ -200,15 +200,9 @@ public partial class BulkInstallWindow
                   betaVersions.Contains(configDefault) == _optiShowingBeta);
         if (defaultInChannel)
         {
-            for (int i = 1; i < cmb.Items.Count; i++)
-            {
-                if (cmb.Items[i] is ComboBoxItem ci &&
-                    string.Equals(ci.Tag?.ToString(), configDefault, StringComparison.OrdinalIgnoreCase))
-                {
-                    selectedIndex = i;
-                    break;
-                }
-            }
+            int foundIndex = VersionComboHelper.FindItemIndexByTag(
+                cmb, configDefault, startIndex: 1, StringComparison.OrdinalIgnoreCase);
+            if (foundIndex >= 0) selectedIndex = foundIndex;
         }
 
         cmb.SelectedIndex = selectedIndex;
@@ -220,43 +214,12 @@ public partial class BulkInstallWindow
 
     private void UpdateOptiChannelButtons()
     {
-        var btnStable = this.FindControl<Button>("BtnOptiStable");
-        var btnBeta = this.FindControl<Button>("BtnOptiBeta");
-        var btnNightly = this.FindControl<Button>("BtnOptiNightly");
-        var btnCustom = this.FindControl<Button>("BtnOptiCustom");
-        if (btnStable == null || btnBeta == null || btnNightly == null) return;
-
-        void SetActive(Button b) { b.Classes.Remove("BtnSecondary"); b.Classes.Add("BtnPrimary"); }
-        void SetInactive(Button b) { b.Classes.Remove("BtnPrimary"); b.Classes.Add("BtnSecondary"); }
-
-        if (_optiShowingCustom)
-        {
-            SetInactive(btnStable);
-            SetInactive(btnBeta);
-            SetInactive(btnNightly);
-            if (btnCustom != null) SetActive(btnCustom);
-        }
-        else if (_optiShowingNightly)
-        {
-            SetInactive(btnStable);
-            SetInactive(btnBeta);
-            SetActive(btnNightly);
-            if (btnCustom != null) SetInactive(btnCustom);
-        }
-        else if (_optiShowingBeta)
-        {
-            SetInactive(btnStable);
-            SetActive(btnBeta);
-            SetInactive(btnNightly);
-            if (btnCustom != null) SetInactive(btnCustom);
-        }
-        else
-        {
-            SetActive(btnStable);
-            SetInactive(btnBeta);
-            SetInactive(btnNightly);
-            if (btnCustom != null) SetInactive(btnCustom);
-        }
+        VersionComboHelper.UpdateChannelButtons(
+            this.FindControl<Button>("BtnOptiStable"),
+            this.FindControl<Button>("BtnOptiBeta"),
+            this.FindControl<Button>("BtnOptiNightly"),
+            this.FindControl<Button>("BtnOptiCustom"),
+            _optiShowingCustom, _optiShowingNightly, _optiShowingBeta);
     }
 
     private void BtnOptiStable_Click(object? sender, RoutedEventArgs e)

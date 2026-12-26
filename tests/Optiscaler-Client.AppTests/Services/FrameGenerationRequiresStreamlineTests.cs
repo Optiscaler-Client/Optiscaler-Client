@@ -17,24 +17,12 @@ namespace OptiscalerClient.Tests.Unit.Services;
 [Trait("OS", "Shared")]
 public sealed class FrameGenerationRequiresStreamlineTests : IDisposable
 {
-    private readonly string _root;
+    private readonly TempDirectoryFixture _fixture = new("fg-requires-streamline");
     private readonly FrameGenerationConfigurationService _service = new();
 
-    public FrameGenerationRequiresStreamlineTests()
-    {
-        _root = Path.Combine(Path.GetTempPath(), $"FgRequiresStreamline_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_root);
-    }
+    private string _root => _fixture.Root;
 
-    public void Dispose()
-    {
-        try
-        {
-            if (Directory.Exists(_root))
-                Directory.Delete(_root, recursive: true);
-        }
-        catch { /* best-effort cleanup */ }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     /// <summary>Creates a game folder containing exactly the given marker files.</summary>
     private Game MakeGame(params string[] fileNames)

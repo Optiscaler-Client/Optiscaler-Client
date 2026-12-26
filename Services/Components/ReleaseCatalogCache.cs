@@ -28,7 +28,7 @@ namespace OptiscalerClient.Services.Components;
 /// <summary>
 /// Shared implementation of <see cref="IReleaseCatalogCache{T}"/> for components whose cache
 /// uses the common <c>{ LastUpdated, Releases }</c> shape. The wire format and merge semantics
-/// match the original ReleaseCacheStore calls exactly; only logging moved to the injected sink.
+/// match the original cache implementation exactly; only logging moved to the injected sink.
 /// </summary>
 public sealed class ReleaseCatalogCache<T> : IReleaseCatalogCache<T> where T : ReleaseEntry
 {

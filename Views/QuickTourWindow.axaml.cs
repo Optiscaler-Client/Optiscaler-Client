@@ -73,9 +73,7 @@ namespace OptiscalerClient.Views
             // Flicker-free startup: start invisible, show after positioning
             Opacity = 0;
 
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-                titleBar.PointerPressed += (s, e) => BeginMoveDrag(e);
+            DialogChromeHelper.AttachTitleBarDrag(this);
 
             // Start from an explicit transform so the first slide animates instead of jumping from null.
             var content = this.FindControl<StackPanel>("PnlStepContent");
@@ -86,13 +84,7 @@ namespace OptiscalerClient.Views
 
             Opened += (s, e) =>
             {
-                Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
+                DialogChromeHelper.ApplyFadeIn(this);
 
                 _gamepadHelper ??= new GamepadDialogNavigationHelper(this, null);
 
@@ -275,18 +267,7 @@ namespace OptiscalerClient.Views
 
         private void BtnSkip_Click(object? sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnSkip_Click));
 
-        private bool _isAnimatingClose = false;
-
-        private async Task CloseAnimated()
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            DialogDimHelper.HideDimNow(this);
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            Close();
-        }
+        private Task CloseAnimated() => DialogChromeHelper.CloseAnimatedAsync(this);
 
         private string GetResourceString(string key, string fallback)
         {

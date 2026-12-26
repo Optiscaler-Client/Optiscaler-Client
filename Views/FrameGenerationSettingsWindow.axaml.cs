@@ -105,9 +105,7 @@ public partial class FrameGenerationSettingsWindow : Window, IGamepadInputHost
         _dlssEnablerShowingMirror = string.IsNullOrEmpty(_initialSettings.DlssEnablerVersion)
             || ComponentManagementService.IsDlssEnablerMirrorTag(_initialSettings.DlssEnablerVersion);
 
-        var titleBar = this.FindControl<Border>("TitleBar");
-        if (titleBar != null)
-            titleBar.PointerPressed += (_, e) => BeginMoveDrag(e);
+        DialogChromeHelper.AttachTitleBarDrag(this);
 
         Opened += (_, _) =>
         {

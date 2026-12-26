@@ -38,7 +38,7 @@ public sealed class Fsr4VariantPolicy : IFsr4VariantPolicy
     {
     }
 
-    private IReadOnlyList<string> AvailableVersions
+    public List<string> AvailableVersions
     {
         get
         {

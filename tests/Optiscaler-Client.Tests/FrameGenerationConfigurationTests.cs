@@ -527,7 +527,8 @@ public class FrameGenerationConfigurationTests
     [Fact]
     public void UsesNightlyFrameGenerationSchema_CachedIniOverridesVersionGuess()
     {
-        var root = Path.Combine(Path.GetTempPath(), "optiscaler-schema-test-" + Guid.NewGuid().ToString("N"));
+        using var fixture = new TempDirectoryFixture("fg-schema");
+        var root = fixture.Root;
         var iniDir = Path.Combine(root, "OptiScaler", "0.9.6");
         Directory.CreateDirectory(iniDir);
         var iniPath = Path.Combine(iniDir, "OptiScaler.ini");
@@ -549,7 +550,6 @@ public class FrameGenerationConfigurationTests
         finally
         {
             ComponentManagementService.CacheRootOverride = null;
-            Directory.Delete(root, recursive: true);
         }
     }
 

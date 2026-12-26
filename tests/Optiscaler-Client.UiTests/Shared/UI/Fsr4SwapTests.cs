@@ -6,10 +6,10 @@ using OptiscalerClient.Views;
 using System.Collections.Generic;
 using Xunit;
 
-namespace OptiscalerClient.Tests.Windows.UI;
+namespace OptiscalerClient.Tests.Shared.UI;
 
-[Trait("OS", "Windows")]
-public class Fsr4SwapWindowsTests
+[Trait("OS", "Shared")]
+public class Fsr4SwapTests
 {
     [AvaloniaFact]
     public void Fsr4SwapOptionsWindow_AskEveryTime_DefaultsToTrue_AndDisablesList()

@@ -1,7 +1,7 @@
-using OptiscalerClient.Helpers;
 using FluentAssertions;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
+using OptiscalerClient.Tests;
 using Xunit;
 
 namespace OptiscalerClient.Tests.Unit.Services;
@@ -18,42 +18,23 @@ public sealed class GameInstallationServiceIniVerificationTests : IDisposable
     private const string TemplateWithLogAuto =
         "[Render]\r\nUpscalerBackend=fsr\r\nWidth=1920\r\n\r\n[Inputs]\r\nDlss=auto\r\n\r\n[Log]\r\nLogToFile=auto\r\nLogLevel=auto\r\n";
 
-    private readonly string _root;
-    private readonly string _gameDir;
-    private readonly string _cache;
-    private readonly Game _game;
+    private readonly GameInstallationTestFixture _fixture;
     private readonly GameInstallationService _installer = new();
+
+    private string _root => _fixture.Root;
+    private string _gameDir => _fixture.GameDir;
+    private string _cache => _fixture.CacheDir;
+    private Game _game => _fixture.Game;
 
     public GameInstallationServiceIniVerificationTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"IniVerifyTest_{Guid.NewGuid():N}");
-        _gameDir = Path.Combine(_root, "Game");
-        _cache = Path.Combine(_root, "cache");
-        Directory.CreateDirectory(_gameDir);
-        Directory.CreateDirectory(_cache);
-
+        _fixture = new GameInstallationTestFixture("ini-verify", gameName: "IniVerifyGame");
+        _fixture.TrackGameBackup();
         File.WriteAllBytes(Path.Combine(_cache, "OptiScaler.dll"), [1, 2, 3]);
         WriteTemplate(TemplateWithLogAuto);
-
-        _game = new Game { Name = "IniVerifyGame", InstallPath = _gameDir, ExecutablePath = Path.Combine(_gameDir, "game.exe") };
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-
-        try
-        {
-            var backupRoot = Path.Combine(AppPaths.GetAppDataRoot(), "Backups", GameDirectorySlugHelper.ComputeGameSlug(_gameDir));
-            if (Directory.Exists(backupRoot))
-                Directory.Delete(backupRoot, recursive: true);
-        }
-        catch
-        {
-            // Best-effort cleanup only.
-        }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private void WriteTemplate(string content) => File.WriteAllText(Path.Combine(_cache, "OptiScaler.ini"), content);
 
@@ -69,16 +50,7 @@ public sealed class GameInstallationServiceIniVerificationTests : IDisposable
     }
 
     private static OptiScalerProfile Profile(params (string Section, string Key, string Value)[] settings)
-    {
-        var profile = new OptiScalerProfile { Name = "Verify Test Profile" };
-        foreach (var (section, key, value) in settings)
-        {
-            if (!profile.IniSettings.TryGetValue(section, out var keys))
-                profile.IniSettings[section] = keys = new Dictionary<string, string>();
-            keys[key] = value;
-        }
-        return profile;
-    }
+        => TestModelFactories.Profile("Verify Test Profile", "", settings);
 
     private void Install(OptiScalerProfile? profile = null) =>
         _installer.InstallOptiScaler(_game, _cache, "dxgi.dll", optiscalerVersion: "1.0",

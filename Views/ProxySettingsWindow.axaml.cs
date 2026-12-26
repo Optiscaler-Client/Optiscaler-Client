@@ -48,19 +48,11 @@ namespace OptiscalerClient.Views
 
             this.Opacity = 0;
 
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
+            DialogChromeHelper.AttachTitleBarDrag(this);
 
             this.Opened += (s, e) =>
             {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
+                DialogChromeHelper.ApplyFadeIn(this);
 
                 if (_gamepadHelper == null)
                 {

@@ -1442,20 +1442,6 @@ namespace OptiscalerClient.Views
             _currentDropIndex = -1;
         }
 
-        private int GetDropIndex(ListBox lb, Point posInLb)
-        {
-            for (int i = 0; i < _games.Count; i++)
-            {
-                var container = lb.ContainerFromIndex(i) as ListBoxItem;
-                if (container == null) continue;
-                var topLeft = container.TranslatePoint(new Point(0, 0), lb);
-                if (!topLeft.HasValue) continue;
-                if (posInLb.Y < topLeft.Value.Y + container.Bounds.Height / 2)
-                    return i;
-            }
-            return _games.Count;
-        }
-
         // Compute drop index from measured grid geometry (immune to RenderTransform feedback loop).
         private int GetDropIndexFromGridGeometry(Point posInGrid)
         {

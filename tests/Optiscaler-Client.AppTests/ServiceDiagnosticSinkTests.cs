@@ -76,9 +76,8 @@ public sealed class ServiceDiagnosticSinkTests
     [Fact]
     public void ServicesSource_DoesNotReferenceDebugWindow()
     {
-        var root = FindRepositoryRoot();
-        var servicesDir = Path.Combine(root, "Services");
-        var sources = Directory.GetFiles(servicesDir, "*.cs", SearchOption.AllDirectories);
+        var root = TestRepositoryLayout.FindRepositoryRoot();
+        var sources = TestRepositoryLayout.EnumerateProductionSources(root, "Services").ToArray();
         Assert.NotEmpty(sources);
 
         var offenders = sources
@@ -87,19 +86,6 @@ public sealed class ServiceDiagnosticSinkTests
             .ToArray();
 
         Assert.Empty(offenders);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "OptiscalerClient.csproj")) &&
-                Directory.Exists(Path.Combine(dir.FullName, "Services")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-        throw new DirectoryNotFoundException("Could not locate the repository root from " + AppContext.BaseDirectory);
     }
 
     private sealed class CapturingSink : IDiagnosticSink

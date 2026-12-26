@@ -3,18 +3,13 @@ using System.Net.Http;
 using System.Text;
 using OptiscalerClient.Services;
 using OptiscalerClient.Services.Components;
+using OptiscalerClient.Tests;
 using Xunit;
 
 namespace OptiscalerClient.AppTests;
 
 public sealed class AppUpdateServiceTests
 {
-    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            => Task.FromResult(respond(request));
-    }
-
     private static AppUpdateService CreateService(HttpStatusCode status, string body)
     {
         var root = Path.Combine(Path.GetTempPath(), "AppUpdateTest_" + Guid.NewGuid().ToString("N"));
@@ -27,7 +22,7 @@ public sealed class AppUpdateServiceTests
         {
             ConfigStore = store,
         });
-        var handler = new StubHandler(_ => new HttpResponseMessage(status)
+        var handler = new FakeHttpHandler(_ => new HttpResponseMessage(status)
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json")
         });

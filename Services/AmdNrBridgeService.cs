@@ -107,12 +107,6 @@ namespace OptiscalerClient.Services
         public Task<string> DownloadAsync(string version, IProgress<double>? progress = null)
             => _downloads.DownloadAsync(version, progress);
 
-        /// <summary>Extracts the release zip flat into <paramref name="destDir"/>, validated with the
-        /// shared SafeArchivePath guard (its old local OrdinalIgnoreCase StartsWith check accepted
-        /// case-variant siblings on Linux).</summary>
-        internal static void ExtractBridgeZip(string zipPath, string destDir)
-            => ReleaseArchiveExtractor.ExtractZip(zipPath, destDir);
-
         // ── Game-level helpers (used by Manage / Quick Install / Bulk Install) ────────
 
         /// <summary>Setup NR mode that installs the bridge (danielblnc's mod + official OptiScaler).</summary>

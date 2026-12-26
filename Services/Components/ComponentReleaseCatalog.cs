@@ -385,18 +385,10 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         State._cachedLatestFakenvapiVersion = State._fakenvapiCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
             ?? State._fakenvapiCache.Releases.FirstOrDefault()?.Version;
 
-        static Version parseFakenvapiVer(string v)
-        {
-            var clean = v.TrimStart('v');
-            var dash = clean.IndexOf('-');
-            if (dash >= 0) clean = clean[..dash];
-            return Version.TryParse(clean, out var p) ? p : new Version(0, 0);
-        }
-
         State._cachedFakenvapiVersions = State._fakenvapiCache.Releases
             .Select(r => r.Version)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(v => parseFakenvapiVer(v))
+            .OrderByDescending(v => VersionComparer.ParseLooseVersion(v))
             .ThenByDescending(v => v, StringComparer.OrdinalIgnoreCase)
             .ToList();
         Log($"[FakenvapiCache] Rebuilt in-memory: {State._cachedFakenvapiVersions.Count} version(s), latest={State._cachedLatestFakenvapiVersion}");
@@ -414,20 +406,10 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         State._cachedLatestHelixSRVersion = State._helixSRCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
             ?? State._helixSRCache.Releases.FirstOrDefault()?.Version;
 
-        static Version parseHelixVer(string v)
-        {
-            var clean = v.TrimStart('v');
-            var dash = clean.IndexOf('-');
-            if (dash >= 0) clean = clean[..dash];
-            var plus = clean.IndexOf('+');
-            if (plus >= 0) clean = clean[..plus];
-            return Version.TryParse(clean, out var p) ? p : new Version(0, 0);
-        }
-
         State._cachedHelixSRVersions = State._helixSRCache.Releases
             .Select(r => r.Version)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(v => parseHelixVer(v))
+            .OrderByDescending(v => VersionComparer.ParseLooseVersion(v, stripBuildMetadata: true))
             .ThenByDescending(v => v, StringComparer.OrdinalIgnoreCase)
             .ToList();
         Log($"[HelixSRCache] Rebuilt in-memory: {State._cachedHelixSRVersions.Count} version(s), latest={State._cachedLatestHelixSRVersion}");
@@ -435,26 +417,8 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
 
     public void MergeHelixSRReleases(System.Collections.Generic.List<HelixSRReleaseEntry> newReleases)
     {
-        if (newReleases == null || newReleases.Count == 0) return;
-        var existing = new System.Collections.Generic.HashSet<string>(State._helixSRCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
-        foreach (var e in State._helixSRCache.Releases) e.IsLatest = false;
-        foreach (var entry in newReleases)
-        {
-            if (!existing.Contains(entry.Version))
-                State._helixSRCache.Releases.Add(entry);
-            else
-            {
-                var ex = State._helixSRCache.Releases.FirstOrDefault(r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
-                if (ex != null)
-                {
-                    if (string.IsNullOrEmpty(ex.DownloadUrl)) ex.DownloadUrl = entry.DownloadUrl;
-                    ex.IsLatest = entry.IsLatest;
-                }
-            }
-        }
-        State._helixSRCache.LastUpdated = DateTime.Now;
-        HelixSR.Save();
-        RebuildInMemoryHelixSRCache();
+        if (newReleases == null) return;
+        HelixSR.Merge(newReleases);
     }
 
 
@@ -479,31 +443,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
 
 
     public void MergeStreamlineReleases(System.Collections.Generic.List<StreamlineReleaseEntry> fetched)
-    {
-        if (fetched.Count == 0) return;
-
-        var existing = new System.Collections.Generic.HashSet<string>(
-            State._streamlineReleasesCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
-        foreach (var e in State._streamlineReleasesCache.Releases) e.IsLatest = false;
-        foreach (var entry in fetched)
-        {
-            if (!existing.Contains(entry.Version))
-                State._streamlineReleasesCache.Releases.Add(entry);
-            else
-            {
-                var ex = State._streamlineReleasesCache.Releases.FirstOrDefault(
-                    r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
-                if (ex != null)
-                {
-                    if (string.IsNullOrEmpty(ex.DownloadUrl)) ex.DownloadUrl = entry.DownloadUrl;
-                    ex.IsLatest = entry.IsLatest;
-                }
-            }
-        }
-        State._streamlineReleasesCache.LastUpdated = DateTime.Now;
-        Streamline.Save();
-        RebuildInMemoryStreamlineCache();
-    }
+        => Streamline.Merge(fetched);
 
     public void RebuildInMemoryStreamlineCache()
     {

@@ -1,9 +1,13 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using OptiscalerClient.Models;
+using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Helpers;
 
@@ -206,6 +210,167 @@ public abstract class GamepadHelperBase
 
     /// <summary>Resumes input handling after <see cref="SuspendInput"/>.</summary>
     public void ResumeInput() => _isInputSuspended = false;
+}
+
+/// <summary>
+/// Shared plumbing for gamepad helpers that drive a scrollable view with the
+/// right stick (simple dialogs, Bulk Install). Handles right-stick vertical
+/// scrolling with velocity acceleration and common focused-element activation.
+/// </summary>
+public abstract class ScrollableGamepadHelperBase : GamepadHelperBase, IDisposable
+{
+    protected readonly ScrollViewer? _scrollViewer;
+    private IGamepadDetectionService? _gamepadService;
+    private EventHandler<GamepadEventArgs>? _gamepadInputHandler;
+    private bool _isDisposed;
+
+    private readonly DispatcherTimer _scrollTimer;
+    private bool _isRightStickUpHeld;
+    private bool _isRightStickDownHeld;
+    private double _scrollVelocity;
+
+    protected ScrollableGamepadHelperBase(Window window, ScrollViewer? scrollViewer) : base(window)
+    {
+        _scrollViewer = scrollViewer;
+
+        _scrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _scrollTimer.Tick += ScrollTimer_Tick;
+    }
+
+    protected void StartGamepadListening(EventHandler<GamepadEventArgs> handler)
+    {
+        _gamepadInputHandler = handler;
+        _gamepadService = PlatformServiceFactory.CreateGamepadDetectionService();
+        if (_gamepadService != null)
+        {
+            _gamepadService.GamepadInputReceived += handler;
+            _gamepadService.StartListening();
+        }
+    }
+
+    protected bool HandleRightStickVerticalInput(GamepadEventArgs e)
+    {
+        if (e.Button != GamepadButton.ThumbRightUp && e.Button != GamepadButton.ThumbRightDown)
+            return false;
+
+        if (e.Button == GamepadButton.ThumbRightUp)
+            _isRightStickUpHeld = e.IsPressed;
+        else
+            _isRightStickDownHeld = e.IsPressed;
+
+        if (e.IsPressed)
+            MarkGamepadModeActive();
+
+        UpdateScrollTimerState();
+        return true;
+    }
+
+    private void UpdateScrollTimerState()
+    {
+        bool hasDirection = _isRightStickUpHeld ^ _isRightStickDownHeld;
+        bool shouldScroll = hasDirection && _scrollViewer != null && _window.IsVisible;
+
+        if (shouldScroll)
+        {
+            if (!_scrollTimer.IsEnabled)
+            {
+                _scrollVelocity = 0;
+                _scrollTimer.Start();
+                ScrollViewport(_isRightStickUpHeld ? -10.0 : 10.0);
+            }
+            return;
+        }
+
+        if (_scrollTimer.IsEnabled)
+            _scrollTimer.Stop();
+
+        _scrollVelocity = 0;
+    }
+
+    private void ScrollTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_isRightStickUpHeld == _isRightStickDownHeld || _scrollViewer == null || !_window.IsVisible)
+        {
+            UpdateScrollTimerState();
+            return;
+        }
+
+        _scrollVelocity = Math.Min(28.0, _scrollVelocity + 1.5);
+        double delta = 6.0 + _scrollVelocity;
+
+        if (_isRightStickUpHeld)
+            delta = -delta;
+
+        ScrollViewport(delta);
+    }
+
+    private void ScrollViewport(double deltaY)
+    {
+        if (_scrollViewer == null || !_scrollViewer.IsVisible)
+            return;
+
+        double currentY = _scrollViewer.Offset.Y;
+        double maxY = Math.Max(0, _scrollViewer.Extent.Height - _scrollViewer.Viewport.Height);
+        double targetY = Math.Clamp(currentY + deltaY, 0, maxY);
+
+        _scrollViewer.Offset = new Vector(_scrollViewer.Offset.X, targetY);
+    }
+
+    protected void ActivateFocusedElement(bool raiseClickOnCheckBox)
+    {
+        var allDescendants = _window.GetVisualDescendants().ToList();
+        var focused = allDescendants.OfType<Avalonia.Controls.Control>().FirstOrDefault(x => x.IsFocused);
+
+        if (focused != null)
+        {
+            if (focused is ToggleSwitch t) { t.IsChecked = !(t.IsChecked ?? false); return; }
+            if (focused is RadioButton r) { r.IsChecked = true; return; }
+            if (focused is CheckBox c)
+            {
+                c.IsChecked = !(c.IsChecked ?? false);
+                if (raiseClickOnCheckBox) c.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                return;
+            }
+            if (focused is ComboBox cb) { cb.IsDropDownOpen = !cb.IsDropDownOpen; return; }
+            if (focused is Button b) { b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); return; }
+
+            var childTgl = focused.GetVisualDescendants().OfType<ToggleSwitch>().FirstOrDefault();
+            if (childTgl != null) { childTgl.IsChecked = !(childTgl.IsChecked ?? false); return; }
+
+            var childRb = focused.GetVisualDescendants().OfType<RadioButton>().FirstOrDefault();
+            if (childRb != null) { childRb.IsChecked = true; return; }
+
+            var childChk = focused.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
+            if (childChk != null)
+            {
+                childChk.IsChecked = !(childChk.IsChecked ?? false);
+                if (raiseClickOnCheckBox) childChk.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                return;
+            }
+
+            var childBtn = focused.GetVisualDescendants().OfType<Button>().FirstOrDefault();
+            if (childBtn != null) { childBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); return; }
+        }
+
+        SimulateKey(Key.Enter);
+        SimulateKey(Key.Space);
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+        _isDisposed = true;
+
+        _scrollTimer.Tick -= ScrollTimer_Tick;
+        _scrollTimer.Stop();
+        if (_gamepadService != null)
+        {
+            if (_gamepadInputHandler != null)
+                _gamepadService.GamepadInputReceived -= _gamepadInputHandler;
+            _gamepadService.StopListening();
+        }
+        UnhookGamepadModeDetection();
+    }
 }
 
 /// <summary>

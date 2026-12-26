@@ -1,6 +1,7 @@
 using FluentAssertions;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
+using OptiscalerClient.Tests;
 using Xunit;
 
 namespace OptiscalerClient.Tests.Unit.Services;
@@ -25,35 +26,22 @@ public sealed class ProfileManagementIniTests : IDisposable
         "[FrameGen]\r\n" +
         "Enabled=false\r\n";
 
+    private readonly TempDirectoryFixture _fixture = new("profile-ini");
     private readonly string _dir;
     private readonly string _templatePath;
     private readonly ProfileManagementService _service = new();
 
     public ProfileManagementIniTests()
     {
-        _dir = Path.Combine(Path.GetTempPath(), $"ProfileIniTest_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_dir);
+        _dir = _fixture.Root;
         _templatePath = Path.Combine(_dir, "template.ini");
         File.WriteAllText(_templatePath, Template);
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_dir))
-            Directory.Delete(_dir, recursive: true);
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private static OptiScalerProfile Profile(params (string Section, string Key, string Value)[] settings)
-    {
-        var profile = new OptiScalerProfile { Name = "Ini Test", Description = "desc" };
-        foreach (var (section, key, value) in settings)
-        {
-            if (!profile.IniSettings.TryGetValue(section, out var keys))
-                profile.IniSettings[section] = keys = new Dictionary<string, string>();
-            keys[key] = value;
-        }
-        return profile;
-    }
+        => TestModelFactories.Profile("Ini Test", "desc", settings);
 
     private static List<string> Lines(string ini) => ini.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None).ToList();
 

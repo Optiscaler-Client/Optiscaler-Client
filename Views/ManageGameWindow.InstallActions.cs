@@ -175,8 +175,6 @@ namespace OptiscalerClient.Views
         /// <summary>Session baseline for HardInstallSelection — see CaptureConfigOnlyBaseline.</summary>
         private HardInstallSelection? _installedHardSelectionBaseline;
 
-        private const string InstallActionSentinelTag = "sentinel";
-
         private const string InstallActionReinstallTag = "reinstall";
 
         private const string InstallActionUpdateConfigTag = "update_config";

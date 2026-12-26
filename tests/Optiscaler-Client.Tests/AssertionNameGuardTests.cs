@@ -56,7 +56,7 @@ public sealed class AssertionNameGuardTests
 
     private static IEnumerable<string> TestSourceFiles()
     {
-        var root = FindRepositoryRoot();
+        var root = TestRepositoryLayout.FindRepositoryRoot();
         var directories = new[] { "Optiscaler-Client.Tests", "Optiscaler-Client.AppTests" };
         foreach (var directory in directories)
         {
@@ -67,18 +67,6 @@ public sealed class AssertionNameGuardTests
                     !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
                     yield return file;
         }
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "OptiscalerClient.csproj")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-        throw new DirectoryNotFoundException("Could not locate OptiscalerClient.csproj above the test output directory.");
     }
 
     /// <summary>Extracts a method body without a full compiler: block bodies by brace counting,
