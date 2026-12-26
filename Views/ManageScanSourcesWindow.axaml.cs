@@ -1,16 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models;
 using OptiscalerClient.Services;
-using OptiscalerClient.Views.Controls;
 
 namespace OptiscalerClient.Views
 {
@@ -19,10 +11,8 @@ namespace OptiscalerClient.Views
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
         private readonly ScanSourcesFormHelper _scanSourcesForm;
-        private GamepadDialogNavigationHelper? _gamepadHelper;
-        private WindowChromeBehavior? _chromeBehavior;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public ManageScanSourcesWindow()
         {
@@ -35,56 +25,38 @@ namespace OptiscalerClient.Views
         public ManageScanSourcesWindow(Window owner, ComponentManagementService componentService)
         {
             InitializeComponent();
-            WindowScreenFitHelper.FitToScreen(this);
             _componentService = componentService;
             _scanSourcesForm = new ScanSourcesFormHelper(this, normalizeFolders: true, logContext: "ScanSources");
 
-            this.Opacity = 0;
-
             // Title-bar dragging is provided by WindowChromeBehavior (auto-attached).
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
-                    _chromeBehavior ??= this.FindControl<WindowChrome>("Chrome")?.Behavior;
-                    _chromeBehavior?.AttachGamepadBack(_gamepadHelper);
-                }
-
-                // Owner gamepad suspension is handled by DialogWindowBase.
-
-                // Cap the window's height at "Default Sources" so it never grows to show
-                // Filter Options/Custom Folders too - everything below scrolls instead.
-                var defaultSourcesSection = this.FindControl<StackPanel>("DefaultSourcesSection");
-                var mainScrollViewer = this.FindControl<ScrollViewer>("MainScrollViewer");
-                if (defaultSourcesSection != null && mainScrollViewer != null && defaultSourcesSection.Bounds.Height > 0)
-                {
-                    mainScrollViewer.MaxHeight = defaultSourcesSection.Bounds.Height + 20; // +20 = StackPanel's top margin
-
-                    // Force layout now (synchronously) so DesiredSize reflects the shrunk size
-                    // before DialogCenterHelper re-centers - CenterOwner used the uncapped size.
-                    this.UpdateLayout();
-                }
-            };
+            InitializeDialogPresentation(fitToScreen: true);
 
             // Registered after the Opened handler above so it runs once the height cap is applied.
             InitializeDialogBehavior(owner, dimOwner: true, centerOnOwner: true, suspendOwnerGamepad: true);
 
-            this.Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
-
             LoadCurrentSettings();
+        }
+
+        protected override void OnDialogGamepadHelperCreated(GamepadDialogNavigationHelper helper)
+        {
+            base.OnDialogGamepadHelperCreated(helper);
+            DialogChromeBehavior?.AttachGamepadBack(helper);
+        }
+
+        protected override void OnDialogOpened()
+        {
+            // Cap the window's height at "Default Sources" so it never grows to show
+            // Filter Options/Custom Folders too - everything below scrolls instead.
+            var defaultSourcesSection = this.FindControl<StackPanel>("DefaultSourcesSection");
+            var mainScrollViewer = this.FindControl<ScrollViewer>("MainScrollViewer");
+            if (defaultSourcesSection != null && mainScrollViewer != null && defaultSourcesSection.Bounds.Height > 0)
+            {
+                mainScrollViewer.MaxHeight = defaultSourcesSection.Bounds.Height + 20; // +20 = StackPanel's top margin
+
+                // Force layout now (synchronously) so DesiredSize reflects the shrunk size
+                // before DialogCenterHelper re-centers - CenterOwner used the uncapped size.
+                this.UpdateLayout();
+            }
         }
 
         private void InitializeComponent()

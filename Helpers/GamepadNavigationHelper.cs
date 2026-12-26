@@ -1,15 +1,10 @@
-using System;
-using System.Linq;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 using OptiscalerClient.Views;
-using Avalonia;
 
 namespace OptiscalerClient.Helpers;
 

@@ -1,28 +1,9 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using static OptiscalerClient.Helpers.HttpRetryHelper;
@@ -655,12 +636,6 @@ namespace OptiscalerClient.Services
             if (cell.Contains("❌")) return CompatibilityStatus.NotCompatible;
             if (cell.Contains("💥")) return CompatibilityStatus.SingleOsOnly;
             return CompatibilityStatus.Unconfirmed;
-        }
-
-        private static string StripMarkdownLink(string cell)
-        {
-            // "[Game Name](slug)" -> "Game Name"; plain "Game Name" passes through unchanged.
-            return Regex.Replace(cell.Trim(), @"\[([^\]]*)\]\([^\)]*\)", "$1").Trim();
         }
 
         /// <summary>

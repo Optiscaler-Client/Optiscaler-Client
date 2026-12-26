@@ -35,7 +35,8 @@ The test suite also runs automatically on Ubuntu and Windows for every PR to `ma
 
 Checklist:
 
-- [ ] New source files carry the GPL-3.0-or-later header used by the existing files.
+- [ ] New source files carry the two-line copyright + SPDX header used by the existing files
+      (`// Copyright (C) ...` and `// SPDX-License-Identifier: GPL-3.0-or-later`).
 - [ ] Bug fixes include a regression test where the logic can be tested without Avalonia.
 - [ ] User-facing strings are added to **all 15** language files in `Languages/Strings.*.axaml`
       (one per supported language, including English) and the `LocalizationTests` key-parity test

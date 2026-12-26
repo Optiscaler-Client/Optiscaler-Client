@@ -1,49 +1,20 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using System.Collections.ObjectModel;
 using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
 using OptiscalerClient.Views.Presentation;
 using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 namespace OptiscalerClient.Views
 {

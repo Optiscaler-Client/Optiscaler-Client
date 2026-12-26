@@ -1,11 +1,6 @@
-using System;
-using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services
 {

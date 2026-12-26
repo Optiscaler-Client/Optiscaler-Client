@@ -1,26 +1,10 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Views
@@ -29,9 +13,8 @@ namespace OptiscalerClient.Views
     {
         private readonly ComponentManagementService _componentService;
         private bool _isLoading;
-        private GamepadDialogNavigationHelper? _gamepadHelper;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public ProxySettingsWindow()
         {
@@ -45,27 +28,7 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             InitializeDialogBehavior(owner);
             _componentService = componentService;
-
-            this.Opacity = 0;
-
-            DialogChromeHelper.AttachTitleBarDrag(this);
-
-            this.Opened += (s, e) =>
-            {
-                DialogChromeHelper.ApplyFadeIn(this);
-
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, null);
-                }
-
-            };
-
-            this.Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+            InitializeDialogPresentation();
 
             LoadCurrentSettings();
         }

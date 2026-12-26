@@ -1,9 +1,7 @@
-using System;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
-using Avalonia.Media;
 using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Helpers

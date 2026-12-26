@@ -68,6 +68,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/FakeHttpHandler.cs" Link="Shared/FakeHttpHandler.cs" />
+    <Compile Include="../Shared/TestHttp.cs" Link="Shared/TestHttp.cs" />
     <Compile Include="../Shared/TestJsonAssertions.cs" Link="Shared/TestJsonAssertions.cs" />
     <Compile Include="../Shared/TestModelFactories.cs" Link="Shared/TestModelFactories.cs" />
   </ItemGroup>

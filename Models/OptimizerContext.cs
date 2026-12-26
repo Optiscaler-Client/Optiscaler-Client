@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Models

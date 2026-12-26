@@ -35,13 +35,8 @@ public class GameScannerInfrastructureTests
         }
     }
 
-    private static Game SampleGame() => new()
-    {
-        Name = "Sample",
-        Platform = GamePlatform.Steam,
-        InstallPath = "/games/sample",
-        AppId = "12345"
-    };
+    private static Game SampleGame() =>
+        TestModelFactories.Game("Sample", "/games/sample", appId: "12345");
 
     [Fact]
     public async Task ScanAsync_ForwardsTokenAndKeepsScanResultFields()

@@ -1,19 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Threading;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
 
 namespace OptiscalerClient.Views;
 
@@ -361,9 +352,6 @@ public partial class BulkInstallWindow
     {
         UpdateSelectionCount();
     }
-
-    private static Border CreateFsr4VariantBadge(Fsr4DllVariant variant)
-        => VersionComboHelper.CreateFsr4VariantBadge(variant, centerVertically: false);
 
     private void PopulateOptiPatcherComboBox()
     {

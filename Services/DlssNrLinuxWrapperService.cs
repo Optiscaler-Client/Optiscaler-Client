@@ -1,31 +1,10 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models;
 using OptiscalerClient.Services.DlssNr;
 
 namespace OptiscalerClient.Services
@@ -58,58 +37,23 @@ namespace OptiscalerClient.Services
     /// the UI wherever this is offered, and never used on Windows (danielblnc's own installer is used
     /// there directly, see DlssNrOnAmdService).
     /// </summary>
-    public class DlssNrLinuxWrapperService
+    public class DlssNrLinuxWrapperService : DlssNrReleaseServiceBase
     {
-        private const string RepoOwner = "bulacha3";
-        private const string RepoName = "DLSS-NR-on-AMD-Linux";
-        private const string AssetName = "dlssnr-linux-portable.tar.gz";
         public const string ExtractedFolderName = "dlssnr-linux-portable";
 
-        private readonly IReleaseCatalog _releases;
-        private readonly IReleaseDownloader _downloads;
         private readonly IDiagnosticSink _log = AppServices.Diagnostics;
 
+        // Cache file renamed with the switch from guentra's fork to bulacha3's, so guentra's
+        // cached release list is never offered again.
         public DlssNrLinuxWrapperService()
+            : base(new DlssNrLinuxReleasePolicy(), AppServices.Diagnostics,
+                "DlssNrLinuxWrapper", "dlssnr_linux_fork_releases_cache.json")
         {
-            var baseDir = AppPaths.GetAppDataRoot();
-            var cacheDir = Path.Combine(baseDir, "Cache", "DlssNrLinuxWrapper");
-            // Renamed with the switch from guentra's fork to bulacha3's, so guentra's cached release
-            // list is never offered again.
-            var releasesCacheFile = Path.Combine(baseDir, "dlssnr_linux_fork_releases_cache.json");
-
-            var policy = new DlssNrLinuxReleasePolicy();
-            Func<HttpClient> httpClient = () => NetworkService.GetHttpClient();
-            _releases = new ReleaseCatalog(policy, httpClient, _log, releasesCacheFile);
-            _downloads = new ReleaseDownloader(_releases, policy, httpClient, _log, cacheDir);
         }
-
-        // ── Release listing (GitHub Releases API) ──────────────────────────────────────
-
-        public Task<List<DlssNrOnAmdRelease>> GetReleasesAsync(bool forceRefresh = false)
-            => _releases.GetReleasesAsync(forceRefresh);
 
         // ── Download + cache ────────────────────────────────────────────────────────────
 
-        public string CacheRootPath => _downloads.CacheRootPath;
-
-        public string GetCachePath(string version) => _downloads.GetCachePath(version);
-
         public string GetCachedTarPath(string version) => _downloads.GetCachedAssetPath(version);
-
-        public bool IsCached(string version) => _downloads.IsCached(version);
-
-        public bool IsDownloading(string version) => _downloads.IsDownloading(version);
-
-        public void DeleteCache(string version) => _downloads.DeleteCache(version);
-
-        public List<string> GetDownloadedVersions() => _downloads.GetDownloadedVersions();
-
-        /// <summary>Downloads the tar.gz for the given version if not already cached, verifying its
-        /// SHA256 against the release's own ".sha256" sidecar when available. Mirrors
-        /// DlssNrOnAmdService.DownloadAsync's shape exactly (shared in-flight-task dictionary, never
-        /// silently overwrites a cached file on a hash mismatch).</summary>
-        public Task<string> DownloadAsync(string version, IProgress<double>? progress = null)
-            => _downloads.DownloadAsync(version, progress);
 
         // ── Extraction ──────────────────────────────────────────────────────────────────
 
@@ -327,8 +271,7 @@ namespace OptiscalerClient.Services
 
             if (exitCode != 0)
             {
-                var rawError = stderr.Split('\n').FirstOrDefault(l => l.StartsWith("Error:", StringComparison.Ordinal))?.Trim()
-                    ?? (string.IsNullOrWhiteSpace(stderr) ? $"Installer exited with code {exitCode}." : stderr.Trim());
+                var rawError = FormatFailure(stderr, exitCode, "Installer");
                 _log.Log($"[DlssNrLinuxWrapper] install failed (exit {exitCode}): {rawError}");
                 return new LinuxWrapperInstallResult(false, null, null, null, new List<string>(), rawError);
             }
@@ -454,11 +397,15 @@ namespace OptiscalerClient.Services
                 return (true, null);
             }
 
-            var rawError = stderr.Split('\n').FirstOrDefault(l => l.StartsWith("Error:", StringComparison.Ordinal))?.Trim()
-                ?? (string.IsNullOrWhiteSpace(stderr) ? $"Uninstaller exited with code {exitCode}." : stderr.Trim());
+            var rawError = FormatFailure(stderr, exitCode, "Uninstaller");
             _log.Log($"[DlssNrLinuxWrapper] uninstall failed (exit {exitCode}): {rawError}");
             return (false, rawError);
         }
+
+        /// <summary>First "Error: ..." line from stderr, else trimmed stderr, else exit code.</summary>
+        private static string FormatFailure(string stderr, int exitCode, string toolName) =>
+            stderr.Split('\n').FirstOrDefault(l => l.StartsWith("Error:", StringComparison.Ordinal))?.Trim()
+            ?? (string.IsNullOrWhiteSpace(stderr) ? $"{toolName} exited with code {exitCode}." : stderr.Trim());
 
         // ── Host requirements (Python 3.11+, gcc/g++) ────────────────────────────────────
 

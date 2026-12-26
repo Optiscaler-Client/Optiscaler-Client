@@ -1,8 +1,5 @@
-using System;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -289,20 +286,6 @@ public partial class GamepadNavigationHelper
 
         list.SelectedIndex = targetIndex;
         FocusListItem(list, targetIndex);
-    }
-
-    /// <summary>
-    /// Returns true when <paramref name="focused"/> is inside the first
-    /// ListBoxItem of <paramref name="listBox"/>, so pressing Up should
-    /// escape to the header rather than stay in the list.
-    /// </summary>
-    private static bool IsAtFirstListItem(ListBox listBox, IInputElement? focused)
-    {
-        if (focused is not Visual v) return true;
-        var firstItem = listBox.ContainerFromIndex(0) as ListBoxItem;
-        if (firstItem == null) return true;
-        return v == firstItem
-            || v.GetVisualAncestors().OfType<Visual>().Contains(firstItem);
     }
 
     private bool IsGridViewActive()

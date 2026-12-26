@@ -2,23 +2,16 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using OptiscalerClient.Models;
 using Avalonia.Markup.Xaml;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Views.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace OptiscalerClient.Views
 {
     public partial class ConfirmDialog : DialogWindowBase
     {
-        private GamepadDialogNavigationHelper? _gamepadHelper;
         private WindowChrome? _chrome;
         private WindowChromeBehavior? _chromeBehavior;
         private string? _linkUrl;
@@ -66,7 +59,6 @@ namespace OptiscalerClient.Views
             // 100% Flicker-free startup strategy:
             // 1. Invisible and at targeted position before becoming visible.
             // 2. No SystemDecorations to avoid OS frame jumps.
-            this.Opacity = 0;
             this.Position = owner?.Position ?? new PixelPoint(0, 0); // Temporary but doesn't matter yet
 
             DialogCenterHelper.PlaceInitial(this, owner, 440, 220);
@@ -139,50 +131,49 @@ namespace OptiscalerClient.Views
                     : defaultBrush;
             }
 
-            this.Opened += (s, e) =>
-            {
-                // Force OS-level activation for this borderless (SystemDecorations="None")
-                // window. Without it, the very first click after the dialog appears can be
-                // consumed by Windows just to activate the window instead of reaching the
-                // button underneath the cursor — most noticeable on BtnConfirm, since the
-                // dialog opens centered over the owner where the mouse already sits after
-                // clicking the triggering action.
-                this.Activate();
+            InitializeDialogPresentation();
+        }
 
-                DialogChromeHelper.ApplyFadeIn(this);
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, null);
-                    _gamepadHelper.GamepadModeActiveChanged += OnGamepadModeActiveChanged;
+        protected override void OnDialogOpening()
+        {
+            // Force OS-level activation for this borderless (SystemDecorations="None")
+            // window. Without it, the very first click after the dialog appears can be
+            // consumed by Windows just to activate the window instead of reaching the
+            // button underneath the cursor — most noticeable on BtnConfirm, since the
+            // dialog opens centered over the owner where the mouse already sits after
+            // clicking the triggering action.
+            Activate();
+        }
 
-                    // Start already in whatever mode the owner window was in,
-                    // instead of always defaulting to mouse mode until the
-                    // user presses something inside this new dialog — see
-                    // gamepad_implementation_log.md, section 25.
-                    if (owner is IGamepadInputHost seedHost)
-                        _gamepadHelper.SeedGamepadModeActive(seedHost.IsGamepadModeActive);
+        protected override void OnDialogGamepadHelperCreated(GamepadDialogNavigationHelper helper)
+        {
+            helper.GamepadModeActiveChanged += OnGamepadModeActiveChanged;
 
-                    // 'B' now goes through the shared behavior's animated false-close,
-                    // matching the title-bar close button and BtnCancel.
-                    _chromeBehavior?.AttachGamepadBack(_gamepadHelper, () => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(HookChrome)));
-                }
+            // Start already in whatever mode the owner window was in,
+            // instead of always defaulting to mouse mode until the
+            // user presses something inside this new dialog — see
+            // gamepad_implementation_log.md, section 25.
+            if (DialogOwner is IGamepadInputHost seedHost)
+                helper.SeedGamepadModeActive(seedHost.IsGamepadModeActive);
 
-                // Give an explicit starting focus so the first D-Pad/A press
-                // has a predictable target instead of relying on whatever
-                // (if anything) Avalonia auto-focused on open.
-                (btnConfirm ?? btnCancel)?.Focus(NavigationMethod.Directional);
+            // 'B' now goes through the shared behavior's animated false-close,
+            // matching the title-bar close button and BtnCancel.
+            _chromeBehavior?.AttachGamepadBack(helper, () => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(HookChrome)));
+        }
 
-                // Owner gamepad suspension is handled by DialogWindowBase for the
-                // exact lifetime of the dialog (see InitializeDialogBehavior).
-            };
+        protected override void OnDialogOpened()
+        {
+            // Give an explicit starting focus so the first D-Pad/A press
+            // has a predictable target instead of relying on whatever
+            // (if anything) Avalonia auto-focused on open.
+            var btnConfirm = this.FindControl<Button>("BtnConfirm");
+            var btnCancel = this.FindControl<Button>("BtnCancel");
+            (btnConfirm ?? btnCancel)?.Focus(NavigationMethod.Directional);
+        }
 
-            this.Closed += (s, e) =>
-            {
-                if (_gamepadHelper != null)
-                    _gamepadHelper.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+        protected override void OnDialogClosed()
+        {
+            DialogGamepadHelper?.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
         }
 
         private CheckBox[] _optionBoxes = [];

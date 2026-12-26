@@ -1,46 +1,16 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
-
-using Avalonia.Layout;
 using OptiscalerClient.Services;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Views.Presentation;
 using Avalonia.Input;
-using Avalonia.VisualTree;
 
 namespace OptiscalerClient.Views
 {
@@ -94,7 +64,6 @@ namespace OptiscalerClient.Views
 
         private AmdNrBridgeService _amdNrBridgeService => _viewServices.AmdNrBridge;
         private string? _pendingCoverPath;
-        private readonly string? _originalCoverPath;
         private const string NewProfileTag = "__NEW_PROFILE__";
         private bool _isUpdatingProfiles;
         // CmbSetupNr_SelectionChanged deliberately runs for programmatic selections too (its
@@ -446,7 +415,6 @@ namespace OptiscalerClient.Views
             WindowScreenFitHelper.FitToScreen(this);
             _game = game;
             _ownerWindow = owner;
-            _originalCoverPath = game.CoverImageUrl;
 
             // Frameless centering logic
             this.Opacity = 0;

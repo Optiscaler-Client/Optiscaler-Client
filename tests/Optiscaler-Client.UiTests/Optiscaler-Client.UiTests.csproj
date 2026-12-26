@@ -31,6 +31,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Optiscaler-Client.Tests/TempDirectoryFixture.cs" Link="TestInfrastructure/TempDirectoryFixture.cs" />
+    <Compile Include="../Shared/TestModelFactories.cs" Link="TestInfrastructure/TestModelFactories.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="../../Languages/**" Link="Languages/%(RecursiveDir)%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

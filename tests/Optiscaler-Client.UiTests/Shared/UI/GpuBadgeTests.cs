@@ -37,13 +37,8 @@ public class GpuBadgeTests
     {
         // Arrange
         const string gpuName = "NVIDIA GeForce RTX 4090";
-        var fakeService = new FakeGpuDetectionService(new GpuInfo
-        {
-            Name = gpuName,
-            Vendor = GpuVendor.NVIDIA,
-            VideoMemoryBytes = 24ul * 1024 * 1024 * 1024,
-            DriverVersion = "560.00"
-        });
+        var fakeService = new FakeGpuDetectionService(
+            TestModelFactories.Gpu(GpuVendor.NVIDIA, gpuName, memoryGb: 24, driverVersion: "560.00"));
 
         // Act
         var window = new MainWindow(fakeService);
@@ -122,12 +117,8 @@ public class GpuBadgeTests
     {
         // Arrange
         const string gpuName = "AMD Radeon RX 6700 XT";
-        var fakeService = new FakeGpuDetectionService(new GpuInfo
-        {
-            Name = gpuName,
-            Vendor = GpuVendor.AMD,
-            VideoMemoryBytes = 12ul * 1024 * 1024 * 1024
-        });
+        var fakeService = new FakeGpuDetectionService(
+            TestModelFactories.Gpu(GpuVendor.AMD, gpuName, memoryGb: 12));
 
         // Act
         var window = new MainWindow(fakeService);
@@ -161,12 +152,8 @@ public class GpuBadgeTests
     {
         // Arrange
         const string gpuName = "Intel Arc A770";
-        var fakeService = new FakeGpuDetectionService(new GpuInfo
-        {
-            Name = gpuName,
-            Vendor = GpuVendor.Intel,
-            VideoMemoryBytes = 16ul * 1024 * 1024 * 1024
-        });
+        var fakeService = new FakeGpuDetectionService(
+            TestModelFactories.Gpu(GpuVendor.Intel, gpuName, memoryGb: 16));
 
         // Act
         var window = new MainWindow(fakeService);
@@ -193,12 +180,8 @@ public class GpuBadgeTests
     {
         // Arrange
         const string gpuName = "NVIDIA GeForce RTX 4080";
-        var fakeService = new FakeGpuDetectionService(new GpuInfo
-        {
-            Name = gpuName,
-            Vendor = GpuVendor.NVIDIA,
-            VideoMemoryBytes = 16ul * 1024 * 1024 * 1024
-        });
+        var fakeService = new FakeGpuDetectionService(
+            TestModelFactories.Gpu(GpuVendor.NVIDIA, gpuName, memoryGb: 16));
 
         // Act
         var window = new MainWindow(fakeService);
@@ -225,12 +208,8 @@ public class GpuBadgeTests
     {
         // Arrange
         const string gpuName = "AMD Radeon RX 7900 XTX";
-        var fakeService = new FakeGpuDetectionService(new GpuInfo
-        {
-            Name = gpuName,
-            Vendor = GpuVendor.AMD,
-            VideoMemoryBytes = 24ul * 1024 * 1024 * 1024
-        });
+        var fakeService = new FakeGpuDetectionService(
+            TestModelFactories.Gpu(GpuVendor.AMD, gpuName, memoryGb: 24));
 
         // Act
         var window = new MainWindow(fakeService);

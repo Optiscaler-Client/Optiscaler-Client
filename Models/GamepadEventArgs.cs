@@ -1,5 +1,3 @@
-using System;
-
 namespace OptiscalerClient.Models;
 
 public class GamepadEventArgs : EventArgs

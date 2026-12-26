@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -37,9 +33,8 @@ namespace OptiscalerClient.Views
         private readonly ComponentManagementService _componentService;
         private readonly List<DriveToggle> _driveToggles = new();
         private readonly ScanSourcesFormHelper _scanSourcesForm;
-        private GamepadDialogNavigationHelper? _gamepadHelper;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public InitialScanPromptWindow()
         {
@@ -53,64 +48,35 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             InitializeDialogBehavior(owner);
-            WindowScreenFitHelper.FitToScreen(this);
             _componentService = componentService;
             _scanSourcesForm = new ScanSourcesFormHelper(this, normalizeFolders: false, logContext: "ScanPrompt");
-
-            this.Opacity = 0;
-
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-            }
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
-                }
-
-                // Cap the window's height so it covers everything from the top of this dialog's
-                // content (Refresh covers only + Filter Options) through the bottom of "Drives to
-                // Scan" - Sources/Custom Folders below that scroll instead of growing the window.
-                var contentRoot = this.FindControl<StackPanel>("MainScrollContent");
-                var drivesSection = this.FindControl<StackPanel>("DrivesToScanSection");
-                var mainScrollViewer = this.FindControl<ScrollViewer>("MainScrollViewer");
-                var drivesBottom = (contentRoot != null && drivesSection != null && drivesSection.Bounds.Height > 0)
-                    ? drivesSection.TranslatePoint(new Point(0, drivesSection.Bounds.Height), contentRoot)
-                    : null;
-                if (mainScrollViewer != null && drivesBottom.HasValue)
-                {
-                    mainScrollViewer.MaxHeight = drivesBottom.Value.Y + 20; // +20 = content StackPanel's top margin
-
-                    // Force layout now (synchronously) so DesiredSize reflects the shrunk size
-                    // before DialogCenterHelper re-centers - CenterOwner used the uncapped size.
-                    this.UpdateLayout();
-                }
-            };
-
-            // Registered after the Opened handler above so it runs once the height cap is applied.
-            DialogCenterHelper.Register(this, owner);
-
-            this.Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+            InitializeDialogPresentation(fitToScreen: true, centerOnOwner: owner);
 
             ApplyTitleText(isFirstTime);
             LoadCurrentSettings();
             PopulateDrives();
             LoadCustomFolders();
+        }
+
+        protected override void OnDialogOpened()
+        {
+            // Cap the window's height so it covers everything from the top of this dialog's
+            // content (Refresh covers only + Filter Options) through the bottom of "Drives to
+            // Scan" - Sources/Custom Folders below that scroll instead of growing the window.
+            var contentRoot = this.FindControl<StackPanel>("MainScrollContent");
+            var drivesSection = this.FindControl<StackPanel>("DrivesToScanSection");
+            var mainScrollViewer = this.FindControl<ScrollViewer>("MainScrollViewer");
+            var drivesBottom = (contentRoot != null && drivesSection != null && drivesSection.Bounds.Height > 0)
+                ? drivesSection.TranslatePoint(new Point(0, drivesSection.Bounds.Height), contentRoot)
+                : null;
+            if (mainScrollViewer != null && drivesBottom.HasValue)
+            {
+                mainScrollViewer.MaxHeight = drivesBottom.Value.Y + 20; // +20 = content StackPanel's top margin
+
+                // Force layout now (synchronously) so DesiredSize reflects the shrunk size
+                // before DialogCenterHelper re-centers - CenterOwner used the uncapped size.
+                this.UpdateLayout();
+            }
         }
 
         private void InitializeComponent()

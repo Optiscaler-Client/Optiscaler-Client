@@ -1,26 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Collections.Generic;
-using System.Globalization;
 using System.Text.Json;
-using System.Threading;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services.Installation;
@@ -42,7 +23,6 @@ namespace OptiscalerClient.Services
         private readonly IResidualArtifactCleaner _cleaner;
 
         private static readonly string[] KnownOptiscalerArtifacts = InstallationArtifactCatalog.KnownOptiscalerArtifacts;
-        private static readonly string[] KnownPluginAsiFileNames = InstallationArtifactCatalog.KnownPluginAsiFileNames;
         private static readonly string[] KnownOptiscalerDirectories = InstallationArtifactCatalog.KnownOptiscalerDirectories;
         private const string AgilitySdkDirectoryName = InstallationArtifactCatalog.AgilitySdkDirectoryName;
 
@@ -899,18 +879,7 @@ namespace OptiscalerClient.Services
         private static void RemovePluginsDirIfEmpty(string dir, ITransactionJournal? rollbackJournal = null) =>
             AppServices.CreateResidualCleaner().RemovePluginsDirIfEmpty(dir, rollbackJournal);
 
-        private List<KeyFileSnapshot> CapturePreInstallKeySnapshot(string gameDir, string injectionDllName) =>
-            _cleaner.CapturePreInstallKeySnapshot(gameDir, injectionDllName);
-
         private static string? ComputeSha256(string filePath) => InstallationFileOps.ComputeSha256(filePath);
-
-        private static bool LooksLikeReshadeDll(string path) => InstallationFileOps.LooksLikeReshadeDll(path);
-
-        private static void SaveManifest(string manifestPath, InstallationManifest manifest)
-        {
-            var manifestJson = JsonSerializer.Serialize(manifest, OptimizerContext.Default.InstallationManifest);
-            File.WriteAllText(manifestPath, manifestJson);
-        }
 
         private RollbackResult RollbackFailedInstall(string gameDir, string backupDir, InstallationManifest manifest) =>
             _backups.RollbackFailedInstall(gameDir, backupDir, manifest);
@@ -1231,122 +1200,6 @@ namespace OptiscalerClient.Services
             _diagnostics.Log($"[Uninstall][ForceClean] Final sweep completed. Files removed: {deletedCount}");
         }
 
-        /// <summary>
-        /// Compares the actual files in the cached OptiScaler version (and component caches)
-        /// against what remains in the game directory. Any file whose name matches a cached
-        /// file is deleted unconditionally. This catches files not in KnownOptiscalerArtifacts
-        /// (e.g. new DLLs added in future OptiScaler versions, setup scripts, readme files,
-        /// subdirectories like D3D12_Optiscaler/, Licenses/, etc.).
-        /// </summary>
-        private void SweepResidualFilesFromCache(string gameDir, InstallationManifest? manifest)
-        {
-            var componentService = AppServices.Components;
-            var cacheDirs = new List<string>();
-
-            // Resolve the OptiScaler version cache directory
-            var version = manifest?.OptiscalerVersion;
-            if (!string.IsNullOrEmpty(version))
-            {
-                var optiCachePath = componentService.GetOptiScalerCachePath(version);
-                if (Directory.Exists(optiCachePath))
-                    cacheDirs.Add(optiCachePath);
-            }
-
-            // Also check Fakenvapi, NukemFG, Extras and OptiPatcher caches
-            var fakenvapiCache = componentService.GetFakenvapiCachePath();
-            if (Directory.Exists(fakenvapiCache))
-                cacheDirs.Add(fakenvapiCache);
-
-            var nukemCache = componentService.GetNukemFGCachePath();
-            if (Directory.Exists(nukemCache))
-                cacheDirs.Add(nukemCache);
-
-            if (cacheDirs.Count == 0)
-            {
-                _diagnostics.Log("[Uninstall][CacheSweep] No cache directories found — skipping cache-based sweep.");
-                return;
-            }
-
-            // Build the set of relative paths from all cache directories
-            var cachedRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var cacheDir in cacheDirs)
-            {
-                try
-                {
-                    foreach (var entry in Directory.GetFileSystemEntries(cacheDir, "*", SearchOption.AllDirectories))
-                    {
-                        var relativePath = Path.GetRelativePath(cacheDir, entry);
-                        cachedRelativePaths.Add(relativePath);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _diagnostics.Log($"[Uninstall][CacheSweep] Error enumerating cache dir '{cacheDir}': {ex.Message}");
-                }
-            }
-
-            if (cachedRelativePaths.Count == 0)
-            {
-                _diagnostics.Log("[Uninstall][CacheSweep] Cache directories are empty — skipping.");
-                return;
-            }
-
-            // Collect all game directories to scan (main + Phoenix/UE5 subdirs)
-            var dirsToScan = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { gameDir };
-            var phoenixDir = DetectCorrectInstallDirectory(gameDir);
-            if (!phoenixDir.Equals(gameDir, StringComparison.OrdinalIgnoreCase))
-                dirsToScan.Add(phoenixDir);
-
-            var deletedCount = 0;
-
-            foreach (var dir in dirsToScan)
-            {
-                foreach (var relativePath in cachedRelativePaths)
-                {
-                    var fullPath = Path.Combine(dir, relativePath);
-
-                    // Delete files
-                    try
-                    {
-                        if (File.Exists(fullPath))
-                        {
-                            File.Delete(fullPath);
-                            deletedCount++;
-                            _diagnostics.Log($"[Uninstall][CacheSweep] Deleted residual file: {relativePath}");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _diagnostics.Log($"[Uninstall][CacheSweep] Could not delete '{relativePath}': {ex.Message}");
-                    }
-                }
-
-                // Delete directories that came from the cache (deepest first)
-                var cachedDirs = cachedRelativePaths
-                    .Select(p => Path.Combine(dir, p))
-                    .Where(p => Directory.Exists(p))
-                    .OrderByDescending(p => p.Length);
-
-                foreach (var dirPath in cachedDirs)
-                {
-                    try
-                    {
-                        if (Directory.Exists(dirPath) && !Directory.EnumerateFileSystemEntries(dirPath).Any())
-                        {
-                            Directory.Delete(dirPath, false);
-                            _diagnostics.Log($"[Uninstall][CacheSweep] Removed empty directory: {Path.GetRelativePath(dir, dirPath)}");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _diagnostics.Log($"[Uninstall][CacheSweep] Could not remove directory: {ex.Message}");
-                    }
-                }
-            }
-
-            _diagnostics.Log($"[Uninstall][CacheSweep] Cache comparison sweep completed. Residual files removed: {deletedCount}");
-        }
-
         /// <summary>Compatibility alias retained for the uninstall/HelixSR call sites; the real
         /// transaction journal is now a collaborator shared with the install orchestrator.</summary>
         private sealed class InstallationRollbackJournal : TransactionJournal
@@ -1358,17 +1211,6 @@ namespace OptiscalerClient.Services
             InstallationFileOps.TryRestoreFromBackup(gameDir, backupDir, relativePath, backupRelativePath);
 
         private static bool TryDeleteFileIfExists(string fullPath) => InstallationFileOps.TryDeleteFileIfExists(fullPath);
-
-        /// <summary>
-        /// Determines the correct installation directory for games based on user rules.
-        /// </summary>
-        /// <summary>
-        /// Checks whether an executable sits directly under a "Binaries/Win64" folder (Unreal Engine's
-        /// shipping layout), independent of the OS path separator. Directory.GetFiles returns '\' on
-        /// Windows and '/' on Linux, so a literal @"Binaries\Win64" substring check never matches on
-        /// Linux/SteamOS — comparing folder names instead keeps this working on both.
-        /// </summary>
-        private static bool IsUnderBinariesWin64(string exePath) => GameLayoutResolver.IsUnderBinariesWin64(exePath);
 
         public string? DetermineInstallDirectory(Game game) => _layout.DetermineInstallDirectory(game);
 

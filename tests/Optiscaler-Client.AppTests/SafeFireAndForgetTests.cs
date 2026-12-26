@@ -1,21 +1,9 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Services;
+using OptiscalerClient.Tests;
 using Xunit;
 
 namespace OptiscalerClient.AppTests;
@@ -43,7 +31,7 @@ public sealed class SafeFireAndForgetTests
     [Fact]
     public async Task Run_ReportsExceptionToDiagnosticsAndOnError()
     {
-        var sink = new CapturingSink();
+        var sink = new CapturingDiagnosticSink();
         AppServices.UseDiagnostics(sink);
         try
         {
@@ -71,7 +59,7 @@ public sealed class SafeFireAndForgetTests
     [Fact]
     public async Task Run_ReportsSynchronousThrowWithoutEscaping()
     {
-        var sink = new CapturingSink();
+        var sink = new CapturingDiagnosticSink();
         AppServices.UseDiagnostics(sink);
         try
         {
@@ -94,7 +82,7 @@ public sealed class SafeFireAndForgetTests
     [Fact]
     public async Task Run_ContainsThrowingOnErrorCallbackAndLogsIt()
     {
-        var sink = new CapturingSink();
+        var sink = new CapturingDiagnosticSink();
         AppServices.UseDiagnostics(sink);
         try
         {
@@ -132,7 +120,7 @@ public sealed class SafeFireAndForgetTests
     [Fact]
     public async Task RunAsync_CatchesAndReportsExceptionLikeAsyncVoidWrapper()
     {
-        var sink = new CapturingSink();
+        var sink = new CapturingDiagnosticSink();
         AppServices.UseDiagnostics(sink);
         try
         {
@@ -166,26 +154,5 @@ public sealed class SafeFireAndForgetTests
     public async Task RunAsync_NullActionThrowsArgumentNullException()
     {
         await Assert.ThrowsAsync<ArgumentNullException>(() => SafeFireAndForget.RunAsync(null!));
-    }
-
-    private sealed class CapturingSink : IDiagnosticSink
-    {
-        private readonly object _lock = new();
-        private readonly List<string> _messages = new();
-
-        public IReadOnlyList<string> Messages
-        {
-            get { lock (_lock) return _messages.ToArray(); }
-        }
-
-        public void Log(string message)
-        {
-            lock (_lock) _messages.Add(message);
-        }
-
-        public void Log(Func<string> messageFactory)
-        {
-            Log(messageFactory());
-        }
     }
 }

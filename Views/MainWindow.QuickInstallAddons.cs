@@ -1,29 +1,11 @@
 // Phase 3 split: quick-install add-on helpers.
 using Avalonia.Media;
 using Avalonia.Threading;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
-using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 
 

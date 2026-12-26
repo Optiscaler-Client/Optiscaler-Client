@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using Avalonia;
 using Avalonia.Animation;
@@ -23,8 +10,6 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
-using System;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views
@@ -54,9 +39,8 @@ namespace OptiscalerClient.Views
         private readonly Border[] _dots = new Border[Steps.Length];
         private int _currentStep;
         private int _transitionId;
-        private GamepadDialogNavigationHelper? _gamepadHelper;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public QuickTourWindow()
         {
@@ -68,12 +52,6 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             InitializeDialogBehavior(owner, centerOnOwner: true);
-            WindowScreenFitHelper.FitToScreen(this);
-
-            // Flicker-free startup: start invisible, show after positioning
-            Opacity = 0;
-
-            DialogChromeHelper.AttachTitleBarDrag(this);
 
             // Start from an explicit transform so the first slide animates instead of jumping from null.
             var content = this.FindControl<StackPanel>("PnlStepContent");
@@ -81,21 +59,12 @@ namespace OptiscalerClient.Views
 
             BuildDots();
             ShowStep(0);
+            InitializeDialogPresentation(fitToScreen: true);
+        }
 
-            Opened += (s, e) =>
-            {
-                DialogChromeHelper.ApplyFadeIn(this);
-
-                _gamepadHelper ??= new GamepadDialogNavigationHelper(this, null);
-
-                this.FindControl<Button>("BtnNext")?.Focus();
-            };
-
-            Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+        protected override void OnDialogOpened()
+        {
+            this.FindControl<Button>("BtnNext")?.Focus();
         }
 
         private void InitializeComponent()

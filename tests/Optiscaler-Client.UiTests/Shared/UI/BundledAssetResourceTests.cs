@@ -12,13 +12,11 @@ public class BundledAssetResourceTests
     [AvaloniaFact]
     public void AppLoadsBundledJsonConfigsFromEmbeddedResources_EvenFromEmptyWorkingDirectory()
     {
+        using var fixture = new TempDirectoryFixture("empty-cwd");
         var originalWorkingDirectory = Directory.GetCurrentDirectory();
-        var emptyDirectory = Path.Combine(
-            Path.GetTempPath(), "optiscaler-empty-cwd-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(emptyDirectory);
         try
         {
-            Directory.SetCurrentDirectory(emptyDirectory);
+            Directory.SetCurrentDirectory(fixture.Root);
 
             string[] jsonFiles =
             [
@@ -44,7 +42,6 @@ public class BundledAssetResourceTests
         finally
         {
             Directory.SetCurrentDirectory(originalWorkingDirectory);
-            try { Directory.Delete(emptyDirectory, recursive: true); } catch { /* best effort */ }
         }
     }
 }

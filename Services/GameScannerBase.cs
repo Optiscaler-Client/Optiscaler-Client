@@ -22,4 +22,23 @@ public abstract class GameScannerBase : IGameScanner
 
     /// <summary>Performs the platform-specific, synchronous discovery work.</summary>
     protected abstract List<Game> ScanCore(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds a discovered game only when it has a non-empty name and install path that still
+    /// exists on disk. Scanners that read metadata from registries/manifests all share this
+    /// final installed-check so they never emit stale entries.
+    /// </summary>
+    protected static bool TryAddInstalledGame(List<Game> games, Game? game)
+    {
+        if (game is null ||
+            string.IsNullOrEmpty(game.Name) ||
+            string.IsNullOrEmpty(game.InstallPath) ||
+            !Directory.Exists(game.InstallPath))
+        {
+            return false;
+        }
+
+        games.Add(game);
+        return true;
+    }
 }

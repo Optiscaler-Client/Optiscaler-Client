@@ -1,4 +1,3 @@
-using System;
 using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services;

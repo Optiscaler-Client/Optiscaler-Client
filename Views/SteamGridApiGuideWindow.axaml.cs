@@ -1,20 +1,14 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using OptiscalerClient.Helpers;
-using System;
 using System.Diagnostics;
-using System.Threading.Tasks;
 
 namespace OptiscalerClient.Views
 {
     public partial class SteamGridApiGuideWindow : DialogWindowBase, IGamepadInputHost
     {
-        private GamepadDialogNavigationHelper? _gamepadHelper;
-
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public SteamGridApiGuideWindow()
         {
@@ -26,29 +20,9 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             InitializeDialogBehavior(owner);
-            WindowScreenFitHelper.FitToScreen(this);
-
-            Opacity = 0;
+            InitializeDialogPresentation(fitToScreen: true);
 
             DialogCenterHelper.PlaceInitial(this, owner, 600, 520);
-            DialogChromeHelper.AttachTitleBarDrag(this);
-
-            Opened += (s, e) =>
-            {
-                DialogChromeHelper.ApplyFadeIn(this);
-
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
-                }
-
-            };
-
-            Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
         }
 
         private void InitializeComponent()

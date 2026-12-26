@@ -1,24 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.IO.Compression;
-using System.Linq;
 using OptiscalerClient.Helpers;
 using SharpCompress.Archives;
 
@@ -98,19 +81,52 @@ public sealed class SafeArchiveExtractor : ISafeArchiveExtractor
         foreach (var entry in archive.Entries)
         {
             if (string.IsNullOrEmpty(entry.Name)) continue; // directory marker
-            if (SafeArchivePath.IsZipSymlink(entry.ExternalAttributes))
-                throw new InvalidDataException($"Zip symlink entry '{entry.FullName}' is not allowed.");
-            budget.CountEntry();
-            var destPath = SafeArchivePath.Resolve(destinationDir, entry.FullName);
-            SafeArchivePath.EnsureNoLinkSegments(destinationDir, destPath);
-            var parent = Path.GetDirectoryName(destPath);
-            if (parent != null && !Directory.Exists(parent)) Directory.CreateDirectory(parent);
-            using var entryStream = entry.Open();
-            using var fileStream = File.Create(destPath);
-            CopyBounded(entryStream, fileStream, budget);
+            ExtractZipEntry(entry, entry.FullName, destinationDir, commonPrefix: null, budget: budget);
             count++;
         }
         return count;
+    }
+
+    /// <summary>Extracts a release zip flat, dropping its single top-level folder after
+    /// normalizing Windows separators; shares validation/bounds/copying with ExtractZipSafely.</summary>
+    internal static void ExtractFlatZip(string zipPath, string destinationDir)
+    {
+        Directory.CreateDirectory(destinationDir);
+        using var archive = ZipFile.OpenRead(zipPath);
+        var entries = archive.Entries
+            .Select(e => (Entry: e, Key: e.FullName.Replace('\\', '/').TrimStart('/')))
+            .Where(e => e.Key.Length > 0 && !e.Key.EndsWith('/'))
+            .ToList();
+
+        if (entries.Count > MaxEntries)
+            throw new InvalidDataException("Archive contains too many entries.");
+
+        var firstSegments = entries.Select(e => e.Key.Split('/')[0])
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var stripPrefix = firstSegments.Count == 1 && entries.All(e => e.Key.Contains('/'))
+            ? firstSegments[0] + "/"
+            : "";
+
+        var budget = new ExtractionBudget();
+        foreach (var (entry, key) in entries)
+            ExtractZipEntry(entry, key, destinationDir, stripPrefix, budget);
+    }
+
+    private static void ExtractZipEntry(
+        ZipArchiveEntry entry, string key, string destinationDir, string? commonPrefix, ExtractionBudget budget)
+    {
+        if (SafeArchivePath.IsZipSymlink(entry.ExternalAttributes))
+            throw new InvalidDataException($"Zip symlink entry '{entry.FullName}' is not allowed.");
+        budget.CountEntry();
+        var destPath = commonPrefix == null
+            ? SafeArchivePath.Resolve(destinationDir, key)
+            : SafeArchivePath.ResolveWithCommonPrefix(destinationDir, key, commonPrefix);
+        SafeArchivePath.EnsureNoLinkSegments(destinationDir, destPath);
+        var parent = Path.GetDirectoryName(destPath);
+        if (parent != null && !Directory.Exists(parent)) Directory.CreateDirectory(parent);
+        using var entryStream = entry.Open();
+        using var fileStream = File.Create(destPath);
+        CopyBounded(entryStream, fileStream, budget);
     }
 
     public int ExtractWithCommonPrefix(string archivePath, string destinationDir)

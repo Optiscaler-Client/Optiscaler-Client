@@ -2,9 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using System;
 using System.Diagnostics;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views

@@ -1,9 +1,7 @@
-using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using OptiscalerClient.Services;
 
 using OptiscalerClient.Helpers;
 

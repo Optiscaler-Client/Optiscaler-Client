@@ -1,7 +1,4 @@
-using Microsoft.Win32;
 using OptiscalerClient.Models;
-using System.Collections.Generic;
-using System.IO;
 using System.Runtime.Versioning;
 
 namespace OptiscalerClient.Services;
@@ -25,16 +22,13 @@ public class UbisoftScanner : GameScannerBase
                 var gameName = entry.DisplayName;
                 var path = entry.InstallLocation;
 
-                if (!string.IsNullOrEmpty(gameName) && !string.IsNullOrEmpty(path) && Directory.Exists(path))
+                TryAddInstalledGame(games, new Game
                 {
-                    games.Add(new Game
-                    {
-                        AppId = entry.SubKeyName.Replace("Uplay Install ", "").Trim(),
-                        Name = gameName,
-                        InstallPath = path,
-                        Platform = GamePlatform.Ubisoft
-                    });
-                }
+                    AppId = entry.SubKeyName.Replace("Uplay Install ", "").Trim(),
+                    Name = gameName ?? string.Empty,
+                    InstallPath = path ?? string.Empty,
+                    Platform = GamePlatform.Ubisoft
+                });
             }
         }
         catch (Exception ex)

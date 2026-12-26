@@ -1,34 +1,15 @@
 // Phase 3 presentation split: MainWindow shell member group.
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
 using OptiscalerClient.Models;
-using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
-using System.Collections.ObjectModel;
-using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
 using Avalonia.Styling;
 using System.Text.Json;
 using System.Globalization;
-using System.Reflection;
 
 
 namespace OptiscalerClient.Views
@@ -36,8 +17,6 @@ namespace OptiscalerClient.Views
     public partial class MainWindow
     {
         private OptiScalerProfile? _editorProfile;
-
-        private bool _editorIsNewProfile;
 
         private bool _editorWasDefault;
 
@@ -55,8 +34,6 @@ namespace OptiscalerClient.Views
 
         private string _editorSearchText = string.Empty;
 
-        private StackPanel? _editorSidebarNav;
-
         private Dictionary<string, Border> _editorSectionBorders = new();
 
         private bool _editorIsEasyMode = true;
@@ -65,7 +42,6 @@ namespace OptiscalerClient.Views
         {
             IsProfileEditorOpen = true;
             _editorProfile = profile;
-            _editorIsNewProfile = isNewProfile;
             _editorWasDefault = wasDefault;
             _editorSettingControls = new();
             _editorSchema = null;
@@ -107,7 +83,6 @@ namespace OptiscalerClient.Views
             if (sectionsWrap == null || sidebarNav == null || _editorProfile == null) return;
 
             _editorSectionsWrap = sectionsWrap;
-            _editorSidebarNav = sidebarNav;
             sectionsWrap.Children.Clear();
 
             while (sidebarNav.Children.Count > 1)

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -30,13 +27,12 @@ namespace OptiscalerClient.Views
         private GameFrameGenerationSettings? _defaultFrameGenerationSettings;
         private bool _fsr4SwapAskEveryTime = true;
         private List<string> _fsr4SwapDefaultFileKeys = new();
-        private GamepadDialogNavigationHelper? _gamepadHelper;
         private DlssNrOnAmdService? _dlssNrServiceInstance;
         private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
         private DlssNrLinuxWrapperService _dlssNrLinuxWrapperService => _viewServices.DlssNrLinuxWrapper;
         private AmdNrBridgeService _amdNrBridgeService => _viewServices.AmdNrBridge;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public ManageDefaultVersionsWindow()
         {
@@ -57,36 +53,7 @@ namespace OptiscalerClient.Views
 
             _gpuService = PlatformServiceFactory.CreateGpuDetectionService();
 
-            WindowScreenFitHelper.FitToScreen(this);
-
-            this.Opacity = 0;
-
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-            }
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
-                }
-            };
-
-            this.Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+            InitializeDialogPresentation(fitToScreen: true);
 
             LoadCurrentSettings();
         }

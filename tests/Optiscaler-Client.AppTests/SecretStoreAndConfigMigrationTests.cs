@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Text.Json;
 using OptiscalerClient.Models;
@@ -24,19 +11,19 @@ namespace OptiscalerClient.AppTests;
 
 public sealed class SecretStoreAndConfigMigrationTests
 {
+    private static ConfigStore CreateStore(TempDirectoryFixture fixture, ISecretStore secretStore) =>
+        new(Path.Combine(fixture.Root, "config.json"),
+            new UiStateStore(Path.Combine(fixture.Root, "ui-state.json")),
+            runtimeState: new AppRuntimeState(fixture.Root),
+            secretStore: secretStore);
+
     [Fact]
     public void Save_RoundTripsSecretsThroughStore_WithoutPlaintextInConfigJson()
     {
         using var fixture = new TempDirectoryFixture("secrets-roundtrip");
         var configPath = Path.Combine(fixture.Root, "config.json");
-        var statePath = Path.Combine(fixture.Root, "ui-state.json");
         var secrets = new InMemorySecretStore();
-        var runtime = new AppRuntimeState(fixture.Root);
-        var store = new ConfigStore(
-            configPath,
-            new UiStateStore(statePath),
-            runtimeState: runtime,
-            secretStore: secrets);
+        var store = CreateStore(fixture, secrets);
 
         var config = store.Load();
         config.Network.ProxyRequiresAuth = true;
@@ -60,11 +47,7 @@ public sealed class SecretStoreAndConfigMigrationTests
         Assert.Equal("sgdb-secret", secrets.Get(SecretKeys.SteamGridDBApiKey));
         Assert.Equal("last-secret", secrets.Get(SecretKeys.LastCoverSearchApiKey));
 
-        var reloadStore = new ConfigStore(
-            configPath,
-            new UiStateStore(statePath),
-            runtimeState: new AppRuntimeState(fixture.Root),
-            secretStore: secrets);
+        var reloadStore = CreateStore(fixture, secrets);
         var reloaded = reloadStore.Load();
         Assert.Equal("proxy-secret", reloaded.Network.ProxyPassword);
         Assert.Equal("sgdb-secret", reloaded.SteamGridDBApiKey);
@@ -76,7 +59,6 @@ public sealed class SecretStoreAndConfigMigrationTests
     {
         using var fixture = new TempDirectoryFixture("secrets-migration");
         var configPath = Path.Combine(fixture.Root, "config.json");
-        var statePath = Path.Combine(fixture.Root, "ui-state.json");
         const string legacy = """
             {
               "Language": "tr",
@@ -95,11 +77,7 @@ public sealed class SecretStoreAndConfigMigrationTests
             """;
         File.WriteAllText(configPath, legacy);
         var secrets = new InMemorySecretStore();
-        var store = new ConfigStore(
-            configPath,
-            new UiStateStore(statePath),
-            runtimeState: new AppRuntimeState(fixture.Root),
-            secretStore: secrets);
+        var store = CreateStore(fixture, secrets);
 
         var config = store.Load();
 
@@ -135,12 +113,7 @@ public sealed class SecretStoreAndConfigMigrationTests
     {
         using var fixture = new TempDirectoryFixture("secrets-failure");
         var configPath = Path.Combine(fixture.Root, "config.json");
-        var statePath = Path.Combine(fixture.Root, "ui-state.json");
-        var store = new ConfigStore(
-            configPath,
-            new UiStateStore(statePath),
-            runtimeState: new AppRuntimeState(fixture.Root),
-            secretStore: new ThrowingSecretStore());
+        var store = CreateStore(fixture, new ThrowingSecretStore());
         var config = store.Load();
         config.SteamGridDBApiKey = "must-not-leak";
         store.Save(config);
@@ -232,7 +205,6 @@ public sealed class SecretStoreAndConfigMigrationTests
     {
         using var fixture = new TempDirectoryFixture("secrets-migration-failure");
         var configPath = Path.Combine(fixture.Root, "config.json");
-        var statePath = Path.Combine(fixture.Root, "ui-state.json");
         const string legacy = """
             {
               "SteamGridDBApiKey": "must-survive-failure",
@@ -240,11 +212,7 @@ public sealed class SecretStoreAndConfigMigrationTests
             }
             """;
         File.WriteAllText(configPath, legacy);
-        var store = new ConfigStore(
-            configPath,
-            new UiStateStore(statePath),
-            runtimeState: new AppRuntimeState(fixture.Root),
-            secretStore: new ThrowingSecretStore());
+        var store = CreateStore(fixture, new ThrowingSecretStore());
 
         var config = store.Load();
 
@@ -260,14 +228,9 @@ public sealed class SecretStoreAndConfigMigrationTests
     {
         using var fixture = new TempDirectoryFixture("secrets-clear-failure");
         var configPath = Path.Combine(fixture.Root, "config.json");
-        var statePath = Path.Combine(fixture.Root, "ui-state.json");
         var secrets = new FailingDeleteSecretStore();
         secrets.Set(SecretKeys.SteamGridDBApiKey, "old-key");
-        var store = new ConfigStore(
-            configPath,
-            new UiStateStore(statePath),
-            runtimeState: new AppRuntimeState(fixture.Root),
-            secretStore: secrets);
+        var store = CreateStore(fixture, secrets);
         var config = store.Load();
         config.SteamGridDBApiKey = string.Empty;
 

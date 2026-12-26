@@ -1,7 +1,5 @@
 using Microsoft.Win32;
 using OptiscalerClient.Models;
-using System.Collections.Generic;
-using System.IO;
 using System.Runtime.Versioning;
 
 namespace OptiscalerClient.Services;
@@ -36,19 +34,13 @@ public class GogScanner : GameScannerBase
                 var path = gameKey.GetValue("path") as string;
                 var gameId = gameKey.GetValue("gameID") as string ?? subKeyName;
 
-                if (!string.IsNullOrEmpty(gameName) && !string.IsNullOrEmpty(path))
+                TryAddInstalledGame(games, new Game
                 {
-                    if (Directory.Exists(path))
-                    {
-                        games.Add(new Game
-                        {
-                            AppId = gameId,
-                            Name = gameName,
-                            InstallPath = path,
-                            Platform = GamePlatform.GOG
-                        });
-                    }
-                }
+                    AppId = gameId,
+                    Name = gameName ?? string.Empty,
+                    InstallPath = path ?? string.Empty,
+                    Platform = GamePlatform.GOG
+                });
             }
         }
         catch (Exception ex)

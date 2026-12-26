@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http;
-using System.Text;
 using OptiscalerClient.Services;
 using OptiscalerClient.Services.Components;
 using OptiscalerClient.Tests;
@@ -10,11 +9,10 @@ namespace OptiscalerClient.AppTests;
 
 public sealed class AppUpdateServiceTests
 {
-    private static AppUpdateService CreateService(HttpStatusCode status, string body)
+    private static AppUpdateService CreateService(
+        TempDirectoryFixture fixture, HttpStatusCode status, string body)
     {
-        var root = Path.Combine(Path.GetTempPath(), "AppUpdateTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        var store = new ConfigStore(Path.Combine(root, "config.json"));
+        var store = new ConfigStore(Path.Combine(fixture.Root, "config.json"));
         var config = store.Load();
         config.Repositories.App.RepoOwner = "Optiscaler-Client";
         config.Repositories.App.RepoName = "Optiscaler-Client";
@@ -22,17 +20,15 @@ public sealed class AppUpdateServiceTests
         {
             ConfigStore = store,
         });
-        var handler = new FakeHttpHandler(_ => new HttpResponseMessage(status)
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json")
-        });
+        var handler = new FakeHttpHandler(_ => TestHttp.Json(body, status));
         return new AppUpdateService(component, getHttpClient: () => new HttpClient(handler));
     }
 
     [Fact]
     public async Task CheckForAppUpdate_NewerTag_ReturnsTrueAndNormalizesVersion()
     {
-        var service = CreateService(HttpStatusCode.OK, """{"tag_name":"v99.0.0","body":"notes"}""");
+        using var fixture = new TempDirectoryFixture("app-update");
+        var service = CreateService(fixture, HttpStatusCode.OK, """{"tag_name":"v99.0.0","body":"notes"}""");
 
         Assert.True(await service.CheckForAppUpdateAsync());
         Assert.Equal("99.0.0", service.LatestVersion);
@@ -43,7 +39,8 @@ public sealed class AppUpdateServiceTests
     [Fact]
     public async Task CheckForAppUpdate_SameOrOlderTag_ReturnsFalse()
     {
-        var service = CreateService(HttpStatusCode.OK, """{"tag_name":"v0.0.1"}""");
+        using var fixture = new TempDirectoryFixture("app-update");
+        var service = CreateService(fixture, HttpStatusCode.OK, """{"tag_name":"v0.0.1"}""");
 
         Assert.False(await service.CheckForAppUpdateAsync());
         Assert.False(service.IsError);
@@ -52,7 +49,8 @@ public sealed class AppUpdateServiceTests
     [Fact]
     public async Task CheckForAppUpdate_ApiFailure_SetsErrorFlag()
     {
-        var service = CreateService(HttpStatusCode.InternalServerError, "{}");
+        using var fixture = new TempDirectoryFixture("app-update");
+        var service = CreateService(fixture, HttpStatusCode.InternalServerError, "{}");
 
         Assert.False(await service.CheckForAppUpdateAsync());
         Assert.True(service.IsError);

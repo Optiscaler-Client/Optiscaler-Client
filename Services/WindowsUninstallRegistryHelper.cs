@@ -1,5 +1,4 @@
 using Microsoft.Win32;
-using System.IO;
 using System.Runtime.Versioning;
 
 namespace OptiscalerClient.Services;

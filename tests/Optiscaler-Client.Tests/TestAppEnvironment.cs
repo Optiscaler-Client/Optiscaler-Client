@@ -21,7 +21,4 @@ internal static class TestAppEnvironment
             try { Directory.Delete(Root, recursive: true); } catch { }
         };
     }
-
-    internal static string NewGameDir(string label)
-        => Path.Combine(Path.GetTempPath(), $"optic-game-{label}-{Guid.NewGuid():N}");
 }

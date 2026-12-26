@@ -1,7 +1,5 @@
 using Microsoft.Win32;
 using OptiscalerClient.Models;
-using System.Collections.Generic;
-using System.IO;
 using System.Runtime.Versioning;
 
 namespace OptiscalerClient.Services;
@@ -35,19 +33,13 @@ public class EaScanner : GameScannerBase
                     var gameName = gameKey.GetValue("DisplayName") as string ?? subKeyName;
                     var path = gameKey.GetValue("Install Dir") as string;
 
-                    if (!string.IsNullOrEmpty(gameName) && !string.IsNullOrEmpty(path))
+                    TryAddInstalledGame(games, new Game
                     {
-                        if (Directory.Exists(path))
-                        {
-                            games.Add(new Game
-                            {
-                                AppId = subKeyName,
-                                Name = gameName,
-                                InstallPath = path,
-                                Platform = GamePlatform.EA
-                            });
-                        }
-                    }
+                        AppId = subKeyName,
+                        Name = gameName,
+                        InstallPath = path ?? string.Empty,
+                        Platform = GamePlatform.EA
+                    });
                 }
             }
         }

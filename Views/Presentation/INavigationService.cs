@@ -1,5 +1,3 @@
-using System;
-
 namespace OptiscalerClient.Views.Presentation;
 
 /// <summary>The five top-level views toggled by the MainWindow shell.</summary>
