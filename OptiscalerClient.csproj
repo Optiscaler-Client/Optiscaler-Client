@@ -58,8 +58,6 @@
   <ItemGroup>
     <EmbeddedResource Include="assets\OptiScaler_example.ini" />
     <EmbeddedResource Include="config.json" LogicalName="config.json" />
-    <!-- Languages\*.axaml are already compiled as AvaloniaXaml by the SDK default glob
-         and folded into AvaloniaResource by the Avalonia targets, so don't include them twice. -->
     <AvaloniaResource Include="assets\**" />
     <!-- icon.ico is embedded by ApplicationIcon (and Avalonia adds it as the default window
          icon); OptiScaler_example.ini is the EmbeddedResource above. Keep both out of assets/**. -->

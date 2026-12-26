@@ -18,9 +18,9 @@ using System;
 using System.Linq;
 using System.Reflection;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Markup.Xaml.Styling;
 
 namespace OptiscalerClient
 {
@@ -83,35 +83,44 @@ namespace OptiscalerClient
 
         public static string CurrentLanguage = "en";
 
+        private static ResourceDictionary? _languageDictionary;
+
         public static bool ChangeLanguage(string langCode)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(langCode)) return false;
                 var uri = new Uri($"avares://OptiscalerClient/Languages/Strings.{langCode}.axaml");
-                var include = new ResourceInclude(new Uri("avares://OptiscalerClient/App.axaml"))
-                {
-                    Source = uri
-                };
+                // Language dictionaries are compiled XAML resources; load them through the XAML
+                // loader rather than ResourceInclude/AssetLoader (which only sees raw assets).
+                var dictionary = AvaloniaXamlLoader.Load(
+                    uri, new Uri("avares://OptiscalerClient/App.axaml")) as ResourceDictionary;
+                if (dictionary == null) return false;
 
                 var dictionaries = Application.Current?.Resources.MergedDictionaries;
                 if (dictionaries != null)
                 {
-                    // Replace only the existing Strings.*.axaml dictionary, wherever it sits,
-                    // instead of assuming index 0 (which breaks if another dictionary is added).
-                    var oldDict = dictionaries.OfType<ResourceInclude>().FirstOrDefault(d =>
-                        d.Source != null &&
-                        d.Source.AbsolutePath.Contains("/Languages/Strings.", StringComparison.OrdinalIgnoreCase));
+                    // App.axaml's initial English ResourceInclude is compiled into a plain
+                    // ResourceDictionary, so identify the previous language dictionary by tracking
+                    // our replacements and falling back to the dictionary that owns a language key.
+                    var oldDict = _languageDictionary;
+                    if (oldDict == null || !dictionaries.Contains(oldDict))
+                    {
+                        oldDict = dictionaries.OfType<ResourceDictionary>().FirstOrDefault(d =>
+                            d.TryGetResource("TxtSettingsTitle", null, out _));
+                    }
+
                     if (oldDict != null)
                     {
                         var index = dictionaries.IndexOf(oldDict);
                         dictionaries.RemoveAt(index);
-                        dictionaries.Insert(index, include);
+                        dictionaries.Insert(index, dictionary);
                     }
                     else
                     {
-                        dictionaries.Insert(0, include);
+                        dictionaries.Insert(0, dictionary);
                     }
+                    _languageDictionary = dictionary;
                 }
                 CurrentLanguage = langCode;
                 return true;
