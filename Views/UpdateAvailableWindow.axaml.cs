@@ -63,7 +63,7 @@ namespace OptiscalerClient.Views
 
         private bool _isAnimatingClose = false;
 
-        private void BtnLater_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnLater_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnLater_Click));
 
         private void BtnViewOnGithub_Click(object sender, RoutedEventArgs e)
         {
@@ -77,7 +77,7 @@ namespace OptiscalerClient.Views
             }
             catch { }
 
-            _ = CloseAnimated();
+            SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnViewOnGithub_Click));
         }
 
         private async Task CloseAnimated()

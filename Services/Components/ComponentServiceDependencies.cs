@@ -29,8 +29,20 @@ namespace OptiscalerClient.Services.Components;
 /// </summary>
 public sealed class ComponentServiceDependencies
 {
+    private readonly string? _appDataRoot;
+
     /// <summary>Root used for config, versions and component caches.</summary>
-    public string AppDataRoot { get; init; } = AppPaths.GetAppDataRoot();
+    public string AppDataRoot
+    {
+        get => _appDataRoot ?? RuntimeState?.AppDataRoot.RootPath ?? AppPaths.GetAppDataRoot();
+        init => _appDataRoot = value;
+    }
+
+    /// <summary>Runtime context (clock/cache registry/AppData root); isolated tests can supply their own.</summary>
+    public IRuntimeState? RuntimeState { get; init; }
+
+    /// <summary>Persistence policy passed to the config store built when <see cref="ConfigStore"/> is omitted.</summary>
+    public IConfigPersistencePolicy? ConfigPersistencePolicy { get; init; }
 
     /// <summary>Shared, proxy-aware HTTP client factory (phase 2 seam).</summary>
     public INetworkClientFactory NetworkClients { get; init; } = AppServices.NetworkClientFactory;

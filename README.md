@@ -182,6 +182,23 @@ Full interface translation in **15 languages**:
 - Manual add/install flows currently target executable files (`.exe`) for game selection.
 - **Arch Linux (AUR):** Available as [`optiscaler-client-bin`](https://aur.archlinux.org/packages/optiscaler-client-bin), maintained by the community (`yay -S optiscaler-client-bin`). See [`packaging/aur/README.md`](packaging/aur/README.md) for details.
 
+### Verifying Releases
+
+Each GitHub Release publishes `SHA256SUMS`, `SHA256SUMS.sigstore.json` (keyless Sigstore signature), `sbom.cdx.json` (CycloneDX SBOM covering direct and transitive NuGet dependencies), `nuget-packages.txt`, and build provenance attestations for every asset:
+
+```bash
+# Assets downloaded into one directory:
+sha256sum -c SHA256SUMS
+cosign verify-blob \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/Optiscaler-Client/Optiscaler-Client/\.github/workflows/release\.yml@refs/(heads|tags)/.*$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
+gh attestation verify OptiscalerClient-*.zip --repo Optiscaler-Client/Optiscaler-Client
+```
+
+Or use `scripts/verify-release.sh <version-or-tag>` (or `--dir <local-directory>`) to download and run all checks. See [`PACKAGING.md`](PACKAGING.md#release-verification) for the SBOM filename contract, full commands, and optional Windows Authenticode signing.
+
 ### 🔨 Building from Source
 
 #### Prerequisites

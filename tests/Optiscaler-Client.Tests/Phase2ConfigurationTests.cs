@@ -109,15 +109,28 @@ public sealed class Phase2ConfigurationTests
 
         foreach (var property in original.EnumerateObject())
         {
+            if (IsSecretPath(property.Name))
+            {
+                Assert.False(saved.TryGetProperty(property.Name, out _),
+                    $"secret key '{property.Name}' must not be serialized");
+                continue;
+            }
             Assert.True(saved.TryGetProperty(property.Name, out var actual),
                 $"legacy key '{property.Name}' was dropped");
             AssertLegacyValue(property.Name, property.Value, actual);
         }
 
+        Assert.False(saved.TryGetProperty("SteamGridDBApiKey", out _));
+        Assert.False(saved.TryGetProperty("LastCoverSearchApiKey", out _));
+        Assert.False(saved.GetProperty("Network").TryGetProperty("ProxyPassword", out _));
+
         foreach (var composed in new[]
                  { "Repositories", "Preferences", "Defaults", "Scanning", "Connections", "Migration", "UiState" })
             Assert.False(saved.TryGetProperty(composed, out _), $"internal settings '{composed}' leaked into JSON");
     }
+
+    private static bool IsSecretPath(string path) => path is
+        "SteamGridDBApiKey" or "LastCoverSearchApiKey" or "Network.ProxyPassword";
 
     /// <summary>Compares only keys the old file actually had; newly materialized defaults are fine.</summary>
     private static void AssertLegacyValue(string path, JsonElement expected, JsonElement actual)
@@ -127,9 +140,16 @@ public sealed class Phase2ConfigurationTests
             Assert.Equal(JsonValueKind.Object, actual.ValueKind);
             foreach (var child in expected.EnumerateObject())
             {
+                var childPath = $"{path}.{child.Name}";
+                if (IsSecretPath(childPath))
+                {
+                    Assert.False(actual.TryGetProperty(child.Name, out _),
+                        $"secret key '{childPath}' must not be serialized");
+                    continue;
+                }
                 Assert.True(actual.TryGetProperty(child.Name, out var childActual),
-                    $"legacy key '{path}.{child.Name}' was dropped");
-                AssertLegacyValue($"{path}.{child.Name}", child.Value, childActual);
+                    $"legacy key '{childPath}' was dropped");
+                AssertLegacyValue(childPath, child.Value, childActual);
             }
             return;
         }

@@ -6,6 +6,8 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using OptiscalerClient.Services;
 
+using OptiscalerClient.Helpers;
+
 namespace OptiscalerClient.Views;
 
 /// <summary>
@@ -70,18 +72,25 @@ public partial class DlssNrLinuxWrapperRunnerPickerWindow : Window
 
     private async void BtnBrowse_Click(object? sender, RoutedEventArgs e)
     {
-        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        try
         {
-            Title = GetResourceString("TxtSetupNrLinuxWrapperRunnerBrowseTitle", "Select the Wine/Proton runner folder"),
-            AllowMultiple = false,
-        });
-        if (folders.Count == 0) return;
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = GetResourceString("TxtSetupNrLinuxWrapperRunnerBrowseTitle", "Select the Wine/Proton runner folder"),
+                AllowMultiple = false,
+            });
+            if (folders.Count == 0) return;
 
-        var path = folders[0].Path.IsAbsoluteUri ? folders[0].Path.LocalPath : folders[0].TryGetLocalPath();
-        if (string.IsNullOrEmpty(path)) return;
+            var path = folders[0].Path.IsAbsoluteUri ? folders[0].Path.LocalPath : folders[0].TryGetLocalPath();
+            if (string.IsNullOrEmpty(path)) return;
 
-        SelectedPath = path;
-        Close(true);
+            SelectedPath = path;
+            Close(true);
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(BtnBrowse_Click));
+        }
     }
 
     private void BtnClose_Click(object? sender, RoutedEventArgs e) => Close(false);

@@ -41,7 +41,7 @@ namespace OptiscalerClient.Views
             _chrome = this.FindControl<WindowChrome>("Chrome");
             if (_chrome == null) return;
             _chrome.AutoAttachBehavior = false;
-            _chromeBehavior = _chrome.AttachBehavior(this, () => _ = CloseAnimated(false), registerDim: false);
+            _chromeBehavior = _chrome.AttachBehavior(this, () => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(HookChrome)), registerDim: false);
         }
 
         /// <summary>True once the optional third button (see <paramref name="thirdButtonText"/> on the
@@ -180,7 +180,7 @@ namespace OptiscalerClient.Views
 
                     // 'B' now goes through the shared behavior's animated false-close,
                     // matching the title-bar close button and BtnCancel.
-                    _chromeBehavior?.AttachGamepadBack(_gamepadHelper, () => _ = CloseAnimated(false));
+                    _chromeBehavior?.AttachGamepadBack(_gamepadHelper, () => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(HookChrome)));
                 }
 
                 // Give an explicit starting focus so the first D-Pad/A press
@@ -294,25 +294,32 @@ namespace OptiscalerClient.Views
 
         private async void BtnCopy_Click(object? sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_copyableText)) return;
             try
             {
-                var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-                if (clipboard == null) return;
-                await clipboard.SetTextAsync(_copyableText);
-
-                // Brief "copied" feedback instead of a toast — this dialog is modal, so a checkmark
-                // on the button itself is seen immediately without competing for attention.
-                var icon = this.FindControl<TextBlock>("TxtCopyIcon");
-                if (icon != null)
+                if (string.IsNullOrEmpty(_copyableText)) return;
+                try
                 {
-                    var original = icon.Text;
-                    icon.Text = "✓";
-                    await Task.Delay(1200);
-                    if (icon.Text == "✓") icon.Text = original;
+                    var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+                    if (clipboard == null) return;
+                    await clipboard.SetTextAsync(_copyableText);
+
+                    // Brief "copied" feedback instead of a toast — this dialog is modal, so a checkmark
+                    // on the button itself is seen immediately without competing for attention.
+                    var icon = this.FindControl<TextBlock>("TxtCopyIcon");
+                    if (icon != null)
+                    {
+                        var original = icon.Text;
+                        icon.Text = "✓";
+                        await Task.Delay(1200);
+                        if (icon.Text == "✓") icon.Text = original;
+                    }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ConfirmDialog] Clipboard copy failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ConfirmDialog] Clipboard copy failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnCopy_Click));
+            }
         }
 
         private void TxtLink_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -327,7 +334,7 @@ namespace OptiscalerClient.Views
             if (e.Key == Key.Escape)
             {
                 e.Handled = true;
-                _ = CloseAnimated(false);
+                SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(OnKeyDown));
                 return;
             }
             if (e.Key == Key.Enter)
@@ -336,19 +343,19 @@ namespace OptiscalerClient.Views
                 if (confirm is { IsVisible: true, IsEnabled: true })
                 {
                     e.Handled = true;
-                    _ = CloseAnimated(true);
+                    SafeFireAndForget.Run(() => CloseAnimated(true), context: nameof(OnKeyDown));
                     return;
                 }
             }
             base.OnKeyDown(e);
         }
 
-        private void BtnCancel_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated(false);
-        private void BtnConfirm_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated(true);
+        private void BtnCancel_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(BtnCancel_Click));
+        private void BtnConfirm_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(true), context: nameof(BtnConfirm_Click));
         private void BtnThird_Click(object sender, RoutedEventArgs e)
         {
             ThirdButtonClicked = true;
-            _ = CloseAnimated(false);
+            SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(BtnThird_Click));
         }
 
         private async Task CloseAnimated(bool result)
@@ -369,9 +376,12 @@ namespace OptiscalerClient.Views
         /// Post-install check shared by Manage and Quick Install: if OptiScaler.ini doesn't hold what
         /// the install wrote (GameInstallationService.VerifyIniSettings), offers to reapply it.
         /// </summary>
-        public static async Task VerifyIniAfterInstallAsync(Window owner, string gameDir)
+        public static async Task VerifyIniAfterInstallAsync(
+            Window owner,
+            string gameDir,
+            IViewServices? viewServices = null)
         {
-            var installService = new Services.GameInstallationService();
+            var installService = (viewServices ?? AppViewServices.Default).Installations;
             var mismatches = await Task.Run(() => installService.VerifyIniSettings(gameDir));
             if (mismatches.Count == 0) return;
 

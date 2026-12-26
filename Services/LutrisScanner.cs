@@ -79,7 +79,7 @@ public class LutrisScanner : GameScannerBase
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[Lutris] Error parsing '{yamlPath}': {ex.Message}");
+                    AppLogger.Shared.Warn($"[Lutris] Error parsing '{yamlPath}': {ex.Message}");
                 }
             }
         }

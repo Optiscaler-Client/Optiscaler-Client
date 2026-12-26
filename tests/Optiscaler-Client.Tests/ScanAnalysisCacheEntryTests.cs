@@ -29,17 +29,30 @@ public class ScanAnalysisCacheEntryTests
         var stamp = new DateTime(2026, 12, 7, 10, 30, 0, DateTimeKind.Utc);
         var source = new Game
         {
-            DlssVersion = "3.7.10", DlssPath = "/game/nvngx_dlss.dll", DlssViaOptiscaler = true,
-            DlssFrameGenVersion = "3.7.10", DlssFrameGenPath = "/game/nvngx_dlssg.dll",
-            FsrVersion = "4.1.1", FsrPath = "/game/amd_fidelityfx_dx12.dll", FsrViaOptiscaler = true,
-            IsFsr4DllSwapped = true, Fsr4DllSwapTargetFileName = "amd_fidelityfx_dx12.dll",
+            DlssVersion = "3.7.10",
+            DlssPath = "/game/nvngx_dlss.dll",
+            DlssViaOptiscaler = true,
+            DlssFrameGenVersion = "3.7.10",
+            DlssFrameGenPath = "/game/nvngx_dlssg.dll",
+            FsrVersion = "4.1.1",
+            FsrPath = "/game/amd_fidelityfx_dx12.dll",
+            FsrViaOptiscaler = true,
+            IsFsr4DllSwapped = true,
+            Fsr4DllSwapTargetFileName = "amd_fidelityfx_dx12.dll",
             Fsr4ExtraVersion = "4.0.3",
-            XessVersion = "2.1.0", XessPath = "/game/libxess.dll", XessViaOptiscaler = true,
-            IsOptiscalerInstalled = true, OptiscalerVersion = "0.9.4",
-            IsHelixSRInstalled = true, HelixSRVersion = "HelixSR 1.0",
+            XessVersion = "2.1.0",
+            XessPath = "/game/libxess.dll",
+            XessViaOptiscaler = true,
+            IsOptiscalerInstalled = true,
+            OptiscalerVersion = "0.9.4",
+            IsHelixSRInstalled = true,
+            HelixSRVersion = "HelixSR 1.0",
             HasAntiCheat = true,
-            IsAmdNrBridgeInstalled = true, IsDlssNrOnAmdInstalled = true,
-            IsDlssgSm86Installed = true, DlssgSm86Version = "1.0.0", DlssgSm86Build = "1234"
+            IsAmdNrBridgeInstalled = true,
+            IsDlssNrOnAmdInstalled = true,
+            IsDlssgSm86Installed = true,
+            DlssgSm86Version = "1.0.0",
+            DlssgSm86Build = "1234"
         };
 
         var cached = ScanAnalysisCacheEntry.FromGame(source, stamp);
@@ -91,8 +104,10 @@ public class ScanAnalysisCacheEntryTests
         var cached = ScanAnalysisCacheEntry.FromGame(new Game(), DeterministicClock.Frozen().UtcNow);
         var game = new Game
         {
-            IsFsr4DllSwapped = true, IsAmdNrBridgeInstalled = true,
-            IsDlssNrOnAmdInstalled = true, IsDlssgSm86Installed = true
+            IsFsr4DllSwapped = true,
+            IsAmdNrBridgeInstalled = true,
+            IsDlssNrOnAmdInstalled = true,
+            IsDlssgSm86Installed = true
         };
 
         cached.ApplyTo(game);

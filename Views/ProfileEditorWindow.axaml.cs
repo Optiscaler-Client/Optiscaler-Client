@@ -120,39 +120,46 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                if (sender is Button button && button.Tag is string sectionName && _sectionBorders.TryGetValue(sectionName, out var sectionBorder))
+                try
                 {
-                    var scrollViewer = this.FindControl<ScrollViewer>("SettingsScrollViewer");
-                    if (scrollViewer != null && _sectionsWrap != null)
+                    if (sender is Button button && button.Tag is string sectionName && _sectionBorders.TryGetValue(sectionName, out var sectionBorder))
                     {
-                        // Wait for layout to be updated
-                        await System.Threading.Tasks.Task.Delay(10);
-
-                        // Force layout update
-                        scrollViewer.InvalidateMeasure();
-                        scrollViewer.InvalidateArrange();
-                        _sectionsWrap.InvalidateMeasure();
-                        _sectionsWrap.InvalidateArrange();
-
-                        // Wait a bit more for the layout to settle
-                        await System.Threading.Tasks.Task.Delay(50);
-
-                        // Calculate the position of the section relative to the scroll viewer's content
-                        var transform = sectionBorder.TransformToVisual(_sectionsWrap);
-                        if (transform.HasValue)
+                        var scrollViewer = this.FindControl<ScrollViewer>("SettingsScrollViewer");
+                        if (scrollViewer != null && _sectionsWrap != null)
                         {
-                            var position = transform.Value.Transform(new Point(0, 0));
+                            // Wait for layout to be updated
+                            await System.Threading.Tasks.Task.Delay(10);
 
-                            // Get current scroll offset and add the section's position
-                            var targetOffset = position.Y - 20; // 20px padding from top
+                            // Force layout update
+                            scrollViewer.InvalidateMeasure();
+                            scrollViewer.InvalidateArrange();
+                            _sectionsWrap.InvalidateMeasure();
+                            _sectionsWrap.InvalidateArrange();
 
-                            // Scroll to the section
-                            scrollViewer.Offset = new Vector(0, Math.Max(0, targetOffset));
+                            // Wait a bit more for the layout to settle
+                            await System.Threading.Tasks.Task.Delay(50);
+
+                            // Calculate the position of the section relative to the scroll viewer's content
+                            var transform = sectionBorder.TransformToVisual(_sectionsWrap);
+                            if (transform.HasValue)
+                            {
+                                var position = transform.Value.Transform(new Point(0, 0));
+
+                                // Get current scroll offset and add the section's position
+                                var targetOffset = position.Y - 20; // 20px padding from top
+
+                                // Scroll to the section
+                                scrollViewer.Offset = new Vector(0, Math.Max(0, targetOffset));
+                            }
                         }
                     }
                 }
+                catch (Exception ex) { AppLogger.Shared.Warn($"[ProfileEditor] Nav scroll failed: {ex.Message}"); }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[ProfileEditor] Nav scroll failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(NavButton_Click));
+            }
         }
 
         private void LoadProfileData()
@@ -213,7 +220,12 @@ namespace OptiscalerClient.Views
             string schemaPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "configs", schemaFileName);
             if (!File.Exists(schemaPath))
             {
-                sectionsWrap.Children.Add(new TextBlock { Text = $"Error: Settings schema file not found: {schemaFileName}" });
+                sectionsWrap.Children.Add(new TextBlock
+                {
+                    Text = string.Format(
+                        AppViewServices.Localization.GetString("TxtProfileSchemaNotFoundFormat",
+                            "Error: Settings schema file not found: {0}"), schemaFileName)
+                });
                 return;
             }
 
@@ -224,7 +236,11 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                sectionsWrap.Children.Add(new TextBlock { Text = $"Error parsing schema: {ex.Message}" });
+                sectionsWrap.Children.Add(new TextBlock
+                {
+                    Text = UserErrorFormatter.Format(
+                        AppViewServices.Localization.GetString("TxtProfileSchemaParseErrorFormat", "Error parsing schema: {0}"), ex)
+                });
                 return;
             }
 
@@ -744,8 +760,11 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                var dialog = new ConfirmDialog(this, "Error", $"Failed to save profile: {ex.Message}");
-                _ = dialog.ShowDialog(this);
+                var dialog = new ConfirmDialog(this,
+                    AppViewServices.Localization.GetString("TxtError", "Error"),
+                    UserErrorFormatter.Format(
+                        AppViewServices.Localization.GetString("TxtProfileSaveErrorFormat", "Failed to save profile: {0}"), ex));
+                SafeFireAndForget.Run(() => dialog.ShowDialog(this), context: nameof(BtnSave_Click));
             }
         }
     }

@@ -40,7 +40,7 @@ namespace OptiscalerClient.Views
         /// </summary>
         private string ResolveRenodxGameKey()
         {
-            return new RenodxModsService().TryGetForGame(_game.Name, out var entry) && entry != null
+            return _viewServices.RenodxMods.TryGetForGame(_game.Name, out var entry) && entry != null
                 ? entry.GameName
                 : _game.Name;
         }
@@ -136,14 +136,21 @@ namespace OptiscalerClient.Views
 
         private async void CheckIfAntiCheat()
         {
-            var installPath = _game?.InstallPath;
-            _antiCheatFound = await Task.Run(() => AntiCheatHelper.IsPresent(installPath));
-            var anticheatPanel = this.FindControl<Border>("EasyAntiCheat");
-
-            if (anticheatPanel != null)
+            try
             {
-                anticheatPanel.IsVisible = _antiCheatFound;
-                anticheatPanel.IsEnabled = _antiCheatFound;
+                var installPath = _game?.InstallPath;
+                _antiCheatFound = await Task.Run(() => AntiCheatHelper.IsPresent(installPath));
+                var anticheatPanel = this.FindControl<Border>("EasyAntiCheat");
+
+                if (anticheatPanel != null)
+                {
+                    anticheatPanel.IsVisible = _antiCheatFound;
+                    anticheatPanel.IsEnabled = _antiCheatFound;
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CheckIfAntiCheat));
             }
         }
 

@@ -39,7 +39,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Tmds.DBus.Protocol is a Linux-only transitive dep from Avalonia, never executed on Windows -->
+    <!-- Tmds.DBus.Protocol is a Linux-only transitive dep from Avalonia, never executed on Windows.
+         Suppression review/expiry: 2027-06-30 (re-evaluate then; drop once Avalonia ships a fixed Tmds.DBus.Protocol). -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xrw6-gwf8-vvr9" />
   </ItemGroup>
 
@@ -80,15 +81,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.3.12" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.12" />
-    <PackageReference Include="Avalonia.Diagnostics" Version="11.3.12" Condition="'$(Configuration)'=='Debug'" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.12" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.12" />
-    <PackageReference Include="SharpCompress" Version="0.49.1" />
-    <PackageReference Include="System.Management" Version="10.0.0" />
-    <PackageReference Include="ValveKeyValue" Version="0.70.0.499" />
-    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Diagnostics" Condition="'$(Configuration)'=='Debug'" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="System.Management" />
+    <PackageReference Include="ValveKeyValue" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <!-- Expose internals to the test projects so tests can use injectable constructors and helpers -->

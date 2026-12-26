@@ -113,9 +113,9 @@ namespace OptiscalerClient.Views
             }
         }
 
-        private static async Task RefreshCompatibilityListOnStartupAsync()
+        private async Task RefreshCompatibilityListOnStartupAsync()
         {
-            try { await new CompatibilityListService().CheckForUpdatesAsync(); }
+            try { await _viewServices.CompatibilityList.CheckForUpdatesAsync(); }
             catch (Exception ex) { DebugWindow.Log($"[MainWindow] CompatibilityListService refresh failed: {ex.Message}"); }
         }
 
@@ -133,21 +133,21 @@ namespace OptiscalerClient.Views
             Dispatcher.UIThread.Post(() =>
             {
                 if (_windowLifetimeCts.IsCancellationRequested) return;
-                _ = HideToastAfterAsync(1200);
+                SafeFireAndForget.Run(() => HideToastAfterAsync(1200), context: nameof(CompatibilityListService_RefreshCompleted));
             });
         }
 
-        private static async Task RefreshRenodxModsOnStartupAsync()
+        private async Task RefreshRenodxModsOnStartupAsync()
         {
-            try { await new RenodxModsService().CheckForUpdatesAsync(); }
+            try { await _viewServices.RenodxMods.CheckForUpdatesAsync(); }
             catch (Exception ex) { DebugWindow.Log($"[MainWindow] RenodxModsService refresh failed: {ex.Message}"); }
         }
 
-        private static async Task RefreshDlssNrOnAmdOnStartupAsync()
+        private async Task RefreshDlssNrOnAmdOnStartupAsync()
         {
-            try { await AppViewServices.CreateDlssNrService().GetReleasesAsync(); }
+            try { await _viewServices.CreateDlssNrService().GetReleasesAsync(); }
             catch (Exception ex) { DebugWindow.Log($"[MainWindow] DlssNrOnAmdService refresh failed: {ex.Message}"); }
-            try { await new AmdNrBridgeService().GetReleasesAsync(); }
+            try { await _viewServices.AmdNrBridge.GetReleasesAsync(); }
             catch (Exception ex) { DebugWindow.Log($"[MainWindow] AmdNrBridgeService refresh failed: {ex.Message}"); }
         }
 
@@ -159,7 +159,7 @@ namespace OptiscalerClient.Views
         /// </summary>
         private async Task CheckAppUpdateNotificationAsync()
         {
-            var appUpdateService = new AppUpdateService(_componentService);
+            var appUpdateService = _viewServices.CreateAppUpdateService();
             bool hasUpdate = await appUpdateService.CheckForAppUpdateAsync();
             if (!hasUpdate || string.IsNullOrEmpty(appUpdateService.LatestVersion))
                 return;
@@ -183,8 +183,9 @@ namespace OptiscalerClient.Views
         {
             await new ConfirmDialog(
                 this,
-                "GitHub Rate Limit Reached",
-                "Could not fetch version data from GitHub (HTTP 403 — too many requests).\n\nPlease wait a few minutes and restart the application.\n\nIn the meantime, you can still install any OptiScaler versions already cached locally.",
+                GetResourceString("TxtGitHubRateLimitTitle", "GitHub Rate Limit Reached"),
+                GetResourceString("TxtGitHubRateLimitMsg",
+                    "Could not fetch version data from GitHub (HTTP 403 — too many requests).\n\nPlease wait a few minutes and restart the application.\n\nIn the meantime, you can still install any OptiScaler versions already cached locally."),
                 isAlert: true,
                 iconOverride: "\uF4A4"
             ).ShowDialog<object>(this);

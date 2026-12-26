@@ -82,10 +82,17 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var dialog = new ManageDefaultVersionsWindow(this, AppServices.Components);
-                await dialog.ShowDialog<bool?>(this);
+                try
+                {
+                    var dialog = new ManageDefaultVersionsWindow(this, AppServices.Components);
+                    await dialog.ShowDialog<bool?>(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[ManageGame] FSR 4 Swap Options dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ManageGame] FSR 4 Swap Options dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnFsr4SwapOpenSettings_Click));
+            }
         }
 
         private void BtnFsr4SwapSelectionCancel_Click(object sender, RoutedEventArgs e)
@@ -303,7 +310,9 @@ namespace OptiscalerClient.Views
             catch (Exception ex)
             {
                 Dispatcher.UIThread.Post(() => { if (bdProgress != null) bdProgress.IsVisible = false; });
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), $"DLL swap failed: {ex.Message}").ShowDialog<object>(this);
+                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                    UserErrorFormatter.Format(GetResourceString("TxtDllSwapFailedFormat", "DLL swap failed: {0}"), ex))
+                    .ShowDialog<object>(this);
             }
             finally
             {
@@ -383,91 +392,98 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var bdConfirmUninstall = this.FindControl<Grid>("BdConfirmUninstall");
-                if (bdConfirmUninstall != null) bdConfirmUninstall.IsVisible = false;
-
-                var btnInstall = this.FindControl<Button>("BtnInstall");
-                var btnInstallManual = this.FindControl<Button>("BtnInstallManual");
-                var btnUninstall = this.FindControl<Button>("BtnUninstall");
-
-                if (btnInstall != null) btnInstall.IsEnabled = true;
-                if (btnInstallManual != null) btnInstallManual.IsEnabled = true;
-                if (btnUninstall != null) btnUninstall.IsEnabled = true;
-
-                // danielblnc's mod-only install: re-selecting "none" on CmbSetupNr is exactly the
-                // existing uninstall flow (see CmbSetupNr_SelectionChanged's "none" case), so route
-                // there instead of running the OptiScaler-specific UninstallOptiScaler below.
-                if (_game.IsDlssNrOnAmdInstalled && _game.InstalledDlssNrOnAmdMode == "daniel-only")
+                try
                 {
-                    SelectCmbSetupNrTag("none");
-                    return;
+                    var bdConfirmUninstall = this.FindControl<Grid>("BdConfirmUninstall");
+                    if (bdConfirmUninstall != null) bdConfirmUninstall.IsVisible = false;
+
+                    var btnInstall = this.FindControl<Button>("BtnInstall");
+                    var btnInstallManual = this.FindControl<Button>("BtnInstallManual");
+                    var btnUninstall = this.FindControl<Button>("BtnUninstall");
+
+                    if (btnInstall != null) btnInstall.IsEnabled = true;
+                    if (btnInstallManual != null) btnInstallManual.IsEnabled = true;
+                    if (btnUninstall != null) btnUninstall.IsEnabled = true;
+
+                    // danielblnc's mod-only install: re-selecting "none" on CmbSetupNr is exactly the
+                    // existing uninstall flow (see CmbSetupNr_SelectionChanged's "none" case), so route
+                    // there instead of running the OptiScaler-specific UninstallOptiScaler below.
+                    if (_game.IsDlssNrOnAmdInstalled && _game.InstalledDlssNrOnAmdMode == "daniel-only")
+                    {
+                        SelectCmbSetupNrTag("none");
+                        return;
+                    }
+
+                    // Mode B (daniel-and-opti): the mod has its own manifest (gameDir + "::dlssnr", never
+                    // touched by UninstallOptiScaler below) — restore it first, while OptiScaler's manifest
+                    // still exists, so RestoreFromManifest's shared-file check (see DlssNrOnAmdService) can
+                    // still see it. Otherwise the mod's setup.exe/nvngx/weights/proxy DLL/logs are left
+                    // behind and IsDlssNrOnAmdInstalled never clears.
+                    if (_game.IsDlssNrOnAmdInstalled && _game.InstalledDlssNrOnAmdMode == "daniel-and-opti")
+                    {
+                        if (!await UninstallDanielModOnly()) return;
+                        _game.IsDlssNrOnAmdInstalled = false;
+                        _game.DlssNrOnAmdVersion = null;
+                        _game.InstalledDlssNrOnAmdMode = null;
+                        // Put the selector back to "none" to match what just happened, exactly like the
+                        // daniel-only route above does. Without this it kept displaying "Mod + OptiScaler"
+                        // while PendingDlssNrOnAmdMode stayed null (the successful install cleared it), so
+                        // the very next Install silently skipped the whole mod step — ExecuteInstallAsync
+                        // keys off that field — and installed OptiScaler alone: no "Installing (Linux
+                        // fork)", no launch-command dialog, and a game that then wouldn't start at all
+                        // because its launch options still pointed at the uninstalled fork's launch.sh.
+                        // Safe to re-enter CmbSetupNr_SelectionChanged's "none" case here: the flags it
+                        // checks to decide whether to run an uninstall are already cleared above.
+                        SelectCmbSetupNrTag("none");
+                    }
+
+                    // DLSS FG for RTX 20/30 has its own record, never touched by UninstallOptiScaler below.
+                    if (!await UninstallDlssgSm86WithMainAsync()) return;
+
+                    // Capture before UninstallOptiScaler runs — it resets both flags on _game.
+                    bool isRestoreDllOnly = !_game.IsOptiscalerInstalled && _game.IsFsr4DllSwapped;
+
+                    var installService = AppServices.Installations;
+                    var result = installService.UninstallOptiScaler(_game);
+
+                    NeedsScan = true;
+                    UpdateStatus();
+                    LoadComponents();
+
+                    if (result.RemainingSensitiveFiles.Count > 0)
+                    {
+                        // These files could be native to the game, so uninstall deliberately left
+                        // them - but leaving that unexplained just looks like a broken uninstall.
+                        var remainingTitle = isRestoreDllOnly
+                            ? GetResourceString("TxtRestoreDllResidueTitle", "Original DLL Restored")
+                            : GetResourceString("TxtOptiUninstallResidueTitle", "OptiScaler Uninstalled");
+                        var remainingFormat = isRestoreDllOnly
+                            ? GetResourceString("TxtRestoreDllResidueMsg",
+                                "The original DLL was restored, but {0} file(s) that could belong to the game were left behind as a precaution:\n\n{1}\n\nIf you're sure the game didn't ship these, use \"Folder Cleanup\" to remove them.")
+                            : GetResourceString("TxtOptiUninstallResidueMsg",
+                                "OptiScaler was uninstalled, but {0} file(s) that could belong to the game were left behind as a precaution:\n\n{1}\n\nIf you're sure the game didn't ship these, use \"Folder Cleanup\" to remove them.");
+                        var fileList = string.Join("\n", result.RemainingSensitiveFiles.Select(f => $"• {f}"));
+                        var remainingMsg = string.Format(remainingFormat, result.RemainingSensitiveFiles.Count, fileList);
+                        await new ConfirmDialog(this, remainingTitle, remainingMsg).ShowDialog<object>(this);
+                    }
+                    else
+                    {
+                        var successMsg = isRestoreDllOnly
+                            ? GetResourceString("TxtRestoreDllSuccess", "Original DLL restored successfully.")
+                            : GetResourceString("TxtOptiUninstallSuccess", "OptiScaler uninstalled successfully.");
+                        await ShowToastAsync(successMsg);
+                    }
                 }
-
-                // Mode B (daniel-and-opti): the mod has its own manifest (gameDir + "::dlssnr", never
-                // touched by UninstallOptiScaler below) — restore it first, while OptiScaler's manifest
-                // still exists, so RestoreFromManifest's shared-file check (see DlssNrOnAmdService) can
-                // still see it. Otherwise the mod's setup.exe/nvngx/weights/proxy DLL/logs are left
-                // behind and IsDlssNrOnAmdInstalled never clears.
-                if (_game.IsDlssNrOnAmdInstalled && _game.InstalledDlssNrOnAmdMode == "daniel-and-opti")
+                catch (Exception ex)
                 {
-                    if (!await UninstallDanielModOnly()) return;
-                    _game.IsDlssNrOnAmdInstalled = false;
-                    _game.DlssNrOnAmdVersion = null;
-                    _game.InstalledDlssNrOnAmdMode = null;
-                    // Put the selector back to "none" to match what just happened, exactly like the
-                    // daniel-only route above does. Without this it kept displaying "Mod + OptiScaler"
-                    // while PendingDlssNrOnAmdMode stayed null (the successful install cleared it), so
-                    // the very next Install silently skipped the whole mod step — ExecuteInstallAsync
-                    // keys off that field — and installed OptiScaler alone: no "Installing (Linux
-                    // fork)", no launch-command dialog, and a game that then wouldn't start at all
-                    // because its launch options still pointed at the uninstalled fork's launch.sh.
-                    // Safe to re-enter CmbSetupNr_SelectionChanged's "none" case here: the flags it
-                    // checks to decide whether to run an uninstall are already cleared above.
-                    SelectCmbSetupNrTag("none");
-                }
-
-                // DLSS FG for RTX 20/30 has its own record, never touched by UninstallOptiScaler below.
-                if (!await UninstallDlssgSm86WithMainAsync()) return;
-
-                // Capture before UninstallOptiScaler runs — it resets both flags on _game.
-                bool isRestoreDllOnly = !_game.IsOptiscalerInstalled && _game.IsFsr4DllSwapped;
-
-                var installService = AppServices.Installations;
-                var result = installService.UninstallOptiScaler(_game);
-
-                NeedsScan = true;
-                UpdateStatus();
-                LoadComponents();
-
-                if (result.RemainingSensitiveFiles.Count > 0)
-                {
-                    // These files could be native to the game, so uninstall deliberately left
-                    // them - but leaving that unexplained just looks like a broken uninstall.
-                    var remainingTitle = isRestoreDllOnly
-                        ? GetResourceString("TxtRestoreDllResidueTitle", "Original DLL Restored")
-                        : GetResourceString("TxtOptiUninstallResidueTitle", "OptiScaler Uninstalled");
-                    var remainingFormat = isRestoreDllOnly
-                        ? GetResourceString("TxtRestoreDllResidueMsg",
-                            "The original DLL was restored, but {0} file(s) that could belong to the game were left behind as a precaution:\n\n{1}\n\nIf you're sure the game didn't ship these, use \"Folder Cleanup\" to remove them.")
-                        : GetResourceString("TxtOptiUninstallResidueMsg",
-                            "OptiScaler was uninstalled, but {0} file(s) that could belong to the game were left behind as a precaution:\n\n{1}\n\nIf you're sure the game didn't ship these, use \"Folder Cleanup\" to remove them.");
-                    var fileList = string.Join("\n", result.RemainingSensitiveFiles.Select(f => $"• {f}"));
-                    var remainingMsg = string.Format(remainingFormat, result.RemainingSensitiveFiles.Count, fileList);
-                    await new ConfirmDialog(this, remainingTitle, remainingMsg).ShowDialog<object>(this);
-                }
-                else
-                {
-                    var successMsg = isRestoreDllOnly
-                        ? GetResourceString("TxtRestoreDllSuccess", "Original DLL restored successfully.")
-                        : GetResourceString("TxtOptiUninstallSuccess", "OptiScaler uninstalled successfully.");
-                    await ShowToastAsync(successMsg);
+                    var failFormat = GetResourceString("TxtOptiUninstallFail", "Uninstall failed: {0}");
+                    var titleMsg = GetResourceString("TxtError", "Error");
+                    await new ConfirmDialog(this, titleMsg, string.Format(failFormat, UserErrorFormatter.Describe(ex))).ShowDialog<object>(this);
                 }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                var failFormat = GetResourceString("TxtOptiUninstallFail", "Uninstall failed: {0}");
-                var titleMsg = GetResourceString("TxtError", "Error");
-                await new ConfirmDialog(this, titleMsg, string.Format(failFormat, ex.Message)).ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnConfirmUninstallYes_Click));
             }
         }
 

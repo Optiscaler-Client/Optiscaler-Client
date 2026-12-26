@@ -209,19 +209,19 @@ namespace OptiscalerClient.Views
                     RenderQuickTourButton(container);
                     break;
                 case "app-info":
-                    RenderAppInfo(container);
+                    RenderAppInfo(container, section);
                     break;
                 case "version-management-info":
-                    RenderVersionManagementInfo(container);
+                    RenderVersionManagementInfo(container, section);
                     break;
                 case "system-info":
                     RenderSystemInfo(container, section);
                     break;
                 case "feedback":
-                    RenderFeedback(container);
+                    RenderFeedback(container, section);
                     break;
                 case "donate":
-                    RenderDonate(container);
+                    RenderDonate(container, section);
                     break;
                 case "text":
                     RenderTextSection(container, section);
@@ -361,11 +361,13 @@ namespace OptiscalerClient.Views
                 && pendingVer > currentVer;
         }
 
-        private void RenderAppInfo(StackPanel container)
+        private void RenderAppInfo(StackPanel container, HelpSection section)
         {
             var title = new TextBlock
             {
-                Text = GetResourceString("TxtAppInfoTitle", "Application Info"),
+                Text = string.IsNullOrEmpty(section.TitleKey)
+                    ? GetResourceString("TxtAppInfoTitle", "Application Info")
+                    : GetResourceString(section.TitleKey, string.IsNullOrWhiteSpace(section.Title) ? "Application Info" : section.Title),
                 FontSize = 18,
                 FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 0, 12),

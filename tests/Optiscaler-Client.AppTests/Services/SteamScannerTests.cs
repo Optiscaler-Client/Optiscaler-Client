@@ -22,9 +22,9 @@ public sealed class SteamScannerTests : IDisposable
 
     public SteamScannerTests()
     {
-        _steamRoot    = Path.Combine(Path.GetTempPath(), $"SteamScannerTest_{Guid.NewGuid():N}");
+        _steamRoot = Path.Combine(Path.GetTempPath(), $"SteamScannerTest_{Guid.NewGuid():N}");
         _steamappsDir = Path.Combine(_steamRoot, "steamapps");
-        _commonDir    = Path.Combine(_steamappsDir, "common");
+        _commonDir = Path.Combine(_steamappsDir, "common");
 
         Directory.CreateDirectory(_commonDir);
     }
@@ -204,9 +204,9 @@ public sealed class SteamScannerTests : IDisposable
             """);
 
         // ── Secondary library ───────────────────────────────────────────────────────
-        var secondaryRoot      = Path.Combine(_steamRoot, "SecondaryLibrary");
+        var secondaryRoot = Path.Combine(_steamRoot, "SecondaryLibrary");
         var secondarySteamapps = Path.Combine(secondaryRoot, "steamapps");
-        var secondaryCommon    = Path.Combine(secondarySteamapps, "common", "SecondaryGame");
+        var secondaryCommon = Path.Combine(secondarySteamapps, "common", "SecondaryGame");
         Directory.CreateDirectory(secondaryCommon);
         File.WriteAllText(Path.Combine(secondarySteamapps, "appmanifest_2001.acf"), """
             "AppState"

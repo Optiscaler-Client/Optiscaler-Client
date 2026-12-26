@@ -14,9 +14,12 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services;
@@ -29,22 +32,25 @@ namespace OptiscalerClient.Services;
 /// </summary>
 public sealed class ConfigStore : IConfigStore
 {
-    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+    private readonly IDiagnosticSink _diagnostics;
+    private readonly IUiStateStore _uiStateStore;
+    private readonly IConfigPersistencePolicy _persistencePolicy;
+    private readonly IRuntimeState _runtimeState;
+    private readonly ISecretStore _secretStore;
 
     /// <summary>
-    /// Process-wide kill switch set when the user clears app settings: the app closes right
-    /// after, and exit-time saves (window state, RenderingSafetyNet.MarkCleanShutdown) must not
-    /// recreate the config/ui-state files that were just deleted.
+    /// Cache of loaded config objects for this runtime state, keyed by config path. Formerly a
+    /// process-wide static dictionary; scoping it through <see cref="IRuntimeState"/> lets tests
+    /// isolate state while production keeps the same per-path sharing through AppServices.
     /// </summary>
-    public static bool PersistenceSuppressed { get; set; }
-
-    private static readonly object Sync = new();
-    private static readonly Dictionary<string, AppConfiguration> Shared = new(StringComparer.OrdinalIgnoreCase);
-
-    private readonly IUiStateStore _uiStateStore;
+    private sealed class ConfigCache
+    {
+        internal readonly object Sync = new();
+        internal readonly Dictionary<string, AppConfiguration> Shared = new(StringComparer.OrdinalIgnoreCase);
+    }
 
     public ConfigStore()
-        : this(Path.Combine(AppPaths.GetAppDataRoot(), "config.json"))
+        : this(Path.Combine(AppServices.RuntimeState.AppDataRoot.RootPath, "config.json"))
     {
     }
 
@@ -54,20 +60,36 @@ public sealed class ConfigStore : IConfigStore
     {
     }
 
-    public ConfigStore(string configFilePath, IUiStateStore uiStateStore, IDiagnosticSink? diagnostics = null)
+    public ConfigStore(
+        string configFilePath,
+        IUiStateStore uiStateStore,
+        IDiagnosticSink? diagnostics = null,
+        IConfigPersistencePolicy? persistencePolicy = null,
+        IRuntimeState? runtimeState = null,
+        ISecretStore? secretStore = null)
     {
         ConfigFilePath = Path.GetFullPath(configFilePath);
         _uiStateStore = uiStateStore;
+        _runtimeState = runtimeState ?? AppServices.RuntimeState;
         _diagnostics = diagnostics ?? AppServices.Diagnostics;
+        _persistencePolicy = persistencePolicy ?? AppServices.ConfigPersistence;
+        _secretStore = secretStore ?? SecretStoreFactory.CreateForConfigDirectory(
+            Path.GetDirectoryName(ConfigFilePath) ?? ".");
     }
+
+    private ConfigCache Cache => _runtimeState.Caches.GetOrCreate("config-store", () => new ConfigCache());
 
     public string ConfigFilePath { get; }
 
+    /// <summary>The secret store backing proxy/API credentials for this config file.</summary>
+    public ISecretStore SecretStore => _secretStore;
+
     public AppConfiguration Load()
     {
-        lock (Sync)
+        var cache = Cache;
+        lock (cache.Sync)
         {
-            if (Shared.TryGetValue(ConfigFilePath, out var cached)) return cached;
+            if (cache.Shared.TryGetValue(ConfigFilePath, out var cached)) return cached;
 
             AppConfiguration config;
             try
@@ -75,36 +97,57 @@ public sealed class ConfigStore : IConfigStore
                 if (File.Exists(ConfigFilePath))
                 {
                     var json = File.ReadAllText(ConfigFilePath);
-                    config = JsonSerializer.Deserialize(json, OptimizerContext.Default.AppConfiguration) ?? new();
-                    System.Diagnostics.Debug.WriteLine($"[Config] Loaded from AppData: {ConfigFilePath}");
+
+                    // Bring old/versioned configs (and composed-section JSON) into the current flat
+                    // schema before deserialization; unknown fields are preserved in the JSON tree.
+                    var rawJson = ConfigMigrator.MigrateJsonString(json, out var schemaChanged);
+                    config = JsonSerializer.Deserialize(rawJson, OptimizerContext.Default.AppConfiguration) ?? new();
+                    _diagnostics.Debug($"Loaded from AppData: {ConfigFilePath}", "Config");
 
                     // Repo endpoints belong to the installed client, not to a user snapshot:
                     // overlay the shipped template on every start, in memory only.
                     MergeFromTemplate(config);
+
+                    // Legacy config.json files stored proxy/API secrets as plaintext. Move them
+                    // into ISecretStore and rewrite only the fields needed to remove them, so
+                    // unknown/future JSON properties survive the migration untouched.
+                    var legacySecrets = ExtractLegacySecrets(rawJson, out var strippedJson);
+                    var legacySecretsStored = ApplySecretsFromStore(config, legacySecrets);
+                    // Never strip plaintext from config.json unless every legacy secret was
+                    // safely stored: a keyring failure must not destroy the only copy.
+                    var migratedJson = !legacySecretsStored
+                        ? (schemaChanged ? rawJson : null)
+                        : strippedJson ?? (schemaChanged ? rawJson : null);
+                    if (migratedJson != null)
+                    {
+                        try
+                        {
+                            WriteConfigFileAtomic(migratedJson);
+                            _diagnostics.Debug(
+                                strippedJson != null
+                                    ? "[Config] Migrated legacy secrets out of config.json."
+                                    : "[Config] Migrated config.json to the current schema version.",
+                                "Config");
+                        }
+                        catch (Exception ex)
+                        {
+                            _diagnostics.Warn(
+                                $"[Config] Failed to rewrite config after migration: {ex.Message}",
+                                "Config");
+                        }
+                    }
                 }
                 else
                 {
                     config = new AppConfiguration();
                     MergeFromTemplate(config);
+                    ApplySecretsFromStore(config, legacySecrets: null);
 
                     // First run only: normalize and persist the seeded config to AppData atomically.
                     try
                     {
-                        var directory = Path.GetDirectoryName(ConfigFilePath) ?? ".";
-                        Directory.CreateDirectory(directory);
-                        var initialTemp = Path.Combine(directory,
-                            $".{Path.GetFileName(ConfigFilePath)}.{Guid.NewGuid():N}.tmp");
-                        try
-                        {
-                            File.WriteAllText(initialTemp,
-                                JsonSerializer.Serialize(config, OptimizerContext.Default.AppConfiguration));
-                            RestrictToCurrentUser(initialTemp);
-                            File.Move(initialTemp, ConfigFilePath, overwrite: true);
-                        }
-                        finally
-                        {
-                            try { if (File.Exists(initialTemp)) File.Delete(initialTemp); } catch { /* best effort */ }
-                        }
+                        WriteConfigFileAtomic(
+                            JsonSerializer.Serialize(config, OptimizerContext.Default.AppConfiguration));
                     }
                     catch (Exception ex)
                     {
@@ -116,7 +159,7 @@ public sealed class ConfigStore : IConfigStore
                 var uiState = _uiStateStore.Load();
                 if (uiState != null) config.UiState = uiState;
 
-                Shared[ConfigFilePath] = config;
+                cache.Shared[ConfigFilePath] = config;
             }
             catch (Exception ex)
             {
@@ -125,7 +168,7 @@ public sealed class ConfigStore : IConfigStore
                 {
                     if (File.Exists(ConfigFilePath))
                     {
-                        var corruptPath = $"{ConfigFilePath}.corrupt-{DateTime.UtcNow:yyyyMMddHHmmss}";
+                        var corruptPath = $"{ConfigFilePath}.corrupt-{_runtimeState.Clock.UtcNow:yyyyMMddHHmmss}";
                         File.Copy(ConfigFilePath, corruptPath, overwrite: true);
                     }
                 }
@@ -134,7 +177,7 @@ public sealed class ConfigStore : IConfigStore
                     _diagnostics.Log($"[Config] Could not back up corrupt configuration: {backupEx.Message}");
                 }
                 config = new AppConfiguration();
-                Shared[ConfigFilePath] = config;
+                cache.Shared[ConfigFilePath] = config;
             }
 
             return config;
@@ -143,36 +186,198 @@ public sealed class ConfigStore : IConfigStore
 
     public void Save(AppConfiguration config)
     {
-        if (PersistenceSuppressed) return;
+        if (_persistencePolicy.IsPersistenceSuppressed) return;
         try
         {
-            lock (Sync)
+            var cache = Cache;
+            lock (cache.Sync)
             {
+                PersistSecrets(config);
+                if (config.ConfigSchemaVersion < AppConfiguration.CurrentSchemaVersion)
+                    config.ConfigSchemaVersion = AppConfiguration.CurrentSchemaVersion;
                 var json = JsonSerializer.Serialize(config, OptimizerContext.Default.AppConfiguration);
-                var directory = Path.GetDirectoryName(ConfigFilePath) ?? ".";
-                Directory.CreateDirectory(directory);
-                var tempPath = Path.Combine(
-                    directory, $".{Path.GetFileName(ConfigFilePath)}.{Guid.NewGuid():N}.tmp");
-                try
-                {
-                    File.WriteAllText(tempPath, json);
-                    RestrictToCurrentUser(tempPath);
-                    File.Move(tempPath, ConfigFilePath, overwrite: true);
-                }
-                finally
-                {
-                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
-                }
+                WriteConfigFileAtomic(json);
                 _uiStateStore.Save(config.UiState);
-                Shared[ConfigFilePath] = config;
-                System.Diagnostics.Debug.WriteLine($"[Config] Saved to: {ConfigFilePath}");
-                System.Diagnostics.Debug.WriteLine($"[Config] WindowMaximized: {config.WindowMaximized}, PreferGridView: {config.PreferGridView}");
+                cache.Shared[ConfigFilePath] = config;
+                _diagnostics.Debug($"Saved to: {ConfigFilePath}", "Config");
+                _diagnostics.Debug($"WindowMaximized: {config.WindowMaximized}, PreferGridView: {config.PreferGridView}", "Config");
             }
         }
         catch (Exception ex)
         {
-            _diagnostics.Log($"[Config] Save error: {ex.Message}");
-            System.Diagnostics.Debug.WriteLine($"[Config] Save error: {ex.Message}");
+            _diagnostics.Warn($"Save error: {ex.Message}", "Config");
+        }
+    }
+
+    private static Dictionary<string, string?> ExtractLegacySecrets(
+        string rawJson, out string? strippedJson)
+    {
+        strippedJson = null;
+        var secrets = new Dictionary<string, string?>(StringComparer.Ordinal);
+        if (JsonNode.Parse(rawJson) is not JsonObject root) return secrets;
+
+        var changed = false;
+        if (TakeStringProperty(root, "SteamGridDBApiKey", out var steamKey))
+        {
+            secrets[SecretKeys.SteamGridDBApiKey] = steamKey;
+            changed = true;
+        }
+        if (TakeStringProperty(root, "LastCoverSearchApiKey", out var lastKey))
+        {
+            secrets[SecretKeys.LastCoverSearchApiKey] = lastKey;
+            changed = true;
+        }
+        if (root.TryGetPropertyValue("Network", out var networkNode) &&
+            networkNode is JsonObject network &&
+            TakeStringProperty(network, "ProxyPassword", out var proxyPassword))
+        {
+            secrets[SecretKeys.ProxyPassword] = proxyPassword;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+                root.WriteTo(writer);
+            strippedJson = Encoding.UTF8.GetString(stream.ToArray());
+        }
+        return secrets;
+    }
+
+    private static bool TakeStringProperty(JsonObject obj, string propertyName, out string? value)
+    {
+        value = null;
+        if (!obj.TryGetPropertyValue(propertyName, out var node)) return false;
+        obj.Remove(propertyName);
+        if (node is JsonValue jsonValue && jsonValue.TryGetValue<string>(out var text))
+            value = text;
+        return true;
+    }
+
+    private bool ApplySecretsFromStore(
+        AppConfiguration config, IReadOnlyDictionary<string, string?>? legacySecrets)
+    {
+        var allStored = true;
+        allStored &= ApplySecret(SecretKeys.ProxyPassword, legacySecrets,
+            value => config.Network.ProxyPassword = string.IsNullOrEmpty(value) ? null : value);
+        allStored &= ApplySecret(SecretKeys.SteamGridDBApiKey, legacySecrets,
+            value => config.Scanning.SteamGridDBApiKey = value ?? string.Empty);
+        allStored &= ApplySecret(SecretKeys.LastCoverSearchApiKey, legacySecrets,
+            value => config.Scanning.LastCoverSearchApiKey = value ?? string.Empty);
+        return allStored;
+    }
+
+    private bool ApplySecret(
+        string key,
+        IReadOnlyDictionary<string, string?>? legacySecrets,
+        Action<string?> apply)
+    {
+        if (legacySecrets != null && legacySecrets.TryGetValue(key, out var legacyValue))
+        {
+            if (!string.IsNullOrEmpty(legacyValue))
+            {
+                try
+                {
+                    _secretStore.Set(key, legacyValue);
+                }
+                catch (Exception ex)
+                {
+                    _diagnostics.Warn(
+                        $"[Config] Failed to store migrated secret '{key}': {ex.Message}", "Config");
+                    apply(legacyValue);
+                    return false;
+                }
+                apply(legacyValue);
+                return true;
+            }
+            // A legacy empty field still gets stripped; fall through to any existing stored value.
+        }
+
+        string? stored = null;
+        try
+        {
+            stored = _secretStore.Get(key);
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Warn($"[Config] Failed to read secret '{key}': {ex.Message}", "Config");
+        }
+        apply(stored);
+        return true;
+    }
+
+    private void PersistSecrets(AppConfiguration config)
+    {
+        PersistSecret(SecretKeys.ProxyPassword, config.Network.ProxyPassword);
+        PersistSecret(SecretKeys.SteamGridDBApiKey, config.Scanning.SteamGridDBApiKey);
+        PersistSecret(SecretKeys.LastCoverSearchApiKey, config.Scanning.LastCoverSearchApiKey);
+    }
+
+    private void PersistSecret(string key, string? value)
+    {
+        if (!string.IsNullOrEmpty(value))
+        {
+            try
+            {
+                _secretStore.Set(key, value);
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Warn($"[Config] Failed to persist secret '{key}': {ex.Message}", "Config");
+            }
+            return;
+        }
+
+        // Clearing a secret must not silently leave the old value behind: it would be
+        // resurrected from the store on the next load. Retry once, then surface the failure
+        // so Save aborts instead of persisting a config that disagrees with the store.
+        Exception? lastError = null;
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                _secretStore.Delete(key);
+                return;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+            }
+        }
+        throw new InvalidOperationException(
+            $"Failed to clear secret '{key}': {lastError?.Message}", lastError);
+    }
+
+    private void WriteConfigFileAtomic(string json)
+    {
+        var directory = Path.GetDirectoryName(ConfigFilePath) ?? ".";
+        Directory.CreateDirectory(directory);
+        var tempPath = Path.Combine(
+            directory, $".{Path.GetFileName(ConfigFilePath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+            };
+            if (!OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+            using (var stream = new FileStream(tempPath, options))
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+            {
+                writer.Write(json);
+            }
+            RestrictToCurrentUser(tempPath);
+            File.Move(tempPath, ConfigFilePath, overwrite: true);
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
         }
     }
 
@@ -186,7 +391,7 @@ public sealed class ConfigStore : IConfigStore
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Config] Could not restrict config permissions: {ex.Message}");
+            AppLogger.Shared.Warn($"Could not restrict config permissions: {ex.Message}", "Config");
         }
     }
 
@@ -215,7 +420,7 @@ public sealed class ConfigStore : IConfigStore
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Config] Failed to load exclusions: {ex.Message}");
+            _diagnostics.Warn($"Failed to load exclusions: {ex.Message}", "Config");
             return ScanExclusionDefaults.CreateDefaultList();
         }
     }

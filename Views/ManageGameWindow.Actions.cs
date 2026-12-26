@@ -65,35 +65,44 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
+                try
                 {
-                    Title = "Select Game Cover Image",
-                    AllowMultiple = false,
-                    FileTypeFilter = new List<FilePickerFileType>
+                    var files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions()
                     {
-                        new FilePickerFileType("Image Files")
+                        Title = "Select Game Cover Image",
+                        AllowMultiple = false,
+                        FileTypeFilter = new List<FilePickerFileType>
                         {
-                            Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp" }
+                            new FilePickerFileType("Image Files")
+                            {
+                                Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp" }
+                            }
                         }
-                    }
-                });
+                    });
 
-                if (files == null || files.Count == 0) return;
+                    if (files == null || files.Count == 0) return;
 
-                var path = files[0].Path.LocalPath;
-                if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+                    var path = files[0].Path.LocalPath;
+                    if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
 
-                _pendingCoverPath = path;
+                    _pendingCoverPath = path;
 
-                var imgPreview = this.FindControl<Image>("ImgCoverPreview");
-                if (imgPreview != null) imgPreview.Source = new Bitmap(path);
+                    var imgPreview = this.FindControl<Image>("ImgCoverPreview");
+                    if (imgPreview != null) imgPreview.Source = new Bitmap(path);
 
-                var txtCoverPath = this.FindControl<TextBlock>("TxtCoverPath");
-                if (txtCoverPath != null) txtCoverPath.Text = path;
+                    var txtCoverPath = this.FindControl<TextBlock>("TxtCoverPath");
+                    if (txtCoverPath != null) txtCoverPath.Text = path;
+                }
+                catch (Exception ex)
+                {
+                    SafeFireAndForget.Run(() => new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtImageLoadErrorFormat", "Could not load image:\n{0}"), ex))
+                        .ShowDialog<object>(this), context: nameof(BtnCoverSelect_Click));
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                _ = new ConfirmDialog(this, "Error", $"Could not load image:\n{ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnCoverSelect_Click));
             }
         }
 
@@ -119,107 +128,121 @@ namespace OptiscalerClient.Views
 
         private async void BtnCoverReset_Click(object sender, RoutedEventArgs e)
         {
-            _pendingCoverPath = null;
-            _game.CoverImageUrl = null;
-
-            string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
             try
             {
-                using var metadataService = AppServices.CreateMetadataService();
-                metadataService.DeleteSentinel(appIdKey);
-                metadataService.DeleteCoverCache(appIdKey);
-                if (!string.IsNullOrEmpty(_game.Name) && !string.Equals(_game.Name, appIdKey, StringComparison.OrdinalIgnoreCase))
+                _pendingCoverPath = null;
+                _game.CoverImageUrl = null;
+
+                string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
+                try
                 {
-                    metadataService.DeleteCoverCache(_game.Name);
+                    using var metadataService = _viewServices.CreateMetadataService();
+                    metadataService.DeleteSentinel(appIdKey);
+                    metadataService.DeleteCoverCache(appIdKey);
+                    if (!string.IsNullOrEmpty(_game.Name) && !string.Equals(_game.Name, appIdKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        metadataService.DeleteCoverCache(_game.Name);
+                    }
+
+                    string? folderName = !string.IsNullOrWhiteSpace(_game.InstallPath)
+                        ? System.IO.Path.GetFileName(_game.InstallPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar))
+                        : null;
+                    var defaultCover = await metadataService.FetchAndCacheCoverImageAsync(_game.Name, appIdKey, fallbackName: folderName, game: _game);
+                    _game.CoverImageUrl = defaultCover;
+                }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[ManageGame] Cover reset fetch failed: {ex.Message}");
+                    _game.CoverImageUrl = null;
                 }
 
-                string? folderName = !string.IsNullOrWhiteSpace(_game.InstallPath)
-                    ? System.IO.Path.GetFileName(_game.InstallPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar))
-                    : null;
-                var defaultCover = await metadataService.FetchAndCacheCoverImageAsync(_game.Name, appIdKey, fallbackName: folderName, game: _game);
-                _game.CoverImageUrl = defaultCover;
+                var imgGameCover = this.FindControl<Image>("ImgGameCover");
+                if (imgGameCover != null)
+                {
+                    imgGameCover.Source = null;
+                    TrySetCoverImage(imgGameCover, _game.CoverImageUrl);
+                }
+
+                var imgPreview = this.FindControl<Image>("ImgCoverPreview");
+                if (imgPreview != null)
+                {
+                    imgPreview.Source = null;
+                    TrySetCoverImage(imgPreview, _game.CoverImageUrl);
+                }
+
+                var txtCoverPath = this.FindControl<TextBlock>("TxtCoverPath");
+                var noImage2 = GetResourceString("TxtNoImageSelected", "No image selected");
+                if (txtCoverPath != null) txtCoverPath.Text = string.IsNullOrWhiteSpace(_game.CoverImageUrl) ? noImage2 : _game.CoverImageUrl;
+
+                HideCoverModal();
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[ManageGame] Cover reset fetch failed: {ex.Message}");
-                _game.CoverImageUrl = null;
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnCoverReset_Click));
             }
-
-            var imgGameCover = this.FindControl<Image>("ImgGameCover");
-            if (imgGameCover != null)
-            {
-                imgGameCover.Source = null;
-                TrySetCoverImage(imgGameCover, _game.CoverImageUrl);
-            }
-
-            var imgPreview = this.FindControl<Image>("ImgCoverPreview");
-            if (imgPreview != null)
-            {
-                imgPreview.Source = null;
-                TrySetCoverImage(imgPreview, _game.CoverImageUrl);
-            }
-
-            var txtCoverPath = this.FindControl<TextBlock>("TxtCoverPath");
-            var noImage2 = GetResourceString("TxtNoImageSelected", "No image selected");
-            if (txtCoverPath != null) txtCoverPath.Text = string.IsNullOrWhiteSpace(_game.CoverImageUrl) ? noImage2 : _game.CoverImageUrl;
-
-            HideCoverModal();
         }
 
         private async void BtnCoverDelete_Click(object sender, RoutedEventArgs e)
         {
-            _pendingCoverPath = null;
-
-            string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
-            using var metadataService = AppServices.CreateMetadataService();
             try
             {
-                metadataService.DeleteCoverCache(appIdKey);
+                _pendingCoverPath = null;
 
-                var coversCachePath = System.IO.Path.Combine(AppPaths.GetAppDataRoot(), "Covers");
-                if (!string.IsNullOrEmpty(_game.CoverImageUrl) && File.Exists(_game.CoverImageUrl))
+                string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
+                using var metadataService = _viewServices.CreateMetadataService();
+                try
                 {
-                    var fullPath = System.IO.Path.GetFullPath(_game.CoverImageUrl);
-                    var cacheDir = System.IO.Path.GetFullPath(coversCachePath);
-                    if (fullPath.StartsWith(cacheDir, StringComparison.OrdinalIgnoreCase))
+                    metadataService.DeleteCoverCache(appIdKey);
+
+                    var coversCachePath = System.IO.Path.Combine(AppPaths.GetAppDataRoot(), "Covers");
+                    if (!string.IsNullOrEmpty(_game.CoverImageUrl) && File.Exists(_game.CoverImageUrl))
                     {
-                        File.Delete(fullPath);
+                        var fullPath = System.IO.Path.GetFullPath(_game.CoverImageUrl);
+                        var cacheDir = System.IO.Path.GetFullPath(coversCachePath);
+                        if (fullPath.StartsWith(cacheDir, StringComparison.OrdinalIgnoreCase))
+                        {
+                            File.Delete(fullPath);
+                        }
                     }
                 }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[ManageGame] Cover delete failed: {ex.Message}");
+                }
+
+                // Fall back to the exe-icon cover (regenerated, since the cache wipe removed it) rather than
+                // the generic placeholder; it stays replaceable by a real cover on the next fetch.
+                try { _game.CoverImageUrl = await metadataService.GetOrCreateIconCoverAsync(_game, appIdKey); }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[ManageGame] Icon cover after delete failed: {ex.Message}");
+                    _game.CoverImageUrl = null;
+                }
+
+                var imgGameCover = this.FindControl<Image>("ImgGameCover");
+                if (imgGameCover != null)
+                {
+                    imgGameCover.Source = null;
+                    TrySetCoverImage(imgGameCover, _game.CoverImageUrl);
+                }
+
+                var imgPreview = this.FindControl<Image>("ImgCoverPreview");
+                if (imgPreview != null)
+                {
+                    imgPreview.Source = null;
+                    TrySetCoverImage(imgPreview, _game.CoverImageUrl);
+                }
+
+                var txtCoverPath = this.FindControl<TextBlock>("TxtCoverPath");
+                var noImage = GetResourceString("TxtNoImageSelected", "No image selected");
+                if (txtCoverPath != null) txtCoverPath.Text = noImage;
+
+                HideCoverModal();
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[ManageGame] Cover delete failed: {ex.Message}");
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnCoverDelete_Click));
             }
-
-            // Fall back to the exe-icon cover (regenerated, since the cache wipe removed it) rather than
-            // the generic placeholder; it stays replaceable by a real cover on the next fetch.
-            try { _game.CoverImageUrl = await metadataService.GetOrCreateIconCoverAsync(_game, appIdKey); }
-            catch (Exception ex)
-            {
-                DebugWindow.Log($"[ManageGame] Icon cover after delete failed: {ex.Message}");
-                _game.CoverImageUrl = null;
-            }
-
-            var imgGameCover = this.FindControl<Image>("ImgGameCover");
-            if (imgGameCover != null)
-            {
-                imgGameCover.Source = null;
-                TrySetCoverImage(imgGameCover, _game.CoverImageUrl);
-            }
-
-            var imgPreview = this.FindControl<Image>("ImgCoverPreview");
-            if (imgPreview != null)
-            {
-                imgPreview.Source = null;
-                TrySetCoverImage(imgPreview, _game.CoverImageUrl);
-            }
-
-            var txtCoverPath = this.FindControl<TextBlock>("TxtCoverPath");
-            var noImage = GetResourceString("TxtNoImageSelected", "No image selected");
-            if (txtCoverPath != null) txtCoverPath.Text = noImage;
-
-            HideCoverModal();
         }
 
         private void BtnEditTitle_Click(object sender, RoutedEventArgs e)
@@ -283,7 +306,7 @@ namespace OptiscalerClient.Views
                     string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
                     try
                     {
-                        using var metadataService = AppServices.CreateMetadataService();
+                        using var metadataService = _viewServices.CreateMetadataService();
                         metadataService.DeleteSentinel(appIdKey);
                         metadataService.DeleteSentinel(newName);
                     }
@@ -306,7 +329,7 @@ namespace OptiscalerClient.Views
 
         private bool _isAnimatingClose = false;
 
-        private void BtnClose_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnClose_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
         private void BtnHelp_Click(object? sender, RoutedEventArgs e)
         {
@@ -343,7 +366,8 @@ namespace OptiscalerClient.Views
 
                 if (string.IsNullOrEmpty(dirToOpen) || !Directory.Exists(dirToOpen))
                 {
-                    _ = new ConfirmDialog(this, "Error", "The installation directory could not be found.").ShowDialog<object>(this);
+                    SafeFireAndForget.Run(() => new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        GetResourceString("TxtInstallDirNotFound", "The installation directory could not be found.")).ShowDialog<object>(this), context: nameof(BtnOpenFolder_Click));
                     return;
                 }
 
@@ -351,20 +375,36 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                _ = new ConfirmDialog(this, "Error", $"Could not open folder:\n{ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Run(() => new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                    UserErrorFormatter.Format(GetResourceString("TxtOpenFolderErrorFormat", "Could not open folder:\n{0}"), ex))
+                    .ShowDialog<object>(this), context: nameof(BtnOpenFolder_Click));
             }
         }
 
         private async void BtnInstall_Click(object sender, RoutedEventArgs e)
         {
-            try { await ExecuteInstallAsync(false); }
-            catch (Exception ex) { DebugWindow.Log($"[ManageGame] Install failed: {ex.Message}"); }
+            try
+            {
+                try { await ExecuteInstallAsync(false); }
+                catch (Exception ex) { DebugWindow.Log($"[ManageGame] Install failed: {ex.Message}"); }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnInstall_Click));
+            }
         }
 
         private async void BtnInstallManual_Click(object sender, RoutedEventArgs e)
         {
-            try { await ExecuteInstallAsync(true); }
-            catch (Exception ex) { DebugWindow.Log($"[ManageGame] Manual install failed: {ex.Message}"); }
+            try
+            {
+                try { await ExecuteInstallAsync(true); }
+                catch (Exception ex) { DebugWindow.Log($"[ManageGame] Manual install failed: {ex.Message}"); }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnInstallManual_Click));
+            }
         }
 
         /// <summary>Same folder-resolution OptiScaler's own install uses (GameInstallationService.
@@ -585,7 +625,8 @@ namespace OptiscalerClient.Views
             catch (Exception ex)
             {
                 await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                    $"Could not delete the staged files: {ex.Message}").ShowDialog<object>(this);
+                    UserErrorFormatter.Format(GetResourceString("TxtStagedFilesDeleteErrorFormat", "Could not delete the staged files: {0}"), ex))
+                    .ShowDialog<object>(this);
             }
         }
 

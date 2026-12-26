@@ -39,7 +39,7 @@ namespace OptiscalerClient.Views
 
         private string _profileSearchTextView = string.Empty;
 
-        private readonly ProfileManagementService _profileService = AppServices.Profiles;
+        private ProfileManagementService _profileService => _viewServices.Profiles;
 
         public bool IsProfileEditorOpen { get; private set; }
 
@@ -223,38 +223,48 @@ namespace OptiscalerClient.Views
 
         internal async void BtnExportProfileView_Click(object? sender, RoutedEventArgs e)
         {
-            if (_selectedProfileView == null) return;
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel == null) return;
-
             try
             {
-                var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-                {
-                    Title = "Export profile as OptiScaler.ini",
-                    SuggestedFileName = "OptiScaler.ini",
-                    DefaultExtension = "ini",
-                    FileTypeChoices = new[]
-                    {
-                        new FilePickerFileType("INI files") { Patterns = new[] { "*.ini" } }
-                    }
-                });
+                if (_selectedProfileView == null) return;
+                var topLevel = TopLevel.GetTopLevel(this);
+                if (topLevel == null) return;
 
-                if (file == null) return;
-
-                var templatePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "OptiScaler_example.ini");
-                var iniContent = _profileService.GenerateOptiScalerIni(_selectedProfileView, templatePath);
-                await using var stream = await file.OpenWriteAsync();
-                await using var writer = new System.IO.StreamWriter(stream);
-                await writer.WriteAsync(iniContent);
-            }
-            catch (Exception ex)
-            {
                 try
                 {
-                    await new ConfirmDialog(this, "Export Error", $"Failed to export profile: {ex.Message}").ShowDialog<object>(this);
+                    var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+                    {
+                        Title = GetResourceString("TxtProfileExportDialogTitle", "Export profile as OptiScaler.ini"),
+                        SuggestedFileName = "OptiScaler.ini",
+                        DefaultExtension = "ini",
+                        FileTypeChoices = new[]
+                        {
+                            new FilePickerFileType(GetResourceString("TxtFilterIniFiles", "INI files")) { Patterns = new[] { "*.ini" } }
+                        }
+                    });
+
+                    if (file == null) return;
+
+                    var templatePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "OptiScaler_example.ini");
+                    var iniContent = _profileService.GenerateOptiScalerIni(_selectedProfileView, templatePath);
+                    await using var stream = await file.OpenWriteAsync();
+                    await using var writer = new System.IO.StreamWriter(stream);
+                    await writer.WriteAsync(iniContent);
                 }
-                catch { DebugWindow.Log($"[MainWindow] Failed to show export error: {ex.Message}"); }
+                catch (Exception ex)
+                {
+                    try
+                    {
+                        await new ConfirmDialog(this,
+                        GetResourceString("TxtProfileExportErrorTitle", "Export Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtProfileExportErrorFormat", "Failed to export profile: {0}"), ex))
+                        .ShowDialog<object>(this);
+                    }
+                    catch { DebugWindow.Log($"[MainWindow] Failed to show export error: {ex.Message}"); }
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnExportProfileView_Click));
             }
         }
 
@@ -275,59 +285,77 @@ namespace OptiscalerClient.Views
 
         internal async void BtnImportProfileView_Click(object? sender, RoutedEventArgs e)
         {
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel == null) return;
-
             try
             {
-                var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-                {
-                    Title = "Import OptiScaler .ini",
-                    AllowMultiple = false,
-                    FileTypeFilter = new[]
-                    {
-                        new FilePickerFileType("INI files") { Patterns = new[] { "*.ini" } },
-                        new FilePickerFileType("All files")  { Patterns = new[] { "*.*" } }
-                    }
-                });
+                var topLevel = TopLevel.GetTopLevel(this);
+                if (topLevel == null) return;
 
-                if (files.Count == 0) return;
-
-                var path = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
-                if (string.IsNullOrEmpty(path)) return;
-
-                Dictionary<string, Dictionary<string, string>> iniSettings;
                 try
                 {
-                    iniSettings = ParseIniFile(path);
+                    var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                    {
+                        Title = GetResourceString("TxtProfileImportDialogTitle", "Import OptiScaler .ini"),
+                        AllowMultiple = false,
+                        FileTypeFilter = new[]
+                        {
+                            new FilePickerFileType(GetResourceString("TxtFilterIniFiles", "INI files")) { Patterns = new[] { "*.ini" } },
+                            new FilePickerFileType(GetResourceString("TxtFilterAllFiles", "All files")) { Patterns = new[] { "*.*" } }
+                        }
+                    });
+
+                    if (files.Count == 0) return;
+
+                    var path = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
+                    if (string.IsNullOrEmpty(path)) return;
+
+                    Dictionary<string, Dictionary<string, string>> iniSettings;
+                    try
+                    {
+                        iniSettings = ParseIniFile(path);
+                    }
+                    catch (Exception ex)
+                    {
+                        await new ConfirmDialog(this,
+                            GetResourceString("TxtProfileImportFailedTitle", "Import Failed"),
+                            UserErrorFormatter.Format(GetResourceString("TxtProfileImportReadErrorFormat", "Could not read the file:\n{0}"), ex),
+                            isAlert: true).ShowDialog<object>(this);
+                        return;
+                    }
+
+                    if (iniSettings.Count == 0)
+                    {
+                        await new ConfirmDialog(this,
+                            GetResourceString("TxtProfileImportFailedTitle", "Import Failed"),
+                            GetResourceString("TxtProfileImportNoSections", "The selected file contains no recognisable sections."),
+                            isAlert: true).ShowDialog<object>(this);
+                        return;
+                    }
+
+                    // Pre-populate a new profile and let the user set name/description in the editor
+                    var profile = OptiScalerProfile.CreateEmpty();
+                    profile.Name = System.IO.Path.GetFileNameWithoutExtension(path);
+                    profile.Description = string.Format(
+                        GetResourceString("TxtProfileImportedFromFormat", "Imported from {0}"),
+                        System.IO.Path.GetFileName(path));
+                    profile.IniSettings = iniSettings;
+                    OpenProfileEditor(profile, isNewProfile: true);
                 }
                 catch (Exception ex)
                 {
-                    await new ConfirmDialog(this, "Import Failed", $"Could not read the file:\n{ex.Message}", isAlert: true).ShowDialog<object>(this);
-                    return;
+                    DebugWindow.Log($"[MainWindow] Import profile failed: {ex.Message}");
+                    try
+                    {
+                        await new ConfirmDialog(this,
+                            GetResourceString("TxtProfileImportFailedTitle", "Import Failed"),
+                            UserErrorFormatter.Format(GetResourceString("TxtProfileImportErrorFormat", "Could not import the profile:\n{0}"), ex),
+                            isAlert: true).ShowDialog<object>(this);
+                    }
+                    catch { }
                 }
-
-                if (iniSettings.Count == 0)
-                {
-                    await new ConfirmDialog(this, "Import Failed", "The selected file contains no recognisable sections.", isAlert: true).ShowDialog<object>(this);
-                    return;
-                }
-
-                // Pre-populate a new profile and let the user set name/description in the editor
-                var profile = OptiScalerProfile.CreateEmpty();
-                profile.Name = System.IO.Path.GetFileNameWithoutExtension(path);
-                profile.Description = $"Imported from {System.IO.Path.GetFileName(path)}";
-                profile.IniSettings = iniSettings;
-                OpenProfileEditor(profile, isNewProfile: true);
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[MainWindow] Import profile failed: {ex.Message}");
-                try
-                {
-                    await new ConfirmDialog(this, "Import Failed", $"Could not import the profile:\n{ex.Message}", isAlert: true).ShowDialog<object>(this);
-                }
-                catch { }
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportProfileView_Click));
             }
         }
 
@@ -406,26 +434,37 @@ namespace OptiscalerClient.Views
 
         internal async void BtnDeleteProfileView_Click(object? sender, RoutedEventArgs e)
         {
-            if (_selectedProfileView == null) return;
-            var dialog = new ConfirmDialog(this, "Delete Profile",
-                $"Are you sure you want to delete '{_selectedProfileView.Name}'?", false);
-            var result = await dialog.ShowDialog<bool>(this);
-            if (!result) return;
             try
             {
-                var wasDefault = _selectedProfileView.Name.Equals(_componentService.Config.DefaultProfileName, StringComparison.OrdinalIgnoreCase);
-                _profileService.DeleteProfile(_selectedProfileView);
-                if (wasDefault)
+                if (_selectedProfileView == null) return;
+                var dialog = new ConfirmDialog(this,
+                    GetResourceString("TxtProfileDeleteTitle", "Delete Profile"),
+                    string.Format(GetResourceString("TxtProfileDeleteMsgFormat", "Are you sure you want to delete '{0}'?"), _selectedProfileView.Name),
+                    false);
+                var result = await dialog.ShowDialog<bool>(this);
+                if (!result) return;
+                try
                 {
-                    _componentService.Config.DefaultProfileName = OptiScalerProfile.BuiltInDefaultName;
-                    _componentService.SaveConfiguration();
+                    var wasDefault = _selectedProfileView.Name.Equals(_componentService.Config.DefaultProfileName, StringComparison.OrdinalIgnoreCase);
+                    _profileService.DeleteProfile(_selectedProfileView);
+                    if (wasDefault)
+                    {
+                        _componentService.Config.DefaultProfileName = OptiScalerProfile.BuiltInDefaultName;
+                        _componentService.SaveConfiguration();
+                    }
+                    _selectedProfileView = null;
+                    LoadProfilesView();
                 }
-                _selectedProfileView = null;
-                LoadProfilesView();
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtProfileDeleteErrorFormat", "Failed to delete profile: {0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Error", $"Failed to delete profile: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnDeleteProfileView_Click));
             }
         }
     }

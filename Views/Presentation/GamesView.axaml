@@ -3,15 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:OptiscalerClient"
-             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
              xmlns:models="clr-namespace:OptiscalerClient.Models"
              mc:Ignorable="d"
              x:Class="OptiscalerClient.Views.Presentation.GamesView">
-    <UserControl.Resources>
-        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <converters:BitmapValueConverter x:Key="BitmapValueConverter"/>
-        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-    </UserControl.Resources>
              <Grid Name="ViewGames">
                  <Grid.Transitions>
                      <Transitions>
@@ -216,7 +210,8 @@
                                              BorderThickness="0"
                                              Foreground="{StaticResource BrTextPrimary}"
                                              ToolTip.Tip="{DynamicResource TxtViewList}"
-                                             Click="BtnViewList_Click">
+                                             Click="BtnViewList_Click"
+        AutomationProperties.Name="{DynamicResource TxtViewList}">
                                          <PathIcon Data="{StaticResource Icon.List}" Width="15" Height="15"/>
                                      </Button>
                                      <Button Name="BtnViewGrid"
@@ -226,7 +221,8 @@
                                              BorderThickness="0"
                                              Foreground="{StaticResource BrTextPrimary}"
                                              ToolTip.Tip="{DynamicResource TxtViewGrid}"
-                                             Click="BtnViewGrid_Click">
+                                             Click="BtnViewGrid_Click"
+        AutomationProperties.Name="{DynamicResource TxtViewGrid}">
                                          <PathIcon Data="{StaticResource Icon.Grid}" Width="14" Height="14"/>
                                      </Button>
 
@@ -240,7 +236,8 @@
                                              Background="Transparent"
                                              BorderThickness="0"
                                              ToolTip.Tip="{DynamicResource TxtOrganizeGamesTooltip}"
-                                             Click="BtnEditMode_Click">
+                                             Click="BtnEditMode_Click"
+        AutomationProperties.Name="{DynamicResource TxtOrganizeGamesTooltip}">
                                             <Grid Width="18" Height="18">
                                                 <TextBlock Text="&#xF3DD;"
                                                            FontFamily="{StaticResource FontIcons}"
@@ -266,7 +263,8 @@
                                              Foreground="{StaticResource BrTextPrimary}"
                                              Tag="main-window"
                                              ToolTip.Tip="{DynamicResource TxtContextHelpTip}"
-                                             Click="BtnContextHelp_Click">
+                                             Click="BtnContextHelp_Click"
+        AutomationProperties.Name="{DynamicResource TxtContextHelpTip}">
                                          <PathIcon Data="{StaticResource Icon.Help}" Width="15" Height="15"/>
                                      </Button>
                                  </StackPanel>
@@ -292,7 +290,7 @@
                  <Border Name="EditModeBanner"
                          Grid.Row="1"
                          IsVisible="False"
-                         Background="#1A7C3AED"
+                         Background="{StaticResource BrAccentDeepSoft}"
                          BorderBrush="{StaticResource BrAccent}"
                          BorderThickness="0,0,0,1"
                          Padding="20,8">
@@ -340,18 +338,18 @@
                  <!-- <Border Name="LinuxNotice"
                          Grid.Row="2"
                          IsVisible="False"
-                         Background="#1A3B6B"
-                         BorderBrush="#2E5FA3"
+                         Background="{StaticResource BrBlueSurface}"
+                         BorderBrush="{StaticResource BrBlueBorder}"
                          BorderThickness="0,0,0,1"
                          Padding="24,10">
                      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                          <TextBlock Text="&#xE783;"
                                     FontFamily="{StaticResource FontIcons}"
                                     FontSize="16"
-                                    Foreground="#90B8F8"
+                                    Foreground="{StaticResource BrBlueSoft}"
                                     VerticalAlignment="Center"/>
                          <TextBlock Text="{DynamicResource TxtLinuxSteamOnlyNotice}"
-                                    Foreground="#C8DEFF"
+                                    Foreground="{StaticResource BrBluePale}"
                                     FontSize="13"
                                     VerticalAlignment="Center"
                                     TextWrapping="Wrap"/>
@@ -403,47 +401,6 @@
                                   <Setter Property="BorderThickness" Value="0"/>
                               </Style>
 
-                              <!-- Base Game Card -->
-                              <Style Selector="Border.GameCard">
-                                  <Setter Property="RenderTransform" Value="translateY(0px)"/>
-                                  <Setter Property="BoxShadow" Value="0 4 16 -4 #35000000, 0 1 2 0 #10FFFFFF"/>
-                                  <Setter Property="Transitions">
-                                      <Transitions>
-                                          <BrushTransition Property="Background" Duration="0:0:0.2"/>
-                                          <BrushTransition Property="BorderBrush" Duration="0:0:0.2"/>
-                                          <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.25"/>
-                                          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="CubicEaseOut"/>
-                                      </Transitions>
-                                  </Setter>
-                              </Style>
-
-                              <!-- Game Card: Mouse Pointer Over -->
-                              <Style Selector="Border.GameCard:pointerover, ListBoxItem:pointerover Border.GameCard">
-                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-                                  <Setter Property="Background"  Value="{StaticResource BrBgElevated}"/>
-                                  <Setter Property="RenderTransform" Value="translateY(-3px)"/>
-                                  <Setter Property="BoxShadow" Value="0 16 36 -6 #80000000, 0 0 18 1 #258B73F8"/>
-                              </Style>
-                              <Style Selector="Border.GameCard:pointerover Border.GameThumb, ListBoxItem:pointerover Border.GameCard Border.GameThumb">
-                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-                                  <Setter Property="BoxShadow" Value="0 6 16 -2 #60000000, 0 0 12 0 #358B73F8"/>
-                              </Style>
-
-                              <!-- Game Card: Gamepad / Keyboard Focus (Levitation + Subtle Purple Glow) -->
-                              <Style Selector="ListBoxItem:focus Border.GameCard,
-                                               ListBoxItem:focus-visible Border.GameCard,
-                                               ListBoxItem:focus-within Border.GameCard">
-                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-                                  <Setter Property="Background"  Value="{StaticResource BrBgElevated}"/>
-                                  <Setter Property="RenderTransform" Value="translateY(-3px)"/>
-                                  <Setter Property="BoxShadow" Value="0 16 36 -6 #80000000, 0 0 18 2 #558B73F8"/>
-                              </Style>
-                              <Style Selector="ListBoxItem:focus Border.GameCard Border.GameThumb,
-                                               ListBoxItem:focus-visible Border.GameCard Border.GameThumb,
-                                               ListBoxItem:focus-within Border.GameCard Border.GameThumb">
-                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-                                  <Setter Property="BoxShadow" Value="0 6 16 -2 #60000000, 0 0 12 0 #358B73F8"/>
-                              </Style>
                           </ListBox.Styles>
 
                           <ListBox.ItemTemplate>
@@ -466,7 +423,7 @@
                                                      Margin="-16,-8,0,-8"
                                                      CornerRadius="2"
                                                      Background="{StaticResource BrAccent}"
-                                                     BoxShadow="0 0 12 1 #708B73F8"
+                                                     BoxShadow="{StaticResource BrShadowFocusGlow}"
                                                      IsVisible="{Binding IsOptiscalerInstalled, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
                                              <Grid.ColumnDefinitions>
@@ -483,7 +440,7 @@
                                                      Background="{StaticResource BrBgElevated}"
                                                      BorderBrush="{StaticResource BrBorderSubtle}"
                                                      BorderThickness="1"
-                                                     BoxShadow="0 4 12 -2 #40000000">
+                                                     BoxShadow="{StaticResource BrShadowCardSmall}">
                                                  <Border.Transitions>
                                                      <Transitions>
                                                          <BrushTransition Property="BorderBrush" Duration="0:0:0.2"/>
@@ -604,10 +561,11 @@
                                                      BorderThickness="0"
                                                      ToolTip.Tip="{DynamicResource TxtToggleFavoriteTip}"
                                                      Click="BtnToggleFavorite_Click"
-                                                     Loaded="BtnToggleFavorite_Loaded">
+                                                     Loaded="BtnToggleFavorite_Loaded"
+        AutomationProperties.Name="{DynamicResource TxtToggleFavoriteTip}">
                                                  <Button.Styles>
                                                      <Style Selector="Button:pointerover">
-                                                         <Setter Property="Background" Value="#1AFFFFFF"/>
+                                                         <Setter Property="Background" Value="{StaticResource BrWhiteTint}"/>
                                                      </Style>
                                                  </Button.Styles>
                                                  <TextBlock Name="TxtFavoriteIcon"
@@ -624,10 +582,11 @@
                                                      Margin="0,0,10,0"
                                                      ToolTip.Tip="{DynamicResource TxtRemoveGameTip}"
                                                      IsVisible="{Binding IsManual, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                     Click="BtnRemoveGame_Click">
+                                                     Click="BtnRemoveGame_Click"
+        AutomationProperties.Name="{DynamicResource TxtRemoveGameTip}">
                                                  <Button.Styles>
                                                      <Style Selector="Button:pointerover">
-                                                         <Setter Property="Background" Value="#1AFFFFFF"/>
+                                                         <Setter Property="Background" Value="{StaticResource BrWhiteTint}"/>
                                                          <Setter Property="Foreground" Value="{StaticResource BrAccentWarm}"/>
                                                      </Style>
                                                  </Button.Styles>
@@ -689,10 +648,11 @@
                                                         Background="Transparent"
                                                         BorderThickness="0"
                                                         ToolTip.Tip="{DynamicResource TxtMoveUp}"
-                                                        Click="BtnMoveUp_Click">
+                                                        Click="BtnMoveUp_Click"
+        AutomationProperties.Name="{DynamicResource TxtMoveUp}">
                                                     <Button.Styles>
                                                         <Style Selector="Button:pointerover">
-                                                            <Setter Property="Background" Value="#1AFFFFFF"/>
+                                                            <Setter Property="Background" Value="{StaticResource BrWhiteTint}"/>
                                                         </Style>
                                                     </Button.Styles>
                                                     <PathIcon Data="{StaticResource Icon.ChevronUp}" Width="12" Height="12" Foreground="{StaticResource BrTextSecondary}"/>
@@ -703,10 +663,11 @@
                                                         Background="Transparent"
                                                         BorderThickness="0"
                                                         ToolTip.Tip="{DynamicResource TxtMoveDown}"
-                                                        Click="BtnMoveDown_Click">
+                                                        Click="BtnMoveDown_Click"
+        AutomationProperties.Name="{DynamicResource TxtMoveDown}">
                                                     <Button.Styles>
                                                         <Style Selector="Button:pointerover">
-                                                            <Setter Property="Background" Value="#1AFFFFFF"/>
+                                                            <Setter Property="Background" Value="{StaticResource BrWhiteTint}"/>
                                                         </Style>
                                                     </Button.Styles>
                                                     <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="12" Height="12" Foreground="{StaticResource BrTextSecondary}"/>
@@ -717,10 +678,11 @@
                                                         Background="Transparent"
                                                         BorderThickness="0"
                                                         ToolTip.Tip="{DynamicResource TxtHideShowGame}"
-                                                        Click="BtnToggleHide_Click">
+                                                        Click="BtnToggleHide_Click"
+        AutomationProperties.Name="{DynamicResource TxtHideShowGame}">
                                                     <Button.Styles>
                                                         <Style Selector="Button:pointerover">
-                                                            <Setter Property="Background" Value="#1AFFFFFF"/>
+                                                            <Setter Property="Background" Value="{StaticResource BrWhiteTint}"/>
                                                         </Style>
                                                     </Button.Styles>
                                                     <TextBlock Name="TxtHideIcon"
@@ -792,37 +754,6 @@
                                  <Setter Property="BorderThickness" Value="0"/>
                              </Style>
 
-                             <!-- Base Game Grid Card -->
-                             <Style Selector="Border.GameGridCard">
-                                 <Setter Property="RenderTransform" Value="translateY(0px)"/>
-                                 <Setter Property="BoxShadow" Value="0 6 20 -4 #40000000, 0 1 2 0 #10FFFFFF"/>
-                                 <Setter Property="Transitions">
-                                     <Transitions>
-                                         <BrushTransition Property="Background" Duration="0:0:0.2"/>
-                                         <BrushTransition Property="BorderBrush" Duration="0:0:0.2"/>
-                                         <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.25"/>
-                                         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="CubicEaseOut"/>
-                                     </Transitions>
-                                 </Setter>
-                             </Style>
-
-                             <!-- Game Grid Card: Mouse Pointer Over -->
-                             <Style Selector="Border.GameGridCard:pointerover, ListBoxItem:pointerover Border.GameGridCard">
-                                 <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-                                 <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-                                 <Setter Property="RenderTransform" Value="translateY(-5px)"/>
-                                 <Setter Property="BoxShadow" Value="0 20 44 -8 #90000000, 0 0 20 2 #288B73F8"/>
-                             </Style>
-
-                             <!-- Game Grid Card: Gamepad / Keyboard Focus (Levitation + Subtle Purple Glow) -->
-                             <Style Selector="ListBoxItem:focus Border.GameGridCard,
-                                              ListBoxItem:focus-visible Border.GameGridCard,
-                                              ListBoxItem:focus-within Border.GameGridCard">
-                                 <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-                                 <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-                                 <Setter Property="RenderTransform" Value="translateY(-5px)"/>
-                                 <Setter Property="BoxShadow" Value="0 20 44 -8 #90000000, 0 0 20 2 #608B73F8"/>
-                             </Style>
                          </ListBox.Styles>
 
                          <ListBox.ItemTemplate>
@@ -847,7 +778,7 @@
                                                      Background="{StaticResource BrBgElevated}"
                                                      BorderBrush="{StaticResource BrBorderSubtle}"
                                                      BorderThickness="1"
-                                                     BoxShadow="0 4 14 -2 #50000000">
+                                                     BoxShadow="{StaticResource BrShadowCardMedium}">
                                                  <Grid>
                                                      <TextBlock Text="🎮"
                                                                 FontSize="40"
@@ -865,7 +796,7 @@
 
                                                          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6"
                                                                      HorizontalAlignment="Left">
-                                                             <Border Background="#BF10131A"
+                                                             <Border Background="{StaticResource BrGlassDark}"
                                                                      BorderBrush="{StaticResource BrBorderSubtle}"
                                                                      BorderThickness="1"
                                                                      CornerRadius="6"
@@ -876,7 +807,7 @@
                                                                             Foreground="{StaticResource BrTextPrimary}"/>
                                                              </Border>
                                                              <!-- Anti-cheat warning (Game.HasAntiCheat) -->
-                                                             <Border Background="#E62E2410"
+                                                             <Border Background="{StaticResource BrWarmGlass}"
                                                                      BorderBrush="{StaticResource BrWarning}"
                                                                      BorderThickness="1"
                                                                      CornerRadius="6"
@@ -891,19 +822,19 @@
                                                          </StackPanel>
                                                      </Grid>
 
-                                                     <Border Background="#EB161226"
+                                                     <Border Background="{StaticResource BrGlassDarker}"
                                                              BorderBrush="{StaticResource BrAccent}"
                                                              BorderThickness="1"
                                                              CornerRadius="6"
                                                              Padding="8,3"
                                                              Margin="8,0,8,8"
                                                              MaxWidth="189"
-                                                             BoxShadow="0 4 12 0 #50000000, 0 0 10 0 #358B73F8"
+                                                             BoxShadow="{StaticResource BrShadowGameThumbHover}"
                                                              HorizontalAlignment="Left"
                                                              VerticalAlignment="Bottom"
                                                              IsVisible="{Binding IsOptiscalerInstalled, Converter={StaticResource BoolToVisibilityConverter}}">
                                                          <TextBlock Text="{Binding OptiscalerBadgeText}"
-                                                                    Foreground="#C2B5FF"
+                                                                    Foreground="{StaticResource BrAccentPale}"
                                                                     FontSize="{StaticResource FontSizeCaption}"
                                                                     FontWeight="Bold"
                                                                     VerticalAlignment="Center"
@@ -962,7 +893,7 @@
                                                  IsVisible="False"
                                                  Opacity="0"
                                                  IsHitTestVisible="False"
-                                                 Background="#800B0E16"
+                                                 Background="{StaticResource BrGlassMedium}"
                                                  CornerRadius="{StaticResource RadiusLarge}"/>
 
                                          <Button Name="BtnToggleFavoriteGrid"
@@ -971,7 +902,7 @@
                                                  HorizontalAlignment="Right"
                                                  VerticalAlignment="Top"
                                                  Margin="0,16,16,0"
-                                                 Background="#BF10131A"
+                                                 Background="{StaticResource BrGlassDark}"
                                                  BorderBrush="{StaticResource BrBorderSubtle}"
                                                  BorderThickness="1"
                                                  Width="26"
@@ -980,7 +911,8 @@
                                                  CornerRadius="6"
                                                  ToolTip.Tip="{DynamicResource TxtToggleFavoriteTip}"
                                                  Click="BtnToggleFavorite_Click"
-                                                 Loaded="BtnToggleFavorite_Loaded">
+                                                 Loaded="BtnToggleFavorite_Loaded"
+        AutomationProperties.Name="{DynamicResource TxtToggleFavoriteTip}">
                                              <TextBlock Name="TxtFavoriteIcon"
                                                         Text="☆"
                                                         FontSize="13"
@@ -995,7 +927,7 @@
                                                  HorizontalAlignment="Right"
                                                  VerticalAlignment="Top"
                                                  Margin="0,16,50,0"
-                                                 Background="#BF10131A"
+                                                 Background="{StaticResource BrGlassDark}"
                                                  BorderBrush="{StaticResource BrBorderSubtle}"
                                                  BorderThickness="1"
                                                  Width="26"
@@ -1003,7 +935,8 @@
                                                  Padding="0"
                                                  CornerRadius="6"
                                                  ToolTip.Tip="{DynamicResource TxtRemoveGameTip}"
-                                                 Click="BtnRemoveGame_Click">
+                                                 Click="BtnRemoveGame_Click"
+        AutomationProperties.Name="{DynamicResource TxtRemoveGameTip}">
                                              <PathIcon Data="{StaticResource Icon.Delete}"
                                                        Width="13" Height="13"
                                                        Foreground="{StaticResource BrTextSecondary}"
@@ -1055,7 +988,7 @@
                                         <!-- Edit mode overlay for grid card -->
                                         <Border Name="GridEditOverlayBorder"
                                                 Classes="GridEditOverlay"
-                                                Background="#660B0E16"
+                                                Background="{StaticResource BrGlassSoft}"
                                                 CornerRadius="{StaticResource RadiusLarge}"
                                                 Cursor="SizeAll"
                                                 PointerPressed="DragHandle_PointerPressed">
@@ -1158,7 +1091,7 @@
                                      Background="{StaticResource BrBgCard}"
                                      BorderBrush="{StaticResource BrBorderSubtle}"
                                      BorderThickness="1"
-                                     BoxShadow="0 8 24 0 #40000000">
+                                     BoxShadow="{StaticResource BrShadowWindow}">
                                  <TextBlock Text="&#xEEBC;"
                                             FontFamily="{StaticResource FontIcons}"
                                             FontSize="54"

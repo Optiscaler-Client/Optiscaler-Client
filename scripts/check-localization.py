@@ -16,11 +16,25 @@ LANG_DIR = ROOT / "Languages"
 ENTRY_RE = re.compile(r'<x:String\s+x:Key="([^"]+)"\s*>(.*?)</x:String>', re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\{(\d+)(?:[^}]*)\}")
 
-# Values that are intentionally identical across languages.
+# Values that are intentionally identical across languages: product/mod names, vendor and
+# graphics-technology acronyms, and repository/component identifiers. Everything else that still
+# matches English is reported as soft translation debt; only add a key here when translating it
+# would actually be wrong. Keep grouped by rationale so reviewers can justify new exceptions.
 ALLOW_SAME_AS_EN = {
+    # Application/product names and mod/component names (never translated).
     "TxtAppTitle", "TxtDlssEnabler", "TxtStreamline", "TxtOptiScaler", "TxtOptiPatcher",
-    "TxtFakenvapi", "TxtNukemFG", "TxtReShade", "TxtSteam", "TxtEpic", "TxtGog", "TxtDLSS",
-    "TxtFSR", "TxtXeSS", "TxtGPU", "TxtGPUAmd", "TxtGPUIntel", "TxtGPUNvidia",
+    "TxtFakenvapi", "TxtNukemFG", "TxtReShade", "TxtHelixSRTitle",
+    "TxtCacheSidebarHelixSr", "TxtCacheSidebarFsr4Dll", "TxtCacheSidebarFakenvapi",
+    "TxtCacheSidebarNukemFg", "TxtFilterNukemFgDll",
+    # Source repositories / community build identifiers.
+    "TxtCacheSectionAmdNrBridge", "TxtCacheSectionDlssNr",
+    # Storefront names kept as their official brand names.
+    "TxtSteam", "TxtEpic", "TxtGog",
+    # Graphics technology acronyms and GPU vendor labels.
+    "TxtDLSS", "TxtFSR", "TxtXeSS", "TxtGPU", "TxtGPUAmd", "TxtGPUIntel", "TxtGPUNvidia",
+    # Frame-generation output labels made only of product/acronym tokens.
+    "TxtFgOutputFsrFg", "TxtFgOutputXeFg", "TxtFgOutputNukem",
+    "TxtFgOutputDlssG", "TxtFgOutputDlssGWithNvngx",
 }
 
 def parse(path):

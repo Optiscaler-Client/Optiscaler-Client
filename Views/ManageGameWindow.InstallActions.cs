@@ -395,14 +395,28 @@ namespace OptiscalerClient.Views
 
         private async void CmbInstallAction_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
-            await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: false);
+            try
+            {
+                if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
+                await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: false);
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbInstallAction_SelectionChanged));
+            }
         }
 
         private async void CmbInstallActionManual_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
-            await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: true);
+            try
+            {
+                if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
+                await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: true);
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbInstallActionManual_SelectionChanged));
+            }
         }
 
         private async Task HandleInstallActionSelectionAsync(ComboBox combo, string? tag, bool isManualMode)
@@ -467,13 +481,13 @@ namespace OptiscalerClient.Views
 
                 NeedsScan = true;
                 UpdateStatus();
-                _ = ShowToastAsync(GetResourceString("TxtConfigOnlyUpdateApplied", "Configuration updated."));
+                SafeFireAndForget.Run(() => ShowToastAsync(GetResourceString("TxtConfigOnlyUpdateApplied", "Configuration updated.")), context: nameof(ExecuteConfigOnlyUpdateAsync));
                 await ConfirmDialog.VerifyIniAfterInstallAsync(this, installService.DetermineInstallDirectory(_game) ?? _game.InstallPath);
             }
             catch (Exception ex)
             {
                 await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                    $"{GetResourceString("TxtConfigOnlyUpdateError", "Could not update the configuration:")}\n{ex.Message}")
+                    $"{GetResourceString("TxtConfigOnlyUpdateError", "Could not update the configuration:")}\n{UserErrorFormatter.Describe(ex)}")
                     .ShowDialog<object>(this);
             }
         }

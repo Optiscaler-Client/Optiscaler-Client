@@ -285,35 +285,46 @@ namespace OptiscalerClient.Views
 
         private async void BtnExportProfile_Click(object? sender, RoutedEventArgs e)
         {
-            if (_selectedProfile == null) return;
-
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel == null) return;
-
-            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
-            {
-                Title = "Export profile as OptiScaler.ini",
-                SuggestedFileName = "OptiScaler.ini",
-                DefaultExtension = "ini",
-                FileTypeChoices = new[]
-                {
-                    new Avalonia.Platform.Storage.FilePickerFileType("INI files") { Patterns = new[] { "*.ini" } }
-                }
-            });
-
-            if (file == null) return;
-
             try
             {
-                var templatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "OptiScaler_example.ini");
-                var iniContent = _profileService.GenerateOptiScalerIni(_selectedProfile, templatePath);
-                await using var stream = await file.OpenWriteAsync();
-                await using var writer = new StreamWriter(stream);
-                await writer.WriteAsync(iniContent);
+                if (_selectedProfile == null) return;
+
+                var topLevel = TopLevel.GetTopLevel(this);
+                if (topLevel == null) return;
+
+                var file = await topLevel.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+                {
+                    Title = AppViewServices.Localization.GetString("TxtProfileExportDialogTitle", "Export profile as OptiScaler.ini"),
+                    SuggestedFileName = "OptiScaler.ini",
+                    DefaultExtension = "ini",
+                    FileTypeChoices = new[]
+                    {
+                        new Avalonia.Platform.Storage.FilePickerFileType(AppViewServices.Localization.GetString("TxtFilterIniFiles", "INI files")) { Patterns = new[] { "*.ini" } }
+                    }
+                });
+
+                if (file == null) return;
+
+                try
+                {
+                    var templatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "OptiScaler_example.ini");
+                    var iniContent = _profileService.GenerateOptiScalerIni(_selectedProfile, templatePath);
+                    await using var stream = await file.OpenWriteAsync();
+                    await using var writer = new StreamWriter(stream);
+                    await writer.WriteAsync(iniContent);
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this,
+                        AppViewServices.Localization.GetString("TxtProfileExportErrorTitle", "Export Error"),
+                        UserErrorFormatter.Format(
+                            AppViewServices.Localization.GetString("TxtProfileExportErrorFormat", "Failed to export profile: {0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Export Error", $"Failed to export profile: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnExportProfile_Click));
             }
         }
 
@@ -331,95 +342,130 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var newProfile = OptiScalerProfile.CreateEmpty();
-                var editor = new ProfileEditorWindow(newProfile, isNewProfile: true);
-                await editor.ShowDialog(this);
-
-                if (editor.ProfileSaved)
+                try
                 {
-                    LoadProfiles();
+                    var newProfile = OptiScalerProfile.CreateEmpty();
+                    var editor = new ProfileEditorWindow(newProfile, isNewProfile: true);
+                    await editor.ShowDialog(this);
+
+                    if (editor.ProfileSaved)
+                    {
+                        LoadProfiles();
+                    }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ProfileManagement] New profile failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ProfileManagement] New profile failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnNewProfile_Click));
+            }
         }
 
         private async void BtnEditProfile_Click(object? sender, RoutedEventArgs e)
         {
-            if (_selectedProfile == null) return;
             try
             {
-                var wasDefault = _selectedProfile.Name.Equals(_defaultProfileName, StringComparison.OrdinalIgnoreCase);
-
-                var editor = new ProfileEditorWindow(_selectedProfile, isNewProfile: false);
-                await editor.ShowDialog(this);
-
-                if (editor.ProfileSaved)
+                if (_selectedProfile == null) return;
+                try
                 {
-                    if (wasDefault)
+                    var wasDefault = _selectedProfile.Name.Equals(_defaultProfileName, StringComparison.OrdinalIgnoreCase);
+
+                    var editor = new ProfileEditorWindow(_selectedProfile, isNewProfile: false);
+                    await editor.ShowDialog(this);
+
+                    if (editor.ProfileSaved)
                     {
-                        _componentService.Config.DefaultProfileName = _selectedProfile.Name;
-                        _componentService.SaveConfiguration();
-                        _defaultProfileName = _selectedProfile.Name;
+                        if (wasDefault)
+                        {
+                            _componentService.Config.DefaultProfileName = _selectedProfile.Name;
+                            _componentService.SaveConfiguration();
+                            _defaultProfileName = _selectedProfile.Name;
+                        }
+                        LoadProfiles();
                     }
-                    LoadProfiles();
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ProfileManagement] Edit profile failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ProfileManagement] Edit profile failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnEditProfile_Click));
+            }
         }
 
         private async void BtnDuplicateProfile_Click(object? sender, RoutedEventArgs e)
         {
-            if (_selectedProfile == null) return;
             try
             {
-                var duplicatedProfile = _selectedProfile.Clone();
-                duplicatedProfile.Name = $"{_selectedProfile.Name} (Copy)";
-                duplicatedProfile.IsBuiltIn = false;
-
-                var editor = new ProfileEditorWindow(duplicatedProfile, isNewProfile: true);
-                await editor.ShowDialog(this);
-
-                if (editor.ProfileSaved)
+                if (_selectedProfile == null) return;
+                try
                 {
-                    LoadProfiles();
+                    var duplicatedProfile = _selectedProfile.Clone();
+                    duplicatedProfile.Name = $"{_selectedProfile.Name} (Copy)";
+                    duplicatedProfile.IsBuiltIn = false;
+
+                    var editor = new ProfileEditorWindow(duplicatedProfile, isNewProfile: true);
+                    await editor.ShowDialog(this);
+
+                    if (editor.ProfileSaved)
+                    {
+                        LoadProfiles();
+                    }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ProfileManagement] Duplicate profile failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ProfileManagement] Duplicate profile failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnDuplicateProfile_Click));
+            }
         }
 
         private async void BtnDeleteProfile_Click(object? sender, RoutedEventArgs e)
         {
-            if (_selectedProfile == null) return;
-
-            var dialog = new ConfirmDialog(this, "Delete Profile",
-                $"Are you sure you want to delete the profile '{_selectedProfile.Name}'?", false);
-            var result = await dialog.ShowDialog<bool>(this);
-
-            if (result)
+            try
             {
-                try
+                if (_selectedProfile == null) return;
+
+                var dialog = new ConfirmDialog(this,
+                    AppViewServices.Localization.GetString("TxtProfileDeleteTitle", "Delete Profile"),
+                    string.Format(
+                        AppViewServices.Localization.GetString("TxtProfileDeleteMsgFormat", "Are you sure you want to delete '{0}'?"),
+                        _selectedProfile.Name), false);
+                var result = await dialog.ShowDialog<bool>(this);
+
+                if (result)
                 {
-                    var wasDefault = _selectedProfile.Name.Equals(_defaultProfileName, StringComparison.OrdinalIgnoreCase);
-                    _profileService.DeleteProfile(_selectedProfile);
-                    if (wasDefault)
+                    try
                     {
-                        _componentService.Config.DefaultProfileName = OptiScalerProfile.BuiltInDefaultName;
-                        _componentService.SaveConfiguration();
-                        _defaultProfileName = _componentService.Config.DefaultProfileName;
+                        var wasDefault = _selectedProfile.Name.Equals(_defaultProfileName, StringComparison.OrdinalIgnoreCase);
+                        _profileService.DeleteProfile(_selectedProfile);
+                        if (wasDefault)
+                        {
+                            _componentService.Config.DefaultProfileName = OptiScalerProfile.BuiltInDefaultName;
+                            _componentService.SaveConfiguration();
+                            _defaultProfileName = _componentService.Config.DefaultProfileName;
+                        }
+                        _selectedProfile = null;
+                        LoadProfiles();
                     }
-                    _selectedProfile = null;
-                    LoadProfiles();
+                    catch (Exception ex)
+                    {
+                        await new ConfirmDialog(this,
+                            AppViewServices.Localization.GetString("TxtError", "Error"),
+                            UserErrorFormatter.Format(
+                                AppViewServices.Localization.GetString("TxtProfileDeleteErrorFormat", "Failed to delete profile: {0}"), ex))
+                            .ShowDialog<object>(this);
+                    }
                 }
-                catch (Exception ex)
-                {
-                    await new ConfirmDialog(this, "Error", $"Failed to delete profile: {ex.Message}").ShowDialog<object>(this);
-                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnDeleteProfile_Click));
             }
         }
 
         private bool _isAnimatingClose = false;
 
-        private void BtnClose_Click(object? sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnClose_Click(object? sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
         private async Task CloseAnimated()
         {

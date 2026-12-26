@@ -35,7 +35,9 @@ internal sealed class IsolatedComponentService : IDisposable
         Directory.CreateDirectory(Root);
         Service = new ComponentManagementService(new ComponentServiceDependencies
         {
-            AppDataRoot = Root
+            AppDataRoot = Root,
+            RuntimeState = new AppRuntimeState(Root),
+            ConfigPersistencePolicy = new ConfigPersistencePolicy(),
         });
 
     }

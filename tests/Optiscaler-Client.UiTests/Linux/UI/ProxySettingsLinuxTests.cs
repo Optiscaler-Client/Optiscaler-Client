@@ -32,7 +32,7 @@ public class ProxySettingsLinuxTests
         window.Show();
         var cmbProxyType = window.FindControl<ComboBox>("CmbProxyType");
         var txtHost = window.FindControl<TextBox>("TxtProxyHost");
-        
+
         cmbProxyType.Should().NotBeNull();
         txtHost.Should().NotBeNull();
         window.Close();
@@ -50,7 +50,7 @@ public class ProxySettingsLinuxTests
         chkAuth.Should().NotBeNull();
         pnlCreds.Should().NotBeNull();
         txtPassword.Should().NotBeNull();
-        
+
         window.Close();
     }
 
@@ -64,7 +64,7 @@ public class ProxySettingsLinuxTests
 
         btnTest.Should().NotBeNull();
         txtResult.Should().NotBeNull();
-        
+
         window.Close();
     }
 

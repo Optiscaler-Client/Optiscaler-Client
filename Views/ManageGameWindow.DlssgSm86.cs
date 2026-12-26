@@ -318,8 +318,8 @@ namespace OptiscalerClient.Views
                 {
                     var applied = await Task.Run(() => service.SetMaxGeneratedFrames(game, multiplier));
                     if (showToast)
-                        _ = ShowToastAsync(string.Format(GetResourceString("TxtDlssgSm86AppliedToast", "Max frame generation set to {0}."),
-                            DlssgSm86Multipliers.Label(applied.MaxGeneratedFrames)));
+                        SafeFireAndForget.Run(() => ShowToastAsync(string.Format(GetResourceString("TxtDlssgSm86AppliedToast", "Max frame generation set to {0}."),
+                            DlssgSm86Multipliers.Label(applied.MaxGeneratedFrames))), context: nameof(RunDlssgSm86InstallStepAsync));
                     return true;
                 }
 
@@ -335,11 +335,11 @@ namespace OptiscalerClient.Views
 
                 var result = await service.InstallAsync(game, build.Id, multiplier, progress, targetDirectory);
                 if (showToast)
-                    _ = ShowToastAsync(result.MultiplierClamped
+                    SafeFireAndForget.Run(() => ShowToastAsync(result.MultiplierClamped
                         ? string.Format(GetResourceString("TxtDlssgSm86ClampedToast",
                             "DLSS FG for RTX 20/30 installed. Runtime {0} supports up to {1}, so the maximum was lowered."),
                             build.Id, DlssgSm86Multipliers.Label(build.MaxGeneratedFrames))
-                        : GetResourceString("TxtDlssgSm86InstalledToast", "DLSS FG for RTX 20/30 installed."));
+                        : GetResourceString("TxtDlssgSm86InstalledToast", "DLSS FG for RTX 20/30 installed.")), context: nameof(RunDlssgSm86InstallStepAsync));
                 return true;
             }
             catch (DlssgSm86BlockedException ex)
@@ -454,7 +454,7 @@ namespace OptiscalerClient.Views
             NeedsScan = true;
             UpdateStatus();
             LoadComponents();
-            _ = ShowToastAsync(GetResourceString("TxtDlssgSm86UninstalledToast", "DLSS FG for RTX 20/30 uninstalled."));
+            SafeFireAndForget.Run(() => ShowToastAsync(GetResourceString("TxtDlssgSm86UninstalledToast", "DLSS FG for RTX 20/30 uninstalled.")), context: nameof(UninstallDlssgSm86WithMainAsync));
             return false;
         }
 

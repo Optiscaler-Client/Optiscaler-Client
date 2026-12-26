@@ -38,7 +38,7 @@ public class ProfileEditorLinuxTests
         var btnAdvancedMode = window.FindControl<Button>("BtnAdvancedMode");
 
         btnAdvancedMode!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        
+
         // Wait for UI to update (in headless it usually updates synchronously)
         window.Close();
     }
@@ -52,11 +52,11 @@ public class ProfileEditorLinuxTests
 
         var txtSettingsSearch = window.FindControl<TextBox>("TxtSettingsSearch");
         txtSettingsSearch!.Text = "SomeRandomSettingThatDoesntExist";
-        
+
         // We'd verify wrap panel children count
         var sectionsWrap = window.FindControl<WrapPanel>("SectionsWrap");
         sectionsWrap.Should().NotBeNull();
-        
+
         window.Close();
     }
 
@@ -66,7 +66,7 @@ public class ProfileEditorLinuxTests
         var profile = OptiScalerProfile.CreateEmpty();
         var window = new ProfileEditorWindow(profile);
         window.Show();
-        
+
         // This test requires mocking key press events, which headless Avalonia supports
         window.Close();
     }

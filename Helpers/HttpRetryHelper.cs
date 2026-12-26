@@ -20,7 +20,6 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using OptiscalerClient.Services;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Helpers
 {
@@ -84,7 +83,7 @@ namespace OptiscalerClient.Helpers
                     lastEx = ex is OperationCanceledException
                         ? new TimeoutException($"Request timed out after {timeoutSeconds}s (attempt {attempt + 1})")
                         : ex;
-                    DebugWindow.Log($"[HTTP] Attempt {attempt + 1}/{maxRetries + 1} failed for {url}: {lastEx.Message}");
+                    ServiceLog.Log($"[HTTP] Attempt {attempt + 1}/{maxRetries + 1} failed for {url}: {lastEx.Message}");
                 }
                 if (attempt < maxRetries)
                     await Task.Delay(backoff[Math.Min(attempt, backoff.Length - 1)], cancellationToken);
@@ -161,7 +160,7 @@ namespace OptiscalerClient.Helpers
                         lastEx = ex is OperationCanceledException
                             ? new TimeoutException($"Download timed out after {timeoutSeconds}s (attempt {attempt + 1})")
                             : ex;
-                        DebugWindow.Log($"[Download] Attempt {attempt + 1}/{maxRetries + 1} failed for {Path.GetFileName(url)}: {lastEx.Message}");
+                        ServiceLog.Log($"[Download] Attempt {attempt + 1}/{maxRetries + 1} failed for {Path.GetFileName(url)}: {lastEx.Message}");
                         TryDeletePartial(tempPath);
                     }
                     if (attempt < maxRetries)
@@ -213,7 +212,7 @@ namespace OptiscalerClient.Helpers
                     lastEx = ex is OperationCanceledException
                         ? new TimeoutException($"Request timed out after {timeoutSeconds}s (attempt {attempt + 1})")
                         : ex;
-                    DebugWindow.Log($"[HTTP] Attempt {attempt + 1}/{maxRetries + 1} failed for {url}: {lastEx.Message}");
+                    ServiceLog.Log($"[HTTP] Attempt {attempt + 1}/{maxRetries + 1} failed for {url}: {lastEx.Message}");
                 }
                 if (attempt < maxRetries)
                     await Task.Delay(backoff[Math.Min(attempt, backoff.Length - 1)], cancellationToken);

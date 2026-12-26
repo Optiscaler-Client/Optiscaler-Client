@@ -173,7 +173,7 @@ namespace OptiscalerClient.Views
             if (gridExperimentalZone != null) gridExperimentalZone.IsVisible = showExperimental;
             if (showExperimental)
                 PopulateRenodxComboBox(componentService);
-            _ = PopulateDlssgSm86Async(componentService);
+            SafeFireAndForget.Run(() => PopulateDlssgSm86Async(componentService), context: nameof(PopulateVersionSelectors));
 
             // "Setup NR" — on Linux this runs guentra/DLSS-NR-on-AMD-Linux (an unofficial third-party
             // fork) instead of danielblnc's own installer directly, since the mod's HIP-based GPU
@@ -271,7 +271,7 @@ namespace OptiscalerClient.Views
             // Linux: the mod combo is always live (it carries "None"), not only once a mode is chosen —
             // the mode cases above already fill it, "none" doesn't (and re-selecting an unchanged tag
             // fires nothing).
-            if (showExperimental && targetSetupNrTag == "none") _ = PopulateDlssNrDanielVersionComboAsync();
+            if (showExperimental && targetSetupNrTag == "none") SafeFireAndForget.Run(() => PopulateDlssNrDanielVersionComboAsync(), context: nameof(PopulateVersionSelectors));
 
             // This is the point where all five "hard" combos (OptiVersion/Extras/OptiPatcher/
             // NukemFG/Fakenvapi) have real selections for the first time — LoadVersionsAsync runs
@@ -462,26 +462,40 @@ namespace OptiscalerClient.Views
 
         private async void BtnOptiStable_Click(object? sender, RoutedEventArgs e)
         {
-            if (!_optiShowingBeta && !_optiShowingNightly && !_optiShowingCustom) return;
-            _optiShowingBeta = false;
-            _optiShowingNightly = false;
-            _optiShowingCustom = false;
-            UpdateOptiChannelButtons();
-            if (_cachedComponentService != null)
-                PopulateOptiVersionCombo(_cachedComponentService);
-            await WarnIfMfgEnablerNeedsNightlyAsync();
+            try
+            {
+                if (!_optiShowingBeta && !_optiShowingNightly && !_optiShowingCustom) return;
+                _optiShowingBeta = false;
+                _optiShowingNightly = false;
+                _optiShowingCustom = false;
+                UpdateOptiChannelButtons();
+                if (_cachedComponentService != null)
+                    PopulateOptiVersionCombo(_cachedComponentService);
+                await WarnIfMfgEnablerNeedsNightlyAsync();
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnOptiStable_Click));
+            }
         }
 
         private async void BtnOptiBeta_Click(object? sender, RoutedEventArgs e)
         {
-            if (_optiShowingBeta) return;
-            _optiShowingBeta = true;
-            _optiShowingNightly = false;
-            _optiShowingCustom = false;
-            UpdateOptiChannelButtons();
-            if (_cachedComponentService != null)
-                PopulateOptiVersionCombo(_cachedComponentService);
-            await WarnIfMfgEnablerNeedsNightlyAsync();
+            try
+            {
+                if (_optiShowingBeta) return;
+                _optiShowingBeta = true;
+                _optiShowingNightly = false;
+                _optiShowingCustom = false;
+                UpdateOptiChannelButtons();
+                if (_cachedComponentService != null)
+                    PopulateOptiVersionCombo(_cachedComponentService);
+                await WarnIfMfgEnablerNeedsNightlyAsync();
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnOptiBeta_Click));
+            }
         }
 
         /// <summary>Warns when the user switches to an OptiScaler version that doesn't ship

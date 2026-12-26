@@ -23,55 +23,60 @@ using OptiscalerClient.Models;
 namespace OptiscalerClient.Services.Components;
 
 /// <summary>
-/// Process-wide component state. These were private static fields on ComponentManagementService;
-/// keeping them in one shared holder preserves the original cross-window behaviour while the
-/// facade and its collaborators each get access through <c>using static</c>.
+/// Per-runtime component state. These were static fields shared process-wide; they now live on an
+/// instance obtained from <see cref="IRuntimeState.Caches"/> so isolated runtimes/tests do not share
+/// version caches or download leases, while AppServices still hands out one shared instance.
 /// </summary>
-internal static class ComponentState
+public sealed class ComponentState
 {
-    internal static List<string>? _cachedOptiScalerVersions = null;
-    internal static HashSet<string> _cachedBetaVersions = new();
-    internal static HashSet<string> _cachedNightlyVersions = new();
-    internal static string? _cachedLatestBetaVersion = null;
-    internal static string? _cachedLatestNightlyVersion = null;
-    internal static string? _cachedLatestStableVersion = null;
-    internal static string? _cachedFakenvapiVersion = null;
-    internal static string? _cachedNukemFGVersion = null;
-    internal static DateTime _lastApiCheckTime = DateTime.MinValue;
-    internal static readonly SemaphoreSlim _checkSemaphore = new(1, 1);
+    internal const string CacheKey = "components.state";
 
-    internal static OptiScalerReleasesCache _releasesCache = new();
-    internal static ExtrasReleasesCache _extrasCache = new();
-    internal static List<string>? _cachedExtrasVersions = null;
-    internal static string? _cachedLatestExtrasVersion = null;
+    internal static ComponentState Resolve(IRuntimeState? runtimeState = null) =>
+        (runtimeState ?? AppServices.RuntimeState).Caches.GetOrCreate(CacheKey, () => new ComponentState());
 
-    internal static OptiPatcherReleasesCache _optiPatcherCache = new();
-    internal static List<string>? _cachedOptiPatcherVersions = null;
-    internal static string? _cachedLatestOptiPatcherVersion = null;
+    internal List<string>? _cachedOptiScalerVersions = null;
+    internal HashSet<string> _cachedBetaVersions = new();
+    internal HashSet<string> _cachedNightlyVersions = new();
+    internal string? _cachedLatestBetaVersion = null;
+    internal string? _cachedLatestNightlyVersion = null;
+    internal string? _cachedLatestStableVersion = null;
+    internal string? _cachedFakenvapiVersion = null;
+    internal string? _cachedNukemFGVersion = null;
+    internal DateTime _lastApiCheckTime = DateTime.MinValue;
+    internal readonly SemaphoreSlim _checkSemaphore = new(1, 1);
 
-    internal static XeFGUnlockReleasesCache _xeFGUnlockCache = new();
-    internal static string? _cachedLatestXeFGUnlockVersion = null;
+    internal OptiScalerReleasesCache _releasesCache = new();
+    internal ExtrasReleasesCache _extrasCache = new();
+    internal List<string>? _cachedExtrasVersions = null;
+    internal string? _cachedLatestExtrasVersion = null;
 
-    internal static FakenvapiReleasesCache _fakenvapiCache = new();
-    internal static List<string>? _cachedFakenvapiVersions = null;
-    internal static string? _cachedLatestFakenvapiVersion = null;
+    internal OptiPatcherReleasesCache _optiPatcherCache = new();
+    internal List<string>? _cachedOptiPatcherVersions = null;
+    internal string? _cachedLatestOptiPatcherVersion = null;
 
-    internal static HelixSRReleasesCache _helixSRCache = new();
-    internal static List<string>? _cachedHelixSRVersions = null;
-    internal static string? _cachedLatestHelixSRVersion = null;
+    internal XeFGUnlockReleasesCache _xeFGUnlockCache = new();
+    internal string? _cachedLatestXeFGUnlockVersion = null;
 
-    internal static DlssEnablerMirrorReleasesCache _dlssEnablerMirrorCache = new();
-    internal static List<string>? _cachedDlssEnablerMirrorVersions = null;
-    internal static string? _cachedLatestDlssEnablerMirrorVersion = null;
+    internal FakenvapiReleasesCache _fakenvapiCache = new();
+    internal List<string>? _cachedFakenvapiVersions = null;
+    internal string? _cachedLatestFakenvapiVersion = null;
 
-    internal static StreamlineReleasesCache _streamlineReleasesCache = new();
-    internal static List<string>? _cachedStreamlineVersions = null;
-    internal static string? _cachedLatestStreamlineVersion = null;
+    internal HelixSRReleasesCache _helixSRCache = new();
+    internal List<string>? _cachedHelixSRVersions = null;
+    internal string? _cachedLatestHelixSRVersion = null;
 
-    internal static RenodxCache _renodxCache = new();
+    internal DlssEnablerMirrorReleasesCache _dlssEnablerMirrorCache = new();
+    internal List<string>? _cachedDlssEnablerMirrorVersions = null;
+    internal string? _cachedLatestDlssEnablerMirrorVersion = null;
 
-    internal static readonly object _downloadLock = new();
-    internal static readonly HashSet<string> _activeOptiDownloads = new(StringComparer.OrdinalIgnoreCase);
+    internal StreamlineReleasesCache _streamlineReleasesCache = new();
+    internal List<string>? _cachedStreamlineVersions = null;
+    internal string? _cachedLatestStreamlineVersion = null;
+
+    internal RenodxCache _renodxCache = new();
+
+    internal readonly object _downloadLock = new();
+    internal readonly HashSet<string> _activeOptiDownloads = new(StringComparer.OrdinalIgnoreCase);
 
     internal const string SdkInt8Suffix = Fsr4VariantHelper.SdkInt8Suffix;
     internal static readonly Version FirstSdkInt8Upscaler = new(4, 1, 2);

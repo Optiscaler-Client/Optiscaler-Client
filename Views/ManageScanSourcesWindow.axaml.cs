@@ -229,33 +229,40 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                try
                 {
-                    Title = "Select Game Folder",
-                    AllowMultiple = false
-                });
-
-                if (folders != null && folders.Count > 0)
-                {
-                    var folder = folders[0];
-                    var selectedPath = folder.Path.IsAbsoluteUri
-                        ? folder.Path.LocalPath
-                        : folder.TryGetLocalPath();
-
-                    if (string.IsNullOrEmpty(selectedPath) || !Directory.Exists(selectedPath))
-                        return;
-
-                    // Folder URIs can carry a trailing separator, so "Games" and "Games/" would
-                    // otherwise both be added and scanned twice.
-                    selectedPath = NormalizeFolderPath(selectedPath);
-                    if (!_customFolders.Any(f => NormalizeFolderPath(f) == selectedPath))
+                    var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
                     {
-                        _customFolders.Add(selectedPath);
-                        RefreshCustomFoldersList();
+                        Title = "Select Game Folder",
+                        AllowMultiple = false
+                    });
+
+                    if (folders != null && folders.Count > 0)
+                    {
+                        var folder = folders[0];
+                        var selectedPath = folder.Path.IsAbsoluteUri
+                            ? folder.Path.LocalPath
+                            : folder.TryGetLocalPath();
+
+                        if (string.IsNullOrEmpty(selectedPath) || !Directory.Exists(selectedPath))
+                            return;
+
+                        // Folder URIs can carry a trailing separator, so "Games" and "Games/" would
+                        // otherwise both be added and scanned twice.
+                        selectedPath = NormalizeFolderPath(selectedPath);
+                        if (!_customFolders.Any(f => NormalizeFolderPath(f) == selectedPath))
+                        {
+                            _customFolders.Add(selectedPath);
+                            RefreshCustomFoldersList();
+                        }
                     }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ScanSources] Add folder failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ScanSources] Add folder failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnAddFolder_Click));
+            }
         }
 
         private static string NormalizeFolderPath(string path) =>

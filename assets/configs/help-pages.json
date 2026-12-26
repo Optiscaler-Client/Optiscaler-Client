@@ -17,11 +17,13 @@
         },
         {
           "type": "app-info",
-          "title": "Application Info"
+          "title": "Application Info",
+          "titleKey": "TxtHelpAppInfoTitle"
         },
         {
           "type": "version-management-info",
-          "title": "Version Management"
+          "title": "Version Management",
+          "titleKey": "TxtVersionMgmtInfoTitle"
         },
         {
           "type": "system-info",
@@ -37,11 +39,13 @@
         },
         {
           "type": "feedback",
-          "title": "Feedback"
+          "title": "Feedback",
+          "titleKey": "TxtHelpFeedbackTitle"
         },
         {
           "type": "donate",
-          "title": "Support Development"
+          "title": "Support Development",
+          "titleKey": "TxtDonateTitle"
         }
       ]
     },

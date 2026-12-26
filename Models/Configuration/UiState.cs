@@ -15,13 +15,16 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace OptiscalerClient.Models
 {
     /// <summary>
     /// Transient UI/session state: window geometry, game-list filters and scan-drive roots.
     /// It is persisted by <see cref="Services.IUiStateStore"/> and mirrored into the legacy
-    /// AppConfiguration JSON keys so older clients still read it.
+    /// AppConfiguration JSON keys so older clients still read it. <see cref="UiStateStore"/>
+    /// remains the newer source of truth when <c>ui-state.json</c> exists.
     /// </summary>
     public sealed class UiState
     {
@@ -38,5 +41,9 @@ namespace OptiscalerClient.Models
         public bool HasShownInitialScanPrompt { get; set; } = false;
         public bool HasCompletedInitialScan { get; set; } = false;
         public List<string> ScanDriveRoots { get; set; } = new();
+
+        /// <summary>Unknown fields written by newer builds survive load/save of ui-state.json.</summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? ExtensionData { get; set; }
     }
 }

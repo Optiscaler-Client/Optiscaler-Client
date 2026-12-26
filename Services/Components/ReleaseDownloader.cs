@@ -34,19 +34,22 @@ public sealed class ReleaseDownloader : IReleaseDownloader
     private readonly Func<HttpClient> _getClient;
     private readonly INetworkClientFactory _networkClients;
     private readonly IDiagnosticSink _diagnostics;
+    private readonly ComponentState _state;
 
     public ReleaseDownloader(
         Func<HttpClient>? getClient = null,
         INetworkClientFactory? networkClients = null,
-        IDiagnosticSink? diagnostics = null)
+        IDiagnosticSink? diagnostics = null,
+        ComponentState? state = null)
     {
         _getClient = getClient ?? NetworkService.GetHttpClient;
         _networkClients = networkClients ?? AppServices.NetworkClientFactory;
         _diagnostics = diagnostics ?? AppServices.Diagnostics;
+        _state = state ?? ComponentState.Resolve();
     }
 
-    internal ReleaseDownloader(ComponentServiceDependencies dependencies)
-        : this(dependencies.GetClient, dependencies.NetworkClients, dependencies.Diagnostics)
+    internal ReleaseDownloader(ComponentServiceDependencies dependencies, ComponentState? state = null)
+        : this(dependencies.GetClient, dependencies.NetworkClients, dependencies.Diagnostics, state)
     {
     }
 
@@ -153,40 +156,48 @@ public sealed class ReleaseDownloader : IReleaseDownloader
         _diagnostics.Log($"[{label}] Checksum verified{(size.HasValue ? " (size + SHA-256)" : " (SHA-256)")} for {fileName}");
     }
 
-    public bool IsDownloadActive(string version) => IsDownloadActiveStatic(version);
+    public bool IsDownloadActive(string version) => IsDownloadActiveCore(_state, version);
 
-    /// <summary>Process-wide lease check used by the facade's legacy static API.</summary>
+    /// <summary>Legacy static lease check forwarded to the shared runtime state.</summary>
     public static bool IsDownloadActiveStatic(string version)
+        => IsDownloadActiveCore(ComponentState.Resolve(), version);
+
+    private static bool IsDownloadActiveCore(ComponentState state, string version)
     {
         if (string.IsNullOrWhiteSpace(version)) return false;
-        lock (ComponentState._downloadLock)
-            return ComponentState._activeOptiDownloads.Contains(version);
+        lock (state._downloadLock)
+            return state._activeOptiDownloads.Contains(version);
     }
 
     public IDisposable TrackDownload(string version)
     {
-        lock (ComponentState._downloadLock)
+        lock (_state._downloadLock)
         {
-            if (ComponentState._activeOptiDownloads.Contains(version))
+            if (_state._activeOptiDownloads.Contains(version))
                 throw new VersionUnavailableException(version, "Download already in progress for this version.");
-            ComponentState._activeOptiDownloads.Add(version);
+            _state._activeOptiDownloads.Add(version);
         }
-        return new DownloadLease(version);
+        return new DownloadLease(_state, version);
     }
 
     private sealed class DownloadLease : IDisposable
     {
+        private readonly ComponentState _state;
         private readonly string _version;
         private bool _released;
 
-        internal DownloadLease(string version) => _version = version;
+        internal DownloadLease(ComponentState state, string version)
+        {
+            _state = state;
+            _version = version;
+        }
 
         public void Dispose()
         {
             if (_released) return;
             _released = true;
-            lock (ComponentState._downloadLock)
-                ComponentState._activeOptiDownloads.Remove(_version);
+            lock (_state._downloadLock)
+                _state._activeOptiDownloads.Remove(_version);
         }
     }
 }

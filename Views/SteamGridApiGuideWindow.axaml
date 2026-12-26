@@ -12,23 +12,11 @@
         CanResize="False"
         ShowInTaskbar="False">
 
-    <Window.Styles>
-        <Style Selector="Button.LinkInlineButton">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0"/>
-            <Setter Property="Foreground" Value="#5AA9FF"/>
-        </Style>
-        <Style Selector="Button.LinkInlineButton:pointerover">
-            <Setter Property="Foreground" Value="#8CC4FF"/>
-        </Style>
-    </Window.Styles>
 
     <Panel Margin="16" Name="RootPanel" Opacity="0">
         <Border CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 10 30 0 #A0000000">
+                BoxShadow="{StaticResource BrShadowDialog}">
             <Grid>
                 <Border CornerRadius="12"
                         BorderBrush="{StaticResource BrBorderSubtle}"

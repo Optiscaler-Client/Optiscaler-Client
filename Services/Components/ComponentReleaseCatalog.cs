@@ -21,7 +21,6 @@ using System.Linq;
 using System.Text.Json;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using static OptiscalerClient.Services.Components.ComponentState;
 
 namespace OptiscalerClient.Services.Components;
 
@@ -36,22 +35,22 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         : base(session, dependencies)
     {
         OptiPatcher = new ReleaseCatalogCache<OptiPatcherReleaseEntry>(
-            _optiPatcherCache, Path.Combine(_baseDir, "optipatcher_cache.json"),
+            State._optiPatcherCache, Path.Combine(_baseDir, "optipatcher_cache.json"),
             "OptiPatcherCache", RebuildInMemoryOptiPatcherCache, _diagnostics);
         XeFGUnlock = new ReleaseCatalogCache<XeFGUnlockReleaseEntry>(
-            _xeFGUnlockCache, Path.Combine(_baseDir, "xefgunlock_cache.json"),
+            State._xeFGUnlockCache, Path.Combine(_baseDir, "xefgunlock_cache.json"),
             "XeFGUnlockCache", RebuildInMemoryXeFGUnlockCache, _diagnostics);
         Fakenvapi = new ReleaseCatalogCache<FakenvapiReleaseEntry>(
-            _fakenvapiCache, Path.Combine(_baseDir, "fakenvapi_cache.json"),
+            State._fakenvapiCache, Path.Combine(_baseDir, "fakenvapi_cache.json"),
             "FakenvapiCache", RebuildInMemoryFakenvapiCache, _diagnostics);
         HelixSR = new ReleaseCatalogCache<HelixSRReleaseEntry>(
-            _helixSRCache, Path.Combine(_baseDir, "helixsr_cache.json"),
+            State._helixSRCache, Path.Combine(_baseDir, "helixsr_cache.json"),
             "HelixSRCache", RebuildInMemoryHelixSRCache, _diagnostics);
         DlssEnablerMirror = new ReleaseCatalogCache<DlssEnablerMirrorReleaseEntry>(
-            _dlssEnablerMirrorCache, Path.Combine(_baseDir, "dlss_enabler_mirror_cache.json"),
+            State._dlssEnablerMirrorCache, Path.Combine(_baseDir, "dlss_enabler_mirror_cache.json"),
             "DlssEnablerMirrorCache", RebuildInMemoryDlssEnablerMirrorCache, _diagnostics);
         Streamline = new ReleaseCatalogCache<StreamlineReleaseEntry>(
-            _streamlineReleasesCache, Path.Combine(_baseDir, "streamline_releases_cache.json"),
+            State._streamlineReleasesCache, Path.Combine(_baseDir, "streamline_releases_cache.json"),
             "StreamlineCache", RebuildInMemoryStreamlineCache, _diagnostics);
     }
 
@@ -90,7 +89,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
     public void LoadReleasesCache()
     {
         // Only load once per process (static field)
-        if (_releasesCache.Releases.Count > 0) return;
+        if (State._releasesCache.Releases.Count > 0) return;
         if (!File.Exists(_releasesCacheFile)) return;
         try
         {
@@ -98,9 +97,9 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
             var loaded = JsonSerializer.Deserialize(json, OptimizerContext.Default.OptiScalerReleasesCache);
             if (loaded != null)
             {
-                _releasesCache = loaded;
+                State._releasesCache = loaded;
                 RebuildInMemoryCacheFromReleases();
-                Log($"[ReleasesCache] Loaded {_releasesCache.Releases.Count} entries from local cache (last updated: {_releasesCache.LastUpdated})");
+                Log($"[ReleasesCache] Loaded {State._releasesCache.Releases.Count} entries from local cache (last updated: {State._releasesCache.LastUpdated})");
             }
         }
         catch (Exception ex)
@@ -113,7 +112,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
     {
         try
         {
-            var json = JsonSerializer.Serialize(_releasesCache, OptimizerContext.Default.OptiScalerReleasesCache);
+            var json = JsonSerializer.Serialize(State._releasesCache, OptimizerContext.Default.OptiScalerReleasesCache);
             File.WriteAllText(_releasesCacheFile, json);
         }
         catch (Exception ex)
@@ -125,7 +124,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
 
     public void LoadExtrasCache()
     {
-        if (_extrasCache.Releases.Count > 0) return;
+        if (State._extrasCache.Releases.Count > 0) return;
         var file = Path.Combine(_baseDir, "extras_cache.json");
         if (!File.Exists(file)) return;
         try
@@ -134,9 +133,9 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
             var loaded = JsonSerializer.Deserialize(json, OptimizerContext.Default.ExtrasReleasesCache);
             if (loaded != null)
             {
-                _extrasCache = loaded;
+                State._extrasCache = loaded;
                 RebuildInMemoryExtrasCache();
-                Log($"[ExtrasCache] Loaded {_extrasCache.Releases.Count} entries from local cache.");
+                Log($"[ExtrasCache] Loaded {State._extrasCache.Releases.Count} entries from local cache.");
             }
         }
         catch (Exception ex)
@@ -150,9 +149,9 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         try
         {
             var file = Path.Combine(_baseDir, "extras_cache.json");
-            var json = JsonSerializer.Serialize(_extrasCache, OptimizerContext.Default.ExtrasReleasesCache);
+            var json = JsonSerializer.Serialize(State._extrasCache, OptimizerContext.Default.ExtrasReleasesCache);
             File.WriteAllText(file, json);
-            Log($"[ExtrasCache] Saved {_extrasCache.Releases.Count} entries to {file}.");
+            Log($"[ExtrasCache] Saved {State._extrasCache.Releases.Count} entries to {file}.");
         }
         catch (Exception ex)
         {
@@ -166,15 +165,15 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         if (fetched.Count == 0) return;
 
         var existing = new System.Collections.Generic.HashSet<string>(
-            _extrasCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
-        foreach (var e in _extrasCache.Releases) e.IsLatest = false;
+            State._extrasCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
+        foreach (var e in State._extrasCache.Releases) e.IsLatest = false;
         foreach (var entry in fetched)
         {
             if (!existing.Contains(entry.Version))
-                _extrasCache.Releases.Add(entry);
+                State._extrasCache.Releases.Add(entry);
             else
             {
-                var ex = _extrasCache.Releases.FirstOrDefault(
+                var ex = State._extrasCache.Releases.FirstOrDefault(
                     r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
                 if (ex != null)
                 {
@@ -188,7 +187,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
                 }
             }
         }
-        _extrasCache.LastUpdated = DateTime.Now;
+        State._extrasCache.LastUpdated = DateTime.Now;
         SaveExtrasCache();
         RebuildInMemoryExtrasCache();
     }
@@ -196,15 +195,15 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
 
     public void RebuildInMemoryExtrasCache()
     {
-        if (_extrasCache.Releases == null || _extrasCache.Releases.Count == 0)
+        if (State._extrasCache.Releases == null || State._extrasCache.Releases.Count == 0)
         {
-            _cachedExtrasVersions = new System.Collections.Generic.List<string>();
+            State._cachedExtrasVersions = new System.Collections.Generic.List<string>();
             return;
         }
 
-        _cachedExtrasVersions = _extrasCache.Releases
-            .SelectMany(r => r.Variant == Fsr4DllVariant.Fp8 && ParseVersionForSort(r.Version) >= FirstSdkInt8Upscaler
-                ? new[] { r.Version, r.Version + SdkInt8Suffix }
+        State._cachedExtrasVersions = State._extrasCache.Releases
+            .SelectMany(r => r.Variant == Fsr4DllVariant.Fp8 && ParseVersionForSort(r.Version) >= ComponentState.FirstSdkInt8Upscaler
+                ? new[] { r.Version, r.Version + ComponentState.SdkInt8Suffix }
                 : new[] { r.Version })
             .Distinct()
             .OrderByDescending(ParseVersionForSort)
@@ -215,15 +214,15 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         // Trust the version-sorted list, not each release's IsLatest flag: GitHub's releases API
         // orders by created_at, which the Extras repo sets identically on every release (they were
         // all created in one batch and only differ by published_at), so array order != recency.
-        _cachedLatestExtrasVersion = _cachedExtrasVersions.FirstOrDefault();
-        Log($"[ExtrasCache] Rebuilt in-memory: {_cachedExtrasVersions.Count} version(s), latest={_cachedLatestExtrasVersion}");
+        State._cachedLatestExtrasVersion = State._cachedExtrasVersions.FirstOrDefault();
+        Log($"[ExtrasCache] Rebuilt in-memory: {State._cachedExtrasVersions.Count} version(s), latest={State._cachedLatestExtrasVersion}");
     }
 
 
     public void MergeIntoReleasesCache(System.Collections.Generic.IEnumerable<OptiScalerReleaseEntry> newEntries)
     {
         var existingVersions = new System.Collections.Generic.HashSet<string>(
-            _releasesCache.Releases.Select(r => r.Version),
+            State._releasesCache.Releases.Select(r => r.Version),
             StringComparer.OrdinalIgnoreCase);
 
         // Only reset a channel that was actually fetched. This keeps a cached Nightly
@@ -231,7 +230,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         bool hasStableEntries = newEntries.Any(r => !r.IsBeta && !r.IsNightly);
         bool hasBetaEntries = newEntries.Any(r => r.IsBeta && !r.IsNightly);
         bool hasNightlyEntries = newEntries.Any(r => r.IsNightly);
-        foreach (var existing in _releasesCache.Releases)
+        foreach (var existing in State._releasesCache.Releases)
         {
             if (hasStableEntries) existing.IsLatestStable = false;
             if (hasBetaEntries) existing.IsLatestBeta = false;
@@ -242,13 +241,13 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         {
             if (!existingVersions.Contains(entry.Version))
             {
-                _releasesCache.Releases.Add(entry);
+                State._releasesCache.Releases.Add(entry);
                 existingVersions.Add(entry.Version);
             }
             else
             {
                 // Update download URL and flags for existing entry if missing
-                var existing = _releasesCache.Releases.FirstOrDefault(
+                var existing = State._releasesCache.Releases.FirstOrDefault(
                     r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
                 if (existing != null)
                 {
@@ -263,7 +262,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
             }
         }
 
-        _releasesCache.LastUpdated = DateTime.Now;
+        State._releasesCache.LastUpdated = DateTime.Now;
     }
 
 
@@ -298,9 +297,9 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
 
     public void RebuildInMemoryCacheFromReleases()
     {
-        if (_releasesCache.Releases.Count == 0) return;
+        if (State._releasesCache.Releases.Count == 0) return;
 
-        var all = _releasesCache.Releases;
+        var all = State._releasesCache.Releases;
 
         var stablesList = all.Where(r => !r.IsBeta && !r.IsNightly)
                              .OrderByDescending(r => ParseVersionForSort(r.Version))
@@ -316,20 +315,20 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
                            .ThenByDescending(r => r.Version, StringComparer.OrdinalIgnoreCase)
                            .ToList();
 
-        _cachedBetaVersions = new System.Collections.Generic.HashSet<string>(
+        State._cachedBetaVersions = new System.Collections.Generic.HashSet<string>(
             betasList.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
         var nightlyList = all.Where(r => r.IsNightly)
                              .OrderByDescending(r => r.Version, Helpers.VersionComparer.Instance)
                              .ToList();
-        _cachedNightlyVersions = new System.Collections.Generic.HashSet<string>(
+        State._cachedNightlyVersions = new System.Collections.Generic.HashSet<string>(
             nightlyList.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
 
-        _cachedLatestBetaVersion = all.FirstOrDefault(r => r.IsLatestBeta)?.Version
+        State._cachedLatestBetaVersion = all.FirstOrDefault(r => r.IsLatestBeta)?.Version
             ?? betasList.FirstOrDefault()?.Version;
 
-        _cachedLatestStableVersion = all.FirstOrDefault(r => r.IsLatestStable)?.Version
+        State._cachedLatestStableVersion = all.FirstOrDefault(r => r.IsLatestStable)?.Version
             ?? stablesList.FirstOrDefault()?.Version;
-        _cachedLatestNightlyVersion = all.FirstOrDefault(r => r.IsLatestNightly)?.Version
+        State._cachedLatestNightlyVersion = all.FirstOrDefault(r => r.IsLatestNightly)?.Version
             ?? nightlyList.FirstOrDefault()?.Version;
 
         // Stable versions first, then betas, then daily Nightly builds.
@@ -339,7 +338,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         merged.AddRange(nightlyList.Select(r => r.Version));
 
         if (merged.Count > 0)
-            _cachedOptiScalerVersions = merged.Distinct().ToList();
+            State._cachedOptiScalerVersions = merged.Distinct().ToList();
 
         Log($"[ReleasesCache] Rebuilt in-memory cache: {stablesList.Count} stable + {betasList.Count} beta + {nightlyList.Count} nightly versions");
     }
@@ -347,14 +346,14 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
 
     public void RebuildInMemoryOptiPatcherCache()
     {
-        if (_optiPatcherCache.Releases == null || _optiPatcherCache.Releases.Count == 0)
+        if (State._optiPatcherCache.Releases == null || State._optiPatcherCache.Releases.Count == 0)
         {
-            _cachedOptiPatcherVersions = new System.Collections.Generic.List<string>();
+            State._cachedOptiPatcherVersions = new System.Collections.Generic.List<string>();
             return;
         }
-        _cachedLatestOptiPatcherVersion = _optiPatcherCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
-            ?? _optiPatcherCache.Releases.FirstOrDefault()?.Version;
-        _cachedOptiPatcherVersions = _optiPatcherCache.Releases
+        State._cachedLatestOptiPatcherVersion = State._optiPatcherCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
+            ?? State._optiPatcherCache.Releases.FirstOrDefault()?.Version;
+        State._cachedOptiPatcherVersions = State._optiPatcherCache.Releases
             .Select(r => r.Version)
             .Distinct()
             // "rolling" is a continuously-updated build, not a dated release — always keep it first.
@@ -364,27 +363,27 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
             .ThenByDescending(ParseVersionSuffixValue)
             .ThenByDescending(v => v, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Log($"[OptiPatcherCache] Rebuilt in-memory: {_cachedOptiPatcherVersions.Count} version(s), latest={_cachedLatestOptiPatcherVersion}");
+        Log($"[OptiPatcherCache] Rebuilt in-memory: {State._cachedOptiPatcherVersions.Count} version(s), latest={State._cachedLatestOptiPatcherVersion}");
     }
 
 
     public void RebuildInMemoryXeFGUnlockCache()
     {
-        _cachedLatestXeFGUnlockVersion = _xeFGUnlockCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
-            ?? _xeFGUnlockCache.Releases.FirstOrDefault()?.Version;
-        Log($"[XeFGUnlockCache] Rebuilt in-memory: latest={_cachedLatestXeFGUnlockVersion}");
+        State._cachedLatestXeFGUnlockVersion = State._xeFGUnlockCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
+            ?? State._xeFGUnlockCache.Releases.FirstOrDefault()?.Version;
+        Log($"[XeFGUnlockCache] Rebuilt in-memory: latest={State._cachedLatestXeFGUnlockVersion}");
     }
 
 
     public void RebuildInMemoryFakenvapiCache()
     {
-        if (_fakenvapiCache.Releases == null || _fakenvapiCache.Releases.Count == 0)
+        if (State._fakenvapiCache.Releases == null || State._fakenvapiCache.Releases.Count == 0)
         {
-            _cachedFakenvapiVersions = new System.Collections.Generic.List<string>();
+            State._cachedFakenvapiVersions = new System.Collections.Generic.List<string>();
             return;
         }
-        _cachedLatestFakenvapiVersion = _fakenvapiCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
-            ?? _fakenvapiCache.Releases.FirstOrDefault()?.Version;
+        State._cachedLatestFakenvapiVersion = State._fakenvapiCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
+            ?? State._fakenvapiCache.Releases.FirstOrDefault()?.Version;
 
         static Version parseFakenvapiVer(string v)
         {
@@ -394,26 +393,26 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
             return Version.TryParse(clean, out var p) ? p : new Version(0, 0);
         }
 
-        _cachedFakenvapiVersions = _fakenvapiCache.Releases
+        State._cachedFakenvapiVersions = State._fakenvapiCache.Releases
             .Select(r => r.Version)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(v => parseFakenvapiVer(v))
             .ThenByDescending(v => v, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Log($"[FakenvapiCache] Rebuilt in-memory: {_cachedFakenvapiVersions.Count} version(s), latest={_cachedLatestFakenvapiVersion}");
+        Log($"[FakenvapiCache] Rebuilt in-memory: {State._cachedFakenvapiVersions.Count} version(s), latest={State._cachedLatestFakenvapiVersion}");
     }
 
 
     public void RebuildInMemoryHelixSRCache()
     {
-        if (_helixSRCache.Releases == null || _helixSRCache.Releases.Count == 0)
+        if (State._helixSRCache.Releases == null || State._helixSRCache.Releases.Count == 0)
         {
-            _cachedHelixSRVersions = new System.Collections.Generic.List<string>();
-            _cachedLatestHelixSRVersion = null;
+            State._cachedHelixSRVersions = new System.Collections.Generic.List<string>();
+            State._cachedLatestHelixSRVersion = null;
             return;
         }
-        _cachedLatestHelixSRVersion = _helixSRCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
-            ?? _helixSRCache.Releases.FirstOrDefault()?.Version;
+        State._cachedLatestHelixSRVersion = State._helixSRCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
+            ?? State._helixSRCache.Releases.FirstOrDefault()?.Version;
 
         static Version parseHelixVer(string v)
         {
@@ -425,27 +424,27 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
             return Version.TryParse(clean, out var p) ? p : new Version(0, 0);
         }
 
-        _cachedHelixSRVersions = _helixSRCache.Releases
+        State._cachedHelixSRVersions = State._helixSRCache.Releases
             .Select(r => r.Version)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(v => parseHelixVer(v))
             .ThenByDescending(v => v, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Log($"[HelixSRCache] Rebuilt in-memory: {_cachedHelixSRVersions.Count} version(s), latest={_cachedLatestHelixSRVersion}");
+        Log($"[HelixSRCache] Rebuilt in-memory: {State._cachedHelixSRVersions.Count} version(s), latest={State._cachedLatestHelixSRVersion}");
     }
 
     public void MergeHelixSRReleases(System.Collections.Generic.List<HelixSRReleaseEntry> newReleases)
     {
         if (newReleases == null || newReleases.Count == 0) return;
-        var existing = new System.Collections.Generic.HashSet<string>(_helixSRCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
-        foreach (var e in _helixSRCache.Releases) e.IsLatest = false;
+        var existing = new System.Collections.Generic.HashSet<string>(State._helixSRCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
+        foreach (var e in State._helixSRCache.Releases) e.IsLatest = false;
         foreach (var entry in newReleases)
         {
             if (!existing.Contains(entry.Version))
-                _helixSRCache.Releases.Add(entry);
+                State._helixSRCache.Releases.Add(entry);
             else
             {
-                var ex = _helixSRCache.Releases.FirstOrDefault(r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
+                var ex = State._helixSRCache.Releases.FirstOrDefault(r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
                 if (ex != null)
                 {
                     if (string.IsNullOrEmpty(ex.DownloadUrl)) ex.DownloadUrl = entry.DownloadUrl;
@@ -453,7 +452,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
                 }
             }
         }
-        _helixSRCache.LastUpdated = DateTime.Now;
+        State._helixSRCache.LastUpdated = DateTime.Now;
         HelixSR.Save();
         RebuildInMemoryHelixSRCache();
     }
@@ -461,21 +460,21 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
 
     public void RebuildInMemoryDlssEnablerMirrorCache()
     {
-        if (_dlssEnablerMirrorCache.Releases == null || _dlssEnablerMirrorCache.Releases.Count == 0)
+        if (State._dlssEnablerMirrorCache.Releases == null || State._dlssEnablerMirrorCache.Releases.Count == 0)
         {
-            _cachedDlssEnablerMirrorVersions = new System.Collections.Generic.List<string>();
+            State._cachedDlssEnablerMirrorVersions = new System.Collections.Generic.List<string>();
             return;
         }
-        _cachedLatestDlssEnablerMirrorVersion = _dlssEnablerMirrorCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
-            ?? _dlssEnablerMirrorCache.Releases.FirstOrDefault()?.Version;
+        State._cachedLatestDlssEnablerMirrorVersion = State._dlssEnablerMirrorCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
+            ?? State._dlssEnablerMirrorCache.Releases.FirstOrDefault()?.Version;
 
-        _cachedDlssEnablerMirrorVersions = _dlssEnablerMirrorCache.Releases
+        State._cachedDlssEnablerMirrorVersions = State._dlssEnablerMirrorCache.Releases
             .Select(r => r.Version)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(ParseVersionForSort)
             .ThenByDescending(v => v, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Log($"[DlssEnablerMirrorCache] Rebuilt in-memory: {_cachedDlssEnablerMirrorVersions.Count} version(s), latest={_cachedLatestDlssEnablerMirrorVersion}");
+        Log($"[DlssEnablerMirrorCache] Rebuilt in-memory: {State._cachedDlssEnablerMirrorVersions.Count} version(s), latest={State._cachedLatestDlssEnablerMirrorVersion}");
     }
 
 
@@ -484,15 +483,15 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         if (fetched.Count == 0) return;
 
         var existing = new System.Collections.Generic.HashSet<string>(
-            _streamlineReleasesCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
-        foreach (var e in _streamlineReleasesCache.Releases) e.IsLatest = false;
+            State._streamlineReleasesCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
+        foreach (var e in State._streamlineReleasesCache.Releases) e.IsLatest = false;
         foreach (var entry in fetched)
         {
             if (!existing.Contains(entry.Version))
-                _streamlineReleasesCache.Releases.Add(entry);
+                State._streamlineReleasesCache.Releases.Add(entry);
             else
             {
-                var ex = _streamlineReleasesCache.Releases.FirstOrDefault(
+                var ex = State._streamlineReleasesCache.Releases.FirstOrDefault(
                     r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
                 if (ex != null)
                 {
@@ -501,28 +500,28 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
                 }
             }
         }
-        _streamlineReleasesCache.LastUpdated = DateTime.Now;
+        State._streamlineReleasesCache.LastUpdated = DateTime.Now;
         Streamline.Save();
         RebuildInMemoryStreamlineCache();
     }
 
     public void RebuildInMemoryStreamlineCache()
     {
-        if (_streamlineReleasesCache.Releases == null || _streamlineReleasesCache.Releases.Count == 0)
+        if (State._streamlineReleasesCache.Releases == null || State._streamlineReleasesCache.Releases.Count == 0)
         {
-            _cachedStreamlineVersions = new System.Collections.Generic.List<string>();
+            State._cachedStreamlineVersions = new System.Collections.Generic.List<string>();
             return;
         }
-        _cachedLatestStreamlineVersion = _streamlineReleasesCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
-            ?? _streamlineReleasesCache.Releases.FirstOrDefault()?.Version;
+        State._cachedLatestStreamlineVersion = State._streamlineReleasesCache.Releases.FirstOrDefault(r => r.IsLatest)?.Version
+            ?? State._streamlineReleasesCache.Releases.FirstOrDefault()?.Version;
 
-        _cachedStreamlineVersions = _streamlineReleasesCache.Releases
+        State._cachedStreamlineVersions = State._streamlineReleasesCache.Releases
             .Select(r => r.Version)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(ParseVersionForSort)
             .ThenByDescending(v => v, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Log($"[StreamlineCache] Rebuilt in-memory: {_cachedStreamlineVersions.Count} version(s), latest={_cachedLatestStreamlineVersion}");
+        Log($"[StreamlineCache] Rebuilt in-memory: {State._cachedStreamlineVersions.Count} version(s), latest={State._cachedLatestStreamlineVersion}");
     }
 
 
@@ -535,13 +534,13 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
         // RegisterRenodxCacheEntry had just added in memory but not yet flushed to disk,
         // silently losing it (reported: RenoDX addon downloaded successfully but didn't show up
         // in Local Versions until the window was closed and reopened).
-        if (_renodxCache.Entries.Count > 0) return;
+        if (State._renodxCache.Entries.Count > 0) return;
         try
         {
             if (File.Exists(Session.RenodxCacheFile))
             {
                 var json = File.ReadAllText(Session.RenodxCacheFile);
-                _renodxCache = JsonSerializer.Deserialize(json, OptimizerContext.Default.RenodxCache) ?? new();
+                State._renodxCache = JsonSerializer.Deserialize(json, OptimizerContext.Default.RenodxCache) ?? new();
             }
         }
         catch (Exception ex)
@@ -554,7 +553,7 @@ public sealed class ComponentReleaseCatalog : ComponentCollaborator
     {
         try
         {
-            var json = JsonSerializer.Serialize(_renodxCache, OptimizerContext.Default.RenodxCache);
+            var json = JsonSerializer.Serialize(State._renodxCache, OptimizerContext.Default.RenodxCache);
             File.WriteAllText(Session.RenodxCacheFile, json);
         }
         catch (Exception ex)

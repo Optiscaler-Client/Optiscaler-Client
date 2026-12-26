@@ -58,27 +58,44 @@ jobs:
         shell: bash
         run: python3 scripts/check-localization.py
 
+      - name: Run shell script unit tests
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: python3 -m unittest discover -s tests/scripts
+
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
           cache: true
           cache-dependency-path: |
+            Directory.Packages.props
             OptiscalerClient.csproj
+            packages.lock.json
             tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj
+            tests/Optiscaler-Client.Tests/packages.lock.json
             tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj
+            tests/Optiscaler-Client.AppTests/packages.lock.json
             tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj
+            tests/Optiscaler-Client.UiTests/packages.lock.json
 
       # One restore + one build for the whole solution: every extra dotnet invocation pays
       # for another MSBuild/VSTest host startup. NuGetAudit is disabled in CI to skip the
       # per-restore vulnerability-db lookups (the advisory is tracked outside CI).
+      # --locked-mode fails if packages.lock.json is missing or out of sync with the
+      # central package versions, so dependency bumps must include regenerated lockfiles.
       - name: Restore
-        run: dotnet restore OptiscalerClient.slnx -p:NuGetAudit=false
+        run: dotnet restore OptiscalerClient.slnx --locked-mode -p:NuGetAudit=false
 
       # The test project links BCL-only helpers instead of referencing the app, so without this
       # step a compile error in App.axaml.cs / Views / Services would pass CI unnoticed. Building
       # the solution compiles the app (via the test projects' project references) in one pass.
       - name: Build
         run: dotnet build OptiscalerClient.slnx -c Release --no-restore -p:NuGetAudit=false
+
+      # Enforce whitespace/style/analyzer configuration from .editorconfig. Formatting-only
+      # checks run against the restored solution without touching the network.
+      - name: Verify formatting
+        run: dotnet format OptiscalerClient.slnx --verify-no-changes --no-restore
 
       # Coverage is only consumed from the Ubuntu run and only from the linked-source suite
       # (the summary below reads that report), so the other assemblies run uninstrumented.
@@ -145,6 +162,45 @@ jobs:
           path: tests/*/TestResults/**/coverage.cobertura.xml
           retention-days: 7
           if-no-files-found: warn
+
+  lint:
+    name: Workflow and shell lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check hardcoded UI colors
+        run: bash scripts/check-hardcoded-colors.sh
+
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Install actionlint
+        run: |
+          version="1.7.7"
+          archive="actionlint_${version}_linux_amd64.tar.gz"
+          curl -fsSL -o "/tmp/${archive}" \
+            "https://github.com/rhysd/actionlint/releases/download/v${version}/${archive}"
+          tar -xzf "/tmp/${archive}" -C /tmp actionlint
+          sudo install -m 0755 /tmp/actionlint /usr/local/bin/actionlint
+
+      - name: Shellcheck scripts
+        run: |
+          mapfile -t scripts < <(find scripts tests/scripts -maxdepth 1 -type f -name '*.sh' | sort)
+          if [[ ${#scripts[@]} -eq 0 ]]; then
+            echo "No shell scripts found" >&2
+            exit 1
+          fi
+          for script in "${scripts[@]}"; do
+            bash -n "$script"
+          done
+          shellcheck "${scripts[@]}"
+
+      - name: Lint GitHub Actions workflows
+        run: actionlint -color .github/workflows/*.yml
 
   changelog:
     name: Changelog

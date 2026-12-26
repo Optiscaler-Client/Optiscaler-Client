@@ -69,14 +69,20 @@ and the `# What's Changed` / `# Changelog` headings are validated by the same ru
 
 ## Release artifacts
 
-Each release publishes a `SHA256SUMS` file next to the downloadable archives and AppImage. After
-downloading the assets into one directory, verify them with `sha256sum -c SHA256SUMS`. The release
-workflow generates that file from `dist/*` before uploading the assets.
+Each release publishes `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `sbom.cdx.json` and
+`nuget-packages.txt` next to the downloadable archives, AppImage and Flatpak bundle. The release
+workflow computes `SHA256SUMS` from the final `dist/*` contents and signs it keyless with Sigstore;
+every asset also receives a GitHub build provenance attestation. After downloading the assets into
+one clean directory, run `scripts/verify-release.sh --dir <directory>` (or
+`scripts/verify-release.sh <tag>`) to check checksums, the cosign bundle and provenance. See
+[`PACKAGING.md`](PACKAGING.md#release-verification) for manual commands and the SBOM contract.
 
 ## Release permissions
 
 The release workflow only grants `contents: write` to the `release` job that pushes the tag and
-creates the GitHub release. Every other job runs with `contents: read`.
+creates the GitHub release. Every other job runs with `contents: read`; the `package` and `release`
+jobs additionally receive `id-token: write` for Sigstore keyless signing (and attestations in the
+`release` job).
 
 ## Tests
 
@@ -114,3 +120,20 @@ same keys, no duplicates, no empty values, and the same `{0}`-style format place
 
 By contributing you agree that your contribution is licensed under GPL-3.0-or-later, the same
 license as the project. See `LICENSE`.
+
+## Adding localization keys
+
+Use `scripts/add-localization-key.py` to add a new `Txt*` key to all 15 `Languages/Strings.*.axaml`
+files in one step (it preserves formatting, refuses duplicates, and drafts the English text into
+non-English files unless translations are supplied):
+
+```bash
+python3 scripts/add-localization-key.py TxtExampleKey "Example text"
+python3 scripts/add-localization-key.py TxtExampleKey "Example text" --translation tr="Örnek metin"
+```
+
+Then run `python3 scripts/check-localization.py`, `python3 -m unittest discover -s tests/scripts -v`,
+and `dotnet test tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj -c Release`. Keep
+format placeholders in the same order as English and see
+[`docs/translation-glossary.md`](docs/translation-glossary.md) for the term glossary, the
+same-as-English allowlist rules, and the English-draft behavior.

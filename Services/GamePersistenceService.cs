@@ -77,7 +77,7 @@ public class GamePersistenceService
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[GamePersistence] Failed to load games: {ex.Message}");
+                ServiceLog.Log($"[GamePersistence] Failed to load games: {ex.Message}");
                 return new List<Game>();
             }
         }
@@ -104,7 +104,7 @@ public class GamePersistenceService
 
         if (migrated)
         {
-            System.Diagnostics.Debug.WriteLine("[GamePersistence] Migrated misclassified Manual games back from Lutris.");
+            ServiceLog.Log("[GamePersistence] Migrated misclassified Manual games back from Lutris.");
             SaveGames(games);
         }
     }

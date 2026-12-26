@@ -48,7 +48,9 @@ public partial class BulkInstallWindow
             {
                 cmbFakenvapi.IsEnabled = false;
                 cmbFakenvapi.SelectedIndex = 0; // Reset to "None"
-                ToolTip.SetTip(cmbFakenvapi, includedInPackage ? "Included in OptiScaler 0.9+" : null);
+                ToolTip.SetTip(cmbFakenvapi, includedInPackage
+                    ? GetResourceString("TxtIncludedInOptiScaler09", "Included in OptiScaler 0.9+")
+                    : null);
             }
         }
         else if (cmbFakenvapi != null)
@@ -63,7 +65,7 @@ public partial class BulkInstallWindow
             {
                 cmbNukemFG.IsEnabled = false;
                 cmbNukemFG.SelectedIndex = 0; // Reset to "None"
-                ToolTip.SetTip(cmbNukemFG, "Included in OptiScaler 0.9+");
+                ToolTip.SetTip(cmbNukemFG, GetResourceString("TxtIncludedInOptiScaler09", "Included in OptiScaler 0.9+"));
             }
         }
         else if (cmbNukemFG != null)
@@ -119,7 +121,7 @@ public partial class BulkInstallWindow
 
         cmbProfile.Items.Add(new ComboBoxItem
         {
-            Content = "+ New Profile",
+            Content = GetResourceString("TxtNewProfileOption", "+ New Profile"),
             Tag = NewProfileTag
         });
 
@@ -204,12 +206,12 @@ public partial class BulkInstallWindow
         {
             combo.Items.Clear();
             ManageGameWindow.AddUpscalingQualityItem(combo, GetResourceString("TxtQualityGameControlled", "Game controlled"), UpscalingQualityPreset.GameControlled, isSentinel: true);
-            ManageGameWindow.AddUpscalingQualityItem(combo, "Native AA", UpscalingQualityPreset.NativeAa);
-            ManageGameWindow.AddUpscalingQualityItem(combo, "Ultra Quality", UpscalingQualityPreset.UltraQuality);
-            ManageGameWindow.AddUpscalingQualityItem(combo, "Quality", UpscalingQualityPreset.Quality);
-            ManageGameWindow.AddUpscalingQualityItem(combo, "Balanced", UpscalingQualityPreset.Balanced);
-            ManageGameWindow.AddUpscalingQualityItem(combo, "Performance", UpscalingQualityPreset.Performance);
-            ManageGameWindow.AddUpscalingQualityItem(combo, "Ultra Performance", UpscalingQualityPreset.UltraPerformance);
+            ManageGameWindow.AddUpscalingQualityItem(combo, GetResourceString("TxtQualityNativeAa", "Native AA"), UpscalingQualityPreset.NativeAa);
+            ManageGameWindow.AddUpscalingQualityItem(combo, GetResourceString("TxtQualityUltraQuality", "Ultra Quality"), UpscalingQualityPreset.UltraQuality);
+            ManageGameWindow.AddUpscalingQualityItem(combo, GetResourceString("TxtQualityQuality", "Quality"), UpscalingQualityPreset.Quality);
+            ManageGameWindow.AddUpscalingQualityItem(combo, GetResourceString("TxtQualityBalanced", "Balanced"), UpscalingQualityPreset.Balanced);
+            ManageGameWindow.AddUpscalingQualityItem(combo, GetResourceString("TxtQualityPerformance", "Performance"), UpscalingQualityPreset.Performance);
+            ManageGameWindow.AddUpscalingQualityItem(combo, GetResourceString("TxtQualityUltraPerformance", "Ultra Performance"), UpscalingQualityPreset.UltraPerformance);
 
             var fontIcons = this.FindResource("FontIcons") as FontFamily;
             combo.Items.Add(ComboActionItemHelper.Build(this, GetResourceString("TxtCustom", "Custom"),
@@ -261,19 +263,26 @@ public partial class BulkInstallWindow
 
     private async void CmbUpscalingQuality_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_isUpdatingUpscalingQuality || sender is not ComboBox combo
-            || combo.SelectedItem is not ComboBoxItem item
-            || item.Tag is not UpscalingQualityPreset selected)
-            return;
-
-        if (selected == UpscalingQualityPreset.Custom)
+        try
         {
-            _qualityCustomHandledForOpen = true;
-            await HandleCustomUpscalingQualitySelectionAsync();
-            return;
-        }
+            if (_isUpdatingUpscalingQuality || sender is not ComboBox combo
+                || combo.SelectedItem is not ComboBoxItem item
+                || item.Tag is not UpscalingQualityPreset selected)
+                return;
 
-        _upscalingQualitySettings.Preset = selected;
+            if (selected == UpscalingQualityPreset.Custom)
+            {
+                _qualityCustomHandledForOpen = true;
+                await HandleCustomUpscalingQualitySelectionAsync();
+                return;
+            }
+
+            _upscalingQualitySettings.Preset = selected;
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(CmbUpscalingQuality_SelectionChanged));
+        }
     }
 
     private void CmbUpscalingQuality_DropDownOpened(object? sender, EventArgs e)
@@ -281,14 +290,21 @@ public partial class BulkInstallWindow
 
     private async void CmbUpscalingQuality_DropDownClosed(object? sender, EventArgs e)
     {
-        if (_isUpdatingUpscalingQuality || _qualityCustomHandledForOpen
-            || sender is not ComboBox combo
-            || combo.SelectedItem is not ComboBoxItem item
-            || item.Tag is not UpscalingQualityPreset.Custom)
-            return;
+        try
+        {
+            if (_isUpdatingUpscalingQuality || _qualityCustomHandledForOpen
+                || sender is not ComboBox combo
+                || combo.SelectedItem is not ComboBoxItem item
+                || item.Tag is not UpscalingQualityPreset.Custom)
+                return;
 
-        _qualityCustomHandledForOpen = true;
-        await HandleCustomUpscalingQualitySelectionAsync();
+            _qualityCustomHandledForOpen = true;
+            await HandleCustomUpscalingQualitySelectionAsync();
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(CmbUpscalingQuality_DropDownClosed));
+        }
     }
 
     /// <summary>Same custom-ratio dialog ManageGameWindow / ManageDefaultVersionsWindow use.
@@ -323,9 +339,9 @@ public partial class BulkInstallWindow
         if (cmb == null) return;
 
         cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = "Auto", Tag = "auto", Classes = { "SentinelOption" } });
-        cmb.Items.Add(new ComboBoxItem { Content = "Enabled", Tag = "true" });
-        cmb.Items.Add(new ComboBoxItem { Content = "Disabled", Tag = "false" });
+        cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtOptionAuto", "Auto"), Tag = "auto", Classes = { "SentinelOption" } });
+        cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtOptionEnabled", "Enabled"), Tag = "true" });
+        cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtOptionDisabled", "Disabled"), Tag = "false" });
 
         cmb.SelectedIndex = 0;
         var defaultSpoofing = _componentService.Config.DefaultDxgiSpoofing;
@@ -357,8 +373,8 @@ public partial class BulkInstallWindow
         if (!panel.IsVisible) return;
 
         cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-        cmb.Items.Add(new ComboBoxItem { Content = "Auto", Tag = "auto", Classes = { "SentinelOption" } });
+        cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
+        cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtOptionAuto", "Auto"), Tag = "auto", Classes = { "SentinelOption" } });
 
         // Mirrors ManageGameWindow: a saved default of "auto" preselects Auto, anything else
         // (a per-game file path) has no batch meaning and falls back to None.
@@ -411,7 +427,7 @@ public partial class BulkInstallWindow
                         "danielblnc's DLSS Neural Rendering mod for AMD GPUs. Pick a version to install it; OptiScaler's options stay locked while it is selected, since the two conflict on Windows. \"None\" here removes the mod.")
                     : GetResourceString("TxtSetupNrLinuxModTooltip",
                         "danielblnc's DLSS Neural Rendering mod for AMD GPUs, installed through bulacha3's Linux fork. Pick a version to install it together with the OptiScaler version selected above; set OptiScaler to \"None\" to install only the mod. \"None\" here removes the mod."));
-            if (showExperimental && isAmd) _ = PopulateDlssNrDanielVersionComboAsync();
+            if (showExperimental && isAmd) SafeFireAndForget.Run(() => PopulateDlssNrDanielVersionComboAsync(), context: nameof(PopulateDlssNrOnAmdSection));
         }
     }
 
@@ -465,7 +481,7 @@ public partial class BulkInstallWindow
             return;
         }
 
-        _ = PopulateDlssNrDanielVersionComboAsync();
+        SafeFireAndForget.Run(() => PopulateDlssNrDanielVersionComboAsync(), context: nameof(ApplySetupNrSelection));
     }
 
     /// <summary>Populates CmbDlssNrDanielVersion from danielblnc's own releases — same source and
@@ -484,7 +500,7 @@ public partial class BulkInstallWindow
         List<DlssNrOnAmdRelease> releases;
         try
         {
-            releases = isLinux ? await new DlssNrLinuxWrapperService().GetReleasesAsync() : await _dlssNrService.GetReleasesAsync();
+            releases = isLinux ? await _viewServices.DlssNrLinuxWrapper.GetReleasesAsync() : await _dlssNrService.GetReleasesAsync();
         }
         catch (Exception ex)
         {

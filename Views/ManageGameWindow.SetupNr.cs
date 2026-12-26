@@ -60,116 +60,123 @@ namespace OptiscalerClient.Views
 
         private async void CmbSetupNr_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            var cmb = this.FindControl<ComboBox>("CmbSetupNr");
-            var tag = (cmb?.SelectedItem as ComboBoxItem)?.Tag as string;
-            if (tag == null) return;
-
-            var btnInstallManual = this.FindControl<Button>("BtnInstallManual");
-
-            switch (tag)
+            try
             {
-                case "none":
-                    // Reached either by explicit user choice (including the dedicated "Uninstall mod"
-                    // button, which just re-selects this tag — see BtnUninstall_Click) or as the
-                    // natural default when nothing is pending/installed — PopulateVersionSelectors
-                    // only ever pre-selects "none" when Game.IsDlssNrOnAmdInstalled is false, so an
-                    // installed mod always starts pre-selected on its actual mode instead, and this
-                    // branch only runs an uninstall on a real, deliberate switch away from it.
-                    bool wasInstalled = _game.IsDlssNrOnAmdInstalled;
-                    if (wasInstalled)
-                    {
-                        if (!await UninstallDanielModOnly())
+                var cmb = this.FindControl<ComboBox>("CmbSetupNr");
+                var tag = (cmb?.SelectedItem as ComboBoxItem)?.Tag as string;
+                if (tag == null) return;
+
+                var btnInstallManual = this.FindControl<Button>("BtnInstallManual");
+
+                switch (tag)
+                {
+                    case "none":
+                        // Reached either by explicit user choice (including the dedicated "Uninstall mod"
+                        // button, which just re-selects this tag — see BtnUninstall_Click) or as the
+                        // natural default when nothing is pending/installed — PopulateVersionSelectors
+                        // only ever pre-selects "none" when Game.IsDlssNrOnAmdInstalled is false, so an
+                        // installed mod always starts pre-selected on its actual mode instead, and this
+                        // branch only runs an uninstall on a real, deliberate switch away from it.
+                        bool wasInstalled = _game.IsDlssNrOnAmdInstalled;
+                        if (wasInstalled)
                         {
-                            // Still installed — put the selector back on the installed mode.
-                            SelectCmbSetupNrTag(_game.InstalledDlssNrOnAmdMode ?? "daniel-only");
+                            if (!await UninstallDanielModOnly())
+                            {
+                                // Still installed — put the selector back on the installed mode.
+                                SelectCmbSetupNrTag(_game.InstalledDlssNrOnAmdMode ?? "daniel-only");
+                                return;
+                            }
+                            _game.IsDlssNrOnAmdInstalled = false;
+                            _game.DlssNrOnAmdVersion = null;
+                            _game.InstalledDlssNrOnAmdMode = null;
+                        }
+                        _game.PendingDlssNrOnAmdMode = null;
+                        _game.PendingDlssNrOnAmdVersion = null;
+                        SetOptiScalerControlsLocked(false);
+                        SetAmdNrBridgePanelVisible(false);
+                        var dlssNrLinuxWarningNone = this.FindControl<Control>("PanelDlssNrLinuxWrapperWarning");
+                        if (dlssNrLinuxWarningNone != null) dlssNrLinuxWarningNone.IsVisible = false;
+                        SetDanielOnlyDx12InfoVisible(false);
+                        if (_cachedComponentService != null)
+                        {
+                            UpdateOptiChannelButtons();
+                            PopulateOptiVersionCombo(_cachedComponentService);
+                        }
+                        if (!_modComboDriving) SafeFireAndForget.Run(() => PopulateDlssNrDanielVersionComboAsync(), context: nameof(CmbSetupNr_SelectionChanged)); // back to "None"
+                        if (btnInstallManual != null) btnInstallManual.IsVisible = true;
+                        // Fire-and-forget: ShowToastAsync runs its own multi-second fade loop before
+                        // returning, and awaiting it here would delay UpdateStatus() below (which is what
+                        // actually hides the "Uninstall mod" button) until the toast finishes animating —
+                        // the button stayed visible for the toast's whole duration instead of updating
+                        // immediately once the uninstall itself is done.
+                        if (wasInstalled) SafeFireAndForget.Run(() => ShowToastAsync(GetResourceString("TxtSetupNrUninstalledDone", "Mod uninstalled.")), context: nameof(CmbSetupNr_SelectionChanged));
+                        break;
+
+                    case "daniel-only":
+                        // Stacking the standalone mod on top of a regular OptiScaler install is a real
+                        // runtime conflict, not just an unsupported layout: the mod creates its own
+                        // throwaway D3D12 device for probing, OptiScaler's D3D12CreateDevice hook adopts
+                        // it as the game's, and when the mod releases it OptiScaler is left tracking a
+                        // dead device — the game then faults inside D3D12Core.dll while creating its
+                        // swapchain. "Mod + OptiScaler" avoids this by adding AMD-NR-bridge, which
+                        // coordinates the two instead of leaving them racing for the same device.
+                        // Warn rather than block: the user may be deliberately testing the combination.
+                        // Skipped while populating (see _isPopulatingSetupNr) and when the mod is
+                        // already installed — then the combo is just reflecting existing state, not a
+                        // new install to warn about.
+                        if (_platform.IsWindows() && !_isPopulatingSetupNr && _game.IsOptiscalerInstalled &&
+                            !_game.IsDlssNrOnAmdInstalled &&
+                            !await ConfirmDanielOnlyOverOptiScalerAsync())
+                        {
+                            SelectCmbSetupNrTag("none");
                             return;
                         }
-                        _game.IsDlssNrOnAmdInstalled = false;
-                        _game.DlssNrOnAmdVersion = null;
-                        _game.InstalledDlssNrOnAmdMode = null;
-                    }
-                    _game.PendingDlssNrOnAmdMode = null;
-                    _game.PendingDlssNrOnAmdVersion = null;
-                    SetOptiScalerControlsLocked(false);
-                    SetAmdNrBridgePanelVisible(false);
-                    var dlssNrLinuxWarningNone = this.FindControl<Control>("PanelDlssNrLinuxWrapperWarning");
-                    if (dlssNrLinuxWarningNone != null) dlssNrLinuxWarningNone.IsVisible = false;
-                    SetDanielOnlyDx12InfoVisible(false);
-                    if (_cachedComponentService != null)
-                    {
-                        UpdateOptiChannelButtons();
-                        PopulateOptiVersionCombo(_cachedComponentService);
-                    }
-                    if (!_modComboDriving) _ = PopulateDlssNrDanielVersionComboAsync(); // back to "None"
-                    if (btnInstallManual != null) btnInstallManual.IsVisible = true;
-                    // Fire-and-forget: ShowToastAsync runs its own multi-second fade loop before
-                    // returning, and awaiting it here would delay UpdateStatus() below (which is what
-                    // actually hides the "Uninstall mod" button) until the toast finishes animating —
-                    // the button stayed visible for the toast's whole duration instead of updating
-                    // immediately once the uninstall itself is done.
-                    if (wasInstalled) _ = ShowToastAsync(GetResourceString("TxtSetupNrUninstalledDone", "Mod uninstalled."));
-                    break;
+                        // Linux: reopening a game that already has the mod only reflects it — the mod
+                        // version combo is what makes a (re)install pending there.
+                        if (_platform.IsWindows() || !(_isPopulatingSetupNr && _game.IsDlssNrOnAmdInstalled))
+                            _game.PendingDlssNrOnAmdMode = "daniel-only";
+                        // Only Windows needs OptiScaler out of the way; on Linux they run together.
+                        SetOptiScalerControlsLocked(_platform.IsWindows());
+                        ResetHelixSRSelection();
+                        SetAmdNrBridgePanelVisible(false);
+                        // Both Install buttons are shown for this mode (see UpdateStatus's danielOnlyPending
+                        // block below, which runs right after this switch and is authoritative for their
+                        // visibility/labels) — nothing to set here.
+                        // PanelFsr4SwapOnlyHint/PanelModdedWarning live outside PanelOptiScalerVersion (so
+                        // SetOptiScalerControlsLocked doesn't hide them) and PopulateOptiVersionCombo
+                        // isn't called for this mode — hide both explicitly instead of leaving whichever
+                        // was showing before this switch.
+                        var betaInfoPanelDanielOnly = this.FindControl<Border>("PanelFsr4SwapOnlyHint");
+                        var moddedWarningPanelDanielOnly = this.FindControl<Border>("PanelModdedWarning");
+                        var dlssNrLinuxWarningDanielOnly = this.FindControl<Control>("PanelDlssNrLinuxWrapperWarning");
+                        if (betaInfoPanelDanielOnly != null) betaInfoPanelDanielOnly.IsVisible = false;
+                        if (moddedWarningPanelDanielOnly != null) moddedWarningPanelDanielOnly.IsVisible = false;
+                        if (dlssNrLinuxWarningDanielOnly != null) dlssNrLinuxWarningDanielOnly.IsVisible = !_platform.IsWindows();
+                        SetDanielOnlyDx12InfoVisible(true);
+                        if (!_modComboDriving) SafeFireAndForget.Run(() => PopulateDlssNrDanielVersionComboAsync(), context: nameof(CmbSetupNr_SelectionChanged));
+                        break;
 
-                case "daniel-only":
-                    // Stacking the standalone mod on top of a regular OptiScaler install is a real
-                    // runtime conflict, not just an unsupported layout: the mod creates its own
-                    // throwaway D3D12 device for probing, OptiScaler's D3D12CreateDevice hook adopts
-                    // it as the game's, and when the mod releases it OptiScaler is left tracking a
-                    // dead device — the game then faults inside D3D12Core.dll while creating its
-                    // swapchain. "Mod + OptiScaler" avoids this by adding AMD-NR-bridge, which
-                    // coordinates the two instead of leaving them racing for the same device.
-                    // Warn rather than block: the user may be deliberately testing the combination.
-                    // Skipped while populating (see _isPopulatingSetupNr) and when the mod is
-                    // already installed — then the combo is just reflecting existing state, not a
-                    // new install to warn about.
-                    if (_platform.IsWindows() && !_isPopulatingSetupNr && _game.IsOptiscalerInstalled &&
-                        !_game.IsDlssNrOnAmdInstalled &&
-                        !await ConfirmDanielOnlyOverOptiScalerAsync())
-                    {
-                        SelectCmbSetupNrTag("none");
-                        return;
-                    }
-                    // Linux: reopening a game that already has the mod only reflects it — the mod
-                    // version combo is what makes a (re)install pending there.
-                    if (_platform.IsWindows() || !(_isPopulatingSetupNr && _game.IsDlssNrOnAmdInstalled))
-                        _game.PendingDlssNrOnAmdMode = "daniel-only";
-                    // Only Windows needs OptiScaler out of the way; on Linux they run together.
-                    SetOptiScalerControlsLocked(_platform.IsWindows());
-                    ResetHelixSRSelection();
-                    SetAmdNrBridgePanelVisible(false);
-                    // Both Install buttons are shown for this mode (see UpdateStatus's danielOnlyPending
-                    // block below, which runs right after this switch and is authoritative for their
-                    // visibility/labels) — nothing to set here.
-                    // PanelFsr4SwapOnlyHint/PanelModdedWarning live outside PanelOptiScalerVersion (so
-                    // SetOptiScalerControlsLocked doesn't hide them) and PopulateOptiVersionCombo
-                    // isn't called for this mode — hide both explicitly instead of leaving whichever
-                    // was showing before this switch.
-                    var betaInfoPanelDanielOnly = this.FindControl<Border>("PanelFsr4SwapOnlyHint");
-                    var moddedWarningPanelDanielOnly = this.FindControl<Border>("PanelModdedWarning");
-                    var dlssNrLinuxWarningDanielOnly = this.FindControl<Control>("PanelDlssNrLinuxWrapperWarning");
-                    if (betaInfoPanelDanielOnly != null) betaInfoPanelDanielOnly.IsVisible = false;
-                    if (moddedWarningPanelDanielOnly != null) moddedWarningPanelDanielOnly.IsVisible = false;
-                    if (dlssNrLinuxWarningDanielOnly != null) dlssNrLinuxWarningDanielOnly.IsVisible = !_platform.IsWindows();
-                    SetDanielOnlyDx12InfoVisible(true);
-                    if (!_modComboDriving) _ = PopulateDlssNrDanielVersionComboAsync();
-                    break;
+                    case "daniel-and-opti":
+                        if (_platform.IsWindows() || !(_isPopulatingSetupNr && _game.IsDlssNrOnAmdInstalled))
+                            _game.PendingDlssNrOnAmdMode = "daniel-and-opti";
+                        SetDanielOnlyDx12InfoVisible(false);
+                        SetOptiScalerControlsLocked(false);
+                        SetAmdNrBridgePanelVisible(_platform.IsWindows());
+                        if (btnInstallManual != null) btnInstallManual.IsVisible = true;
+                        var dlssNrLinuxWarningModeB = this.FindControl<Control>("PanelDlssNrLinuxWrapperWarning");
+                        if (dlssNrLinuxWarningModeB != null) dlssNrLinuxWarningModeB.IsVisible = !_platform.IsWindows();
+                        UpdateCheckboxStatesForVersion(this.FindControl<ComboBox>("CmbOptiVersion"));
+                        if (!_modComboDriving) SafeFireAndForget.Run(() => PopulateDlssNrDanielVersionComboAsync(), context: nameof(CmbSetupNr_SelectionChanged));
+                        SafeFireAndForget.Run(() => PopulateAmdNrBridgeVersionComboAsync(), context: nameof(CmbSetupNr_SelectionChanged));
+                        break;
+                }
 
-                case "daniel-and-opti":
-                    if (_platform.IsWindows() || !(_isPopulatingSetupNr && _game.IsDlssNrOnAmdInstalled))
-                        _game.PendingDlssNrOnAmdMode = "daniel-and-opti";
-                    SetDanielOnlyDx12InfoVisible(false);
-                    SetOptiScalerControlsLocked(false);
-                    SetAmdNrBridgePanelVisible(_platform.IsWindows());
-                    if (btnInstallManual != null) btnInstallManual.IsVisible = true;
-                    var dlssNrLinuxWarningModeB = this.FindControl<Control>("PanelDlssNrLinuxWrapperWarning");
-                    if (dlssNrLinuxWarningModeB != null) dlssNrLinuxWarningModeB.IsVisible = !_platform.IsWindows();
-                    UpdateCheckboxStatesForVersion(this.FindControl<ComboBox>("CmbOptiVersion"));
-                    if (!_modComboDriving) _ = PopulateDlssNrDanielVersionComboAsync();
-                    _ = PopulateAmdNrBridgeVersionComboAsync();
-                    break;
+                UpdateStatus();
             }
-
-            UpdateStatus();
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbSetupNr_SelectionChanged));
+            }
         }
 
         private void SetDanielOnlyDx12InfoVisible(bool visible)
@@ -388,7 +395,7 @@ namespace OptiscalerClient.Views
             {
                 DebugWindow.Log($"[SetupNr] AMD-NR-bridge download failed: {ex.Message}");
                 await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                    string.Format(GetResourceString("TxtSetupNrBridgeDownloadFailedFormat", "Could not download AMD-NR-bridge: {0}"), ex.Message),
+                    string.Format(GetResourceString("TxtSetupNrBridgeDownloadFailedFormat", "Could not download AMD-NR-bridge: {0}"), UserErrorFormatter.Describe(ex)),
                     isAlert: true).ShowDialog<object>(this);
                 return false;
             }
@@ -423,7 +430,7 @@ namespace OptiscalerClient.Views
                 AmdNrBridgeService.RemoveFromGame(_game, gameDir);
                 await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
                     string.Format(GetResourceString("TxtSetupNrBridgeApplyFailedFormat",
-                        "AMD-NR-bridge could not be applied: {0}\n\nOptiScaler itself was installed. Reinstall from Manage to try again."), ex.Message),
+                        "AMD-NR-bridge could not be applied: {0}\n\nOptiScaler itself was installed. Reinstall from Manage to try again."), UserErrorFormatter.Describe(ex)),
                     isAlert: true).ShowDialog<object>(this);
                 return false;
             }
@@ -572,18 +579,18 @@ namespace OptiscalerClient.Views
             UpdateDanielGuiInstallerInfo();
             if (!_platform.IsWindows())
             {
-                _ = _dlssNrLinuxWrapperService.DownloadAsync(version).ContinueWith(t =>
+                SafeFireAndForget.Run(() => _dlssNrLinuxWrapperService.DownloadAsync(version).ContinueWith(t =>
                 {
                     if (t.IsFaulted)
                         DebugWindow.Log($"[SetupNr] Background download of the Linux fork v{version} failed: {t.Exception?.GetBaseException().Message}");
-                }, TaskScheduler.Default);
+                }, TaskScheduler.Default), context: nameof(ApplyDlssNrDanielVersionSelection));
                 return;
             }
-            _ = _dlssNrService.DownloadAsync(version).ContinueWith(t =>
+            SafeFireAndForget.Run(() => _dlssNrService.DownloadAsync(version).ContinueWith(t =>
             {
                 if (t.IsFaulted)
                     DebugWindow.Log($"[SetupNr] Background download of danielblnc v{version} failed: {t.Exception?.GetBaseException().Message}");
-            }, TaskScheduler.Default);
+            }, TaskScheduler.Default), context: nameof(ApplyDlssNrDanielVersionSelection));
         }
     }
 }

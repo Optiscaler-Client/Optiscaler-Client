@@ -121,9 +121,16 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                await new QuickTourWindow(this).ShowDialog(this);
+                try
+                {
+                    await new QuickTourWindow(this).ShowDialog(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Quick tour dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Quick tour dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnQuickTour_Click));
+            }
         }
 
         private void NavSettings_Click(object sender, RoutedEventArgs e)

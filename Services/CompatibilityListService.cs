@@ -37,7 +37,7 @@ namespace OptiscalerClient.Services
     /// </summary>
     public class CompatibilityListService
     {
-        private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+        private readonly IDiagnosticSink _diagnostics;
 
         // Raw markdown source — a GitHub wiki page's raw content is served straight from a
         // static CDN host (not api.github.com), so it doesn't count against the GitHub REST API
@@ -55,29 +55,49 @@ namespace OptiscalerClient.Services
         // immediately instead of waiting out the normal 24h cooldown on stale/incomplete data.
         private const int CacheSchemaVersion = 4; // 4: re-fetch to fix truncated table parsing
 
-        // Static so the in-memory cache survives across `new CompatibilityListService()` calls,
-        // same convention as ComponentManagementService's release caches.
-        private static volatile CompatibilityListCache _cache = new();
-        private static Dictionary<string, CompatibilityListEntry> _byNormalizedName = new();
-        private static List<(CompatibilityListEntry Entry, HashSet<string> Tokens)> _tokenizedEntries = new();
-        private static bool _loadedFromDisk;
-        private static readonly object _lock = new();
-        private static readonly object _refreshGate = new();
-        private static int _refreshInProgress;
-        private static TaskCompletionSource? _refreshCompletion;
+        private const string StateCacheKey = "compatibility-list.state";
+
+        /// <summary>Per-runtime mutable cache/refresh state (formerly static fields on the service).</summary>
+        private sealed class CompatibilityRuntimeState
+        {
+            internal readonly object Lock = new();
+            internal readonly object RefreshGate = new();
+            internal CompatibilityListCache Cache = new();
+            internal Dictionary<string, CompatibilityListEntry> ByNormalizedName = new();
+            internal List<(CompatibilityListEntry Entry, HashSet<string> Tokens)> TokenizedEntries = new();
+            internal bool LoadedFromDisk;
+            internal int RefreshInProgress;
+            internal TaskCompletionSource? RefreshCompletion;
+            internal GameWikiDetailsCache GameWikiCache = new();
+            internal bool GameWikiLoadedFromDisk;
+            internal EventHandler? RefreshStarted;
+            internal EventHandler? RefreshCompleted;
+        }
+
+        private readonly CompatibilityRuntimeState _state;
+        private readonly IClock _clock;
+        private readonly IAppDataRoot _appDataRoot;
 
         /// <summary>
         /// Whether a refresh of the unified Compatibility List is currently fetching/parsing the
         /// wiki. Consumers can keep a loading state visible instead of treating an incomplete
         /// cache as a definitive "not found" result.
         /// </summary>
-        public static bool IsRefreshInProgress => System.Threading.Volatile.Read(ref _refreshInProgress) != 0;
+        public bool IsRefreshInProgress => System.Threading.Volatile.Read(ref _state.RefreshInProgress) != 0;
 
         /// <summary>Raised when a network refresh of the unified Compatibility List begins.</summary>
-        public static event EventHandler? RefreshStarted;
+        public event EventHandler? RefreshStarted
+        {
+            add => _state.RefreshStarted += value;
+            remove => _state.RefreshStarted -= value;
+        }
 
         /// <summary>Raised after an in-progress Compatibility List refresh has finished.</summary>
-        public static event EventHandler? RefreshCompleted;
+        public event EventHandler? RefreshCompleted
+        {
+            add => _state.RefreshCompleted += value;
+            remove => _state.RefreshCompleted -= value;
+        }
 
         // Name normalization/tokenization/fuzzy-matching lives in Helpers/GameNameMatcher.cs
         // (extracted from here — this service is where all that tuning was originally developed).
@@ -109,29 +129,35 @@ namespace OptiscalerClient.Services
         private readonly string _gameWikiCacheFile;
         private readonly ComponentManagementService _componentService;
 
-        private static GameWikiDetailsCache _gameWikiCache = new();
-        private static bool _gameWikiLoadedFromDisk;
-
-        public CompatibilityListService(IDiagnosticSink? diagnostics = null)
+        public CompatibilityListService(
+            IDiagnosticSink? diagnostics = null,
+            IRuntimeState? runtimeState = null,
+            IClock? clock = null,
+            IAppDataRoot? appDataRoot = null,
+            ComponentManagementService? componentService = null)
         {
+            var runtime = runtimeState ?? AppServices.RuntimeState;
             _diagnostics = diagnostics ?? AppServices.Diagnostics;
-            _cacheFile = Path.Combine(AppPaths.GetAppDataRoot(), "compatibility_list_cache.json");
-            _gameWikiCacheFile = Path.Combine(AppPaths.GetAppDataRoot(), "game_wiki_details_cache.json");
-            // Reuses ComponentManagementService's already-loaded (and shared/static) AppConfiguration
-            // instead of re-implementing config load/save just for one cooldown timestamp.
-            _componentService = AppServices.Components;
+            _clock = clock ?? runtime.Clock;
+            _appDataRoot = appDataRoot ?? runtime.AppDataRoot;
+            _state = runtime.Caches.GetOrCreate(StateCacheKey, () => new CompatibilityRuntimeState());
+            _cacheFile = Path.Combine(_appDataRoot.RootPath, "compatibility_list_cache.json");
+            _gameWikiCacheFile = Path.Combine(_appDataRoot.RootPath, "game_wiki_details_cache.json");
+            // Reuses ComponentManagementService's already-loaded AppConfiguration instead of
+            // re-implementing config load/save just for one cooldown timestamp.
+            _componentService = componentService ?? AppServices.Components;
 
-            lock (_lock)
+            lock (_state.Lock)
             {
-                if (!_loadedFromDisk)
+                if (!_state.LoadedFromDisk)
                 {
                     LoadCache();
-                    _loadedFromDisk = true;
+                    _state.LoadedFromDisk = true;
                 }
-                if (!_gameWikiLoadedFromDisk)
+                if (!_state.GameWikiLoadedFromDisk)
                 {
                     LoadGameWikiCache();
-                    _gameWikiLoadedFromDisk = true;
+                    _state.GameWikiLoadedFromDisk = true;
                 }
             }
         }
@@ -148,12 +174,12 @@ namespace OptiscalerClient.Services
             entry = null;
             if (string.IsNullOrWhiteSpace(gameName)) return false;
 
-            lock (_lock)
+            lock (_state.Lock)
             {
-                if (_byNormalizedName.TryGetValue(GameNameMatcher.Normalize(gameName), out entry))
+                if (_state.ByNormalizedName.TryGetValue(GameNameMatcher.Normalize(gameName), out entry))
                     return true;
 
-                if (GameNameMatcher.TryFuzzyMatch(gameName, _tokenizedEntries, out var fuzzyMatch) && fuzzyMatch != null)
+                if (GameNameMatcher.TryFuzzyMatch(gameName, _state.TokenizedEntries, out var fuzzyMatch) && fuzzyMatch != null)
                 {
                     entry = fuzzyMatch;
                     _diagnostics.Log($"[CompatList] Fuzzy-matched '{gameName}' -> '{fuzzyMatch.GameName}'.");
@@ -181,10 +207,10 @@ namespace OptiscalerClient.Services
             // cooldown: the first caller stamps LastCompatListCheckTime before fetching, so a
             // cooldown check first would let the second caller return stale data immediately.
             TaskCompletionSource? waitFor;
-            lock (_refreshGate)
+            lock (_state.RefreshGate)
             {
-                waitFor = _refreshInProgress != 0
-                    ? _refreshCompletion ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
+                waitFor = _state.RefreshInProgress != 0
+                    ? _state.RefreshCompletion ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
                     : null;
             }
             if (waitFor != null)
@@ -197,26 +223,26 @@ namespace OptiscalerClient.Services
             var config = _componentService.Config;
             var lastCheck = config.LastCompatListCheckTime;
             bool hasUsableCache;
-            lock (_lock) { hasUsableCache = _cache.Entries.Count > 0 && _cache.SchemaVersion >= CacheSchemaVersion; }
-            if (hasUsableCache && lastCheck.HasValue && (DateTime.UtcNow - lastCheck.Value).TotalHours < CooldownHours)
+            lock (_state.Lock) { hasUsableCache = _state.Cache.Entries.Count > 0 && _state.Cache.SchemaVersion >= CacheSchemaVersion; }
+            if (hasUsableCache && lastCheck.HasValue && (_clock.UtcNow - lastCheck.Value).TotalHours < CooldownHours)
             {
-                _diagnostics.Log($"[CompatList] Skipping refresh, last check was {(DateTime.UtcNow - lastCheck.Value):hh\\:mm\\:ss} ago.");
+                _diagnostics.Log($"[CompatList] Skipping refresh, last check was {(_clock.UtcNow - lastCheck.Value):hh\\:mm\\:ss} ago.");
                 return;
             }
 
             // Re-check the gate atomically after the cooldown check: another caller may have
             // started a refresh in the meantime.
             TaskCompletionSource? waitForSecond = null;
-            lock (_refreshGate)
+            lock (_state.RefreshGate)
             {
-                if (_refreshInProgress != 0)
+                if (_state.RefreshInProgress != 0)
                 {
-                    waitForSecond = _refreshCompletion ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    waitForSecond = _state.RefreshCompletion ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 }
                 else
                 {
-                    _refreshInProgress = 1;
-                    _refreshCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _state.RefreshInProgress = 1;
+                    _state.RefreshCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 }
             }
             if (waitForSecond != null)
@@ -228,10 +254,10 @@ namespace OptiscalerClient.Services
 
             try
             {
-                RefreshStarted?.Invoke(null, EventArgs.Empty);
+                _state.RefreshStarted?.Invoke(null, EventArgs.Empty);
 
                 // Recorded before the request so a failed attempt doesn't retry on every launch.
-                config.LastCompatListCheckTime = DateTime.UtcNow;
+                config.LastCompatListCheckTime = _clock.UtcNow;
                 _componentService.SaveConfiguration();
 
                 using var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), RawMarkdownUrl, maxRetries: 2, timeoutSeconds: 20);
@@ -252,9 +278,9 @@ namespace OptiscalerClient.Services
                     return;
                 }
 
-                lock (_lock)
+                lock (_state.Lock)
                 {
-                    _cache = new CompatibilityListCache { Entries = entries, LastUpdated = DateTime.UtcNow, SchemaVersion = CacheSchemaVersion };
+                    _state.Cache = new CompatibilityListCache { Entries = entries, LastUpdated = _clock.UtcNow, SchemaVersion = CacheSchemaVersion };
                     SaveCache();
                     RebuildLookup();
                 }
@@ -269,13 +295,13 @@ namespace OptiscalerClient.Services
             finally
             {
                 TaskCompletionSource? completion;
-                lock (_refreshGate)
+                lock (_state.RefreshGate)
                 {
-                    System.Threading.Volatile.Write(ref _refreshInProgress, 0);
-                    completion = _refreshCompletion;
-                    _refreshCompletion = null;
+                    System.Threading.Volatile.Write(ref _state.RefreshInProgress, 0);
+                    completion = _state.RefreshCompletion;
+                    _state.RefreshCompletion = null;
                 }
-                try { RefreshCompleted?.Invoke(null, EventArgs.Empty); }
+                try { _state.RefreshCompleted?.Invoke(null, EventArgs.Empty); }
                 catch (Exception ex) { _diagnostics.Log($"[CompatList] RefreshCompleted handler failed: {ex.Message}"); }
                 completion?.TrySetResult();
             }
@@ -295,10 +321,10 @@ namespace OptiscalerClient.Services
             if (string.IsNullOrWhiteSpace(entry?.WikiPageSlug)) return null;
             var slug = entry.WikiPageSlug;
 
-            lock (_lock)
+            lock (_state.Lock)
             {
-                if (_gameWikiCache.BySlug.TryGetValue(slug, out var fresh)
-                    && (DateTime.UtcNow - fresh.FetchedUtc) < GameWikiDetailsCooldown)
+                if (_state.GameWikiCache.BySlug.TryGetValue(slug, out var fresh)
+                    && (_clock.UtcNow - fresh.FetchedUtc) < GameWikiDetailsCooldown)
                 {
                     return fresh.Details;
                 }
@@ -324,9 +350,9 @@ namespace OptiscalerClient.Services
                     return GetCachedGameWikiDetailsOrNull(slug);
                 }
 
-                lock (_lock)
+                lock (_state.Lock)
                 {
-                    _gameWikiCache.BySlug[slug] = new GameWikiDetailsCacheEntry { Details = details, FetchedUtc = DateTime.UtcNow };
+                    _state.GameWikiCache.BySlug[slug] = new GameWikiDetailsCacheEntry { Details = details, FetchedUtc = _clock.UtcNow };
                     SaveGameWikiCache();
                 }
                 return details;
@@ -351,11 +377,11 @@ namespace OptiscalerClient.Services
             return GetCachedGameWikiDetailsOrNull(entry.WikiPageSlug);
         }
 
-        private static GameWikiDetails? GetCachedGameWikiDetailsOrNull(string slug)
+        private GameWikiDetails? GetCachedGameWikiDetailsOrNull(string slug)
         {
-            lock (_lock)
+            lock (_state.Lock)
             {
-                return _gameWikiCache.BySlug.TryGetValue(slug, out var stale) ? stale.Details : null;
+                return _state.GameWikiCache.BySlug.TryGetValue(slug, out var stale) ? stale.Details : null;
             }
         }
 
@@ -465,8 +491,8 @@ namespace OptiscalerClient.Services
                 if (File.Exists(_gameWikiCacheFile))
                 {
                     var json = File.ReadAllText(_gameWikiCacheFile);
-                    _gameWikiCache = JsonSerializer.Deserialize(json, OptimizerContext.Default.GameWikiDetailsCache) ?? new();
-                    _diagnostics.Log($"[CompatList] Loaded {_gameWikiCache.BySlug.Count} cached game wiki page(s) from disk.");
+                    _state.GameWikiCache = JsonSerializer.Deserialize(json, OptimizerContext.Default.GameWikiDetailsCache) ?? new();
+                    _diagnostics.Log($"[CompatList] Loaded {_state.GameWikiCache.BySlug.Count} cached game wiki page(s) from disk.");
                 }
             }
             catch (Exception ex)
@@ -477,11 +503,11 @@ namespace OptiscalerClient.Services
 
         private void SaveGameWikiCache()
         {
-            lock (_lock)
+            lock (_state.Lock)
             {
                 try
                 {
-                    var json = JsonSerializer.Serialize(_gameWikiCache, OptimizerContext.Default.GameWikiDetailsCache);
+                    var json = JsonSerializer.Serialize(_state.GameWikiCache, OptimizerContext.Default.GameWikiDetailsCache);
                     File.WriteAllText(_gameWikiCacheFile, json);
                 }
                 catch (Exception ex)
@@ -673,14 +699,14 @@ namespace OptiscalerClient.Services
             return text;
         }
 
-        private static void RebuildLookup()
+        private void RebuildLookup()
         {
-            lock (_lock)
+            lock (_state.Lock)
             {
                 var map = new Dictionary<string, CompatibilityListEntry>();
                 var tokenized = new List<(CompatibilityListEntry, HashSet<string>)>();
 
-                foreach (var entry in _cache.Entries)
+                foreach (var entry in _state.Cache.Entries)
                 {
                     var key = GameNameMatcher.Normalize(entry.GameName);
                     if (key.Length == 0) continue;
@@ -697,23 +723,23 @@ namespace OptiscalerClient.Services
                     tokenized.Add((entry, GameNameMatcher.Tokenize(entry.GameName)));
                 }
 
-                _byNormalizedName = map;
-                _tokenizedEntries = tokenized;
+                _state.ByNormalizedName = map;
+                _state.TokenizedEntries = tokenized;
             }
         }
 
         private void LoadCache()
         {
-            lock (_lock)
+            lock (_state.Lock)
             {
                 try
                 {
                     if (File.Exists(_cacheFile))
                     {
                         var json = File.ReadAllText(_cacheFile);
-                        _cache = JsonSerializer.Deserialize(json, OptimizerContext.Default.CompatibilityListCache) ?? new();
+                        _state.Cache = JsonSerializer.Deserialize(json, OptimizerContext.Default.CompatibilityListCache) ?? new();
                         RebuildLookup();
-                        _diagnostics.Log($"[CompatList] Loaded {_cache.Entries.Count} entries from local cache.");
+                        _diagnostics.Log($"[CompatList] Loaded {_state.Cache.Entries.Count} entries from local cache.");
                     }
                 }
                 catch (Exception ex)
@@ -725,11 +751,11 @@ namespace OptiscalerClient.Services
 
         private void SaveCache()
         {
-            lock (_lock)
+            lock (_state.Lock)
             {
                 try
                 {
-                    var json = JsonSerializer.Serialize(_cache, OptimizerContext.Default.CompatibilityListCache);
+                    var json = JsonSerializer.Serialize(_state.Cache, OptimizerContext.Default.CompatibilityListCache);
                     File.WriteAllText(_cacheFile, json);
                 }
                 catch (Exception ex)

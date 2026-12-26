@@ -120,7 +120,11 @@ namespace OptiscalerClient.Views
             // Single asset loader also treats an unreadable/corrupt file as "not found".
             if (!AssetConfigLoader.Instance.TryRead(schemaFileName, out var json))
             {
-                sectionsWrap.Children.Add(new TextBlock { Text = $"Error: Settings schema file not found: {schemaFileName}" });
+                sectionsWrap.Children.Add(new TextBlock
+                {
+                    Text = string.Format(GetResourceString("TxtProfileSchemaNotFoundFormat",
+                        "Error: Settings schema file not found: {0}"), schemaFileName)
+                });
                 return;
             }
 
@@ -130,7 +134,10 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                sectionsWrap.Children.Add(new TextBlock { Text = $"Error parsing schema: {ex.Message}" });
+                sectionsWrap.Children.Add(new TextBlock
+                {
+                    Text = UserErrorFormatter.Format(GetResourceString("TxtProfileSchemaParseErrorFormat", "Error parsing schema: {0}"), ex)
+                });
                 return;
             }
 
@@ -366,27 +373,34 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                if (sender is Button button && button.Tag is string sectionName && _editorSectionBorders.TryGetValue(sectionName, out var sectionBorder))
+                try
                 {
-                    var scrollViewer = this.FindControl<ScrollViewer>("SettingsScrollViewerEd");
-                    if (scrollViewer != null && _editorSectionsWrap != null)
+                    if (sender is Button button && button.Tag is string sectionName && _editorSectionBorders.TryGetValue(sectionName, out var sectionBorder))
                     {
-                        await Task.Delay(10);
-                        scrollViewer.InvalidateMeasure();
-                        scrollViewer.InvalidateArrange();
-                        _editorSectionsWrap.InvalidateMeasure();
-                        _editorSectionsWrap.InvalidateArrange();
-                        await Task.Delay(50);
-                        var transform = sectionBorder.TransformToVisual(_editorSectionsWrap);
-                        if (transform.HasValue)
+                        var scrollViewer = this.FindControl<ScrollViewer>("SettingsScrollViewerEd");
+                        if (scrollViewer != null && _editorSectionsWrap != null)
                         {
-                            var position = transform.Value.Transform(new Point(0, 0));
-                            scrollViewer.Offset = new Vector(0, Math.Max(0, position.Y - 20));
+                            await Task.Delay(10);
+                            scrollViewer.InvalidateMeasure();
+                            scrollViewer.InvalidateArrange();
+                            _editorSectionsWrap.InvalidateMeasure();
+                            _editorSectionsWrap.InvalidateArrange();
+                            await Task.Delay(50);
+                            var transform = sectionBorder.TransformToVisual(_editorSectionsWrap);
+                            if (transform.HasValue)
+                            {
+                                var position = transform.Value.Transform(new Point(0, 0));
+                                scrollViewer.Offset = new Vector(0, Math.Max(0, position.Y - 20));
+                            }
                         }
                     }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Editor nav scroll failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Editor nav scroll failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(EditorNavButton_Click));
+            }
         }
 
         public Control? GetFirstSettingControlForSection(string sectionName)
@@ -591,7 +605,9 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                _ = new ConfirmDialog(this, "Error", $"Failed to save profile: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Run(() => new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                    UserErrorFormatter.Format(GetResourceString("TxtProfileSaveErrorFormat", "Failed to save profile: {0}"), ex))
+                    .ShowDialog<object>(this), context: nameof(BtnEditorSave_Click));
             }
         }
 

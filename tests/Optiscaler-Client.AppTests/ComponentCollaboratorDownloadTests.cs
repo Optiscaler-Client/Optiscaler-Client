@@ -90,7 +90,7 @@ public sealed class ComponentCollaboratorDownloadTests
 
     private static string PatchRelease(string? digest, long size) =>
         $$"""
-        {"tag_name":"v1.2.3","assets":[{"name":"OptiPatcher.asi","browser_download_url":"{{PatchAsset}}","size":{{size}}{{ (digest is null ? "" : $",\"digest\":\"sha256:{digest}\"") }} }]}
+        {"tag_name":"v1.2.3","assets":[{"name":"OptiPatcher.asi","browser_download_url":"{{PatchAsset}}","size":{{size}}{{(digest is null ? "" : $",\"digest\":\"sha256:{digest}\"")}} }]}
         """;
 
     private static byte[] MaliciousArchive()

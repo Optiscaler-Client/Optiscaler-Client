@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+using OptiscalerClient.Services.Components;
+
 namespace OptiscalerClient.Services;
 
 /// <summary>
@@ -28,20 +30,59 @@ namespace OptiscalerClient.Services;
 /// </summary>
 public static class AppServices
 {
+    private static readonly Lazy<IRuntimeState> _runtimeState =
+        new(() => new AppRuntimeState(new AppDataRoot(), SystemClock.Instance, new CacheRegistry()));
+
+    /// <summary>Instance-scoped runtime context (clock, AppData root, cache registry).</summary>
+    public static IRuntimeState RuntimeState => _runtimeState.Value;
+
+    public static ICacheRegistry CacheRegistry => RuntimeState.Caches;
+
+    public static IClock Clock => RuntimeState.Clock;
+
+    public static IAppDataRoot AppDataRoot => RuntimeState.AppDataRoot;
+
+    /// <summary>Process-wide persistence policy; write-once suppression when settings are cleared.</summary>
+    public static IConfigPersistencePolicy ConfigPersistence { get; } = new ConfigPersistencePolicy();
+
+    private static readonly Lazy<ISecretStore> _secretStore =
+        new(() => SecretStoreFactory.CreateForAppDataRoot(RuntimeState.AppDataRoot.RootPath));
+
+    /// <summary>OS keyring-backed secret store with an owner-only file fallback.</summary>
+    public static ISecretStore SecretStore => _secretStore.Value;
+
+    private static readonly Lazy<ConfigStore> _configStore =
+        new(() => new global::OptiscalerClient.Services.ConfigStore(
+            System.IO.Path.Combine(RuntimeState.AppDataRoot.RootPath, "config.json"),
+            new UiStateStore(System.IO.Path.Combine(RuntimeState.AppDataRoot.RootPath, "ui-state.json")),
+            Diagnostics,
+            ConfigPersistence,
+            RuntimeState,
+            SecretStore));
+
+    /// <summary>Composition-root singleton config store (replaces ad-hoc static shared cache).</summary>
+    public static ConfigStore ConfigStore => _configStore.Value;
+
     private static readonly Lazy<ComponentManagementService> _components =
-        new(() => new ComponentManagementService());
+        new(() => new ComponentManagementService(new ComponentServiceDependencies
+        {
+            AppDataRoot = RuntimeState.AppDataRoot.RootPath,
+            RuntimeState = RuntimeState,
+            ConfigStore = ConfigStore,
+            Diagnostics = Diagnostics,
+        }));
     private static readonly Lazy<GameInstallationService> _installations =
         new(() => new GameInstallationService());
     private static readonly Lazy<FrameGenerationConfigurationService> _frameGeneration =
         new(() => new FrameGenerationConfigurationService());
     private static readonly Lazy<GameAnalyzerService> _analyzer =
-        new(() => new GameAnalyzerService());
+        new(() => new GameAnalyzerService(runtimeState: RuntimeState));
     private static readonly Lazy<ProfileManagementService> _profiles =
         new(() => new ProfileManagementService());
     private static readonly Lazy<BackupStoreService> _backups =
-        new(() => new BackupStoreService());
+        new(() => new BackupStoreService(RuntimeState.AppDataRoot));
     private static readonly Lazy<CompatibilityListService> _compatibility =
-        new(() => new CompatibilityListService());
+        new(() => new CompatibilityListService(runtimeState: RuntimeState));
     private static readonly Lazy<RenodxModsService> _renodx =
         new(() => new RenodxModsService());
     private static readonly Lazy<DlssNrOnAmdService> _dlssNrOnAmd =
@@ -54,17 +95,26 @@ public static class AppServices
         new(() => new GameIconCoverService());
     private static readonly Lazy<LauncherCoverLocator> _launcherCovers =
         new(() => new LauncherCoverLocator());
+    private static readonly Lazy<GameScannerService> _scanner =
+        new(() => new GameScannerService());
+    private static readonly Lazy<GamePersistenceService> _persistence =
+        new(() => new GamePersistenceService());
+    private static readonly Lazy<HelpPageService> _helpPages =
+        new(() => new HelpPageService());
+    private static readonly Lazy<DlssgSm86PackageService> _dlssgSm86Packages =
+        new(() => new DlssgSm86PackageService());
     private static readonly Lazy<INetworkClientFactory> _networkClientFactory =
         new(() => OptiscalerClient.Services.NetworkService.ClientFactory);
 
     // One shared sink instance for the whole process. Services capture this forwarder, not the
     // current target, so wiring the debug window after a service was constructed still works.
-    private static readonly ForwardingDiagnosticSink _diagnostics = new();
+    // Default target is the unified logger so startup diagnostics are captured from the start.
+    private static readonly ForwardingDiagnosticSink _diagnostics = new(AppLogger.Shared);
 
-    /// <summary>Current diagnostic sink. Discards messages until the app wires its adapter.</summary>
+    /// <summary>Current diagnostic sink. Forwards to <see cref="AppLogger.Shared"/> unless a test swaps it.</summary>
     public static IDiagnosticSink Diagnostics => _diagnostics;
 
-    /// <summary>Wires the UI adapter once at startup and forwards it to the static seams.</summary>
+    /// <summary>Wires the sink once at startup and forwards it to the static seams.</summary>
     public static void UseDiagnostics(IDiagnosticSink sink)
     {
         var target = sink ?? NullDiagnosticSink.Instance;
@@ -79,7 +129,7 @@ public static class AppServices
 
     public static FrameGenerationConfigurationService FrameGeneration => _frameGeneration.Value;
 
-    /// <summary>Shared analyzer. Its cache is static, but one instance keeps collaborators stable.</summary>
+    /// <summary>Shared analyzer; its cache lives in <see cref="RuntimeState"/> rather than static fields.</summary>
     public static GameAnalyzerService Analyzer => _analyzer.Value;
 
     public static ProfileManagementService Profiles => _profiles.Value;
@@ -100,6 +150,15 @@ public static class AppServices
 
     public static LauncherCoverLocator LauncherCovers => _launcherCovers.Value;
 
+    /// <summary>Shared game scanner registry; scanners are stateless once constructed.</summary>
+    public static GameScannerService Scanner => _scanner.Value;
+
+    public static GamePersistenceService Persistence => _persistence.Value;
+
+    public static HelpPageService HelpPages => _helpPages.Value;
+
+    public static DlssgSm86PackageService DlssgSm86Packages => _dlssgSm86Packages.Value;
+
     /// <summary>Exclusion rules are config-path scoped, so the scanner asks the composition root
     /// to build it instead of constructing a service from another service.</summary>
     public static ExclusionService CreateExclusions(string configPath) => new(configPath);
@@ -108,6 +167,12 @@ public static class AppServices
     /// configured HTTP client and diagnostic sink so call sites don't repeat the wiring.</summary>
     public static GameMetadataService CreateMetadataService() =>
         new(Components, NetworkClientFactory, Diagnostics);
+
+    public static AppUpdateService CreateAppUpdateService() =>
+        new(Components, Diagnostics);
+
+    public static StartupMigrationService CreateStartupMigrationService() =>
+        new(Backups, Components, Components.ConfigStore, Diagnostics);
 
     /// <summary>Stateless cleaner for static helpers that have no instance collaborators.</summary>
     public static Installation.ResidualArtifactCleaner CreateResidualCleaner() => new();

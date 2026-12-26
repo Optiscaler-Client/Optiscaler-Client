@@ -40,6 +40,8 @@ public partial class FrameGenerationSettingsWindow : Window, IGamepadInputHost
     private const string NewDlssEnablerTag = "__new__";
     private const string OutputDisabledTag = "__disabled__";
 
+    private IViewServices _viewServices = AppViewServices.Default;
+    private FrameGenerationConfigurationService _frameGeneration => _viewServices.FrameGeneration;
     private readonly FrameGenerationCapabilities _capabilities = new();
     private readonly FrameGenerationRecommendation _recommendation = new();
     private readonly GameFrameGenerationSettings _initialSettings = new();
@@ -61,12 +63,13 @@ public partial class FrameGenerationSettingsWindow : Window, IGamepadInputHost
         DialogDimHelper.Register(this);
     }
 
-    public FrameGenerationSettingsWindow(Window owner, Game game, GpuInfo? gpu)
+    public FrameGenerationSettingsWindow(Window owner, Game game, GpuInfo? gpu, IViewServices? viewServices = null)
         : this(
             owner,
-            new FrameGenerationConfigurationService().DetectCapabilities(game, gpu),
+            (viewServices ?? AppViewServices.Default).FrameGeneration.DetectCapabilities(game, gpu),
             game.FrameGenerationSettings,
-            gpu)
+            gpu,
+            viewServices)
     {
     }
 
@@ -74,14 +77,16 @@ public partial class FrameGenerationSettingsWindow : Window, IGamepadInputHost
         Window owner,
         FrameGenerationCapabilities capabilities,
         GameFrameGenerationSettings? saved,
-        GpuInfo? gpu = null)
+        GpuInfo? gpu = null,
+        IViewServices? viewServices = null)
     {
+        if (viewServices != null) _viewServices = viewServices;
         InitializeComponent();
         DialogDimHelper.Register(this);
         WindowScreenFitHelper.FitToScreen(this);
 
         _capabilities = capabilities;
-        _recommendation = new FrameGenerationConfigurationService().GetRecommendation(capabilities);
+        _recommendation = _frameGeneration.GetRecommendation(capabilities);
         _gpuVendor = gpu?.Vendor ?? GpuVendor.Unknown;
         _initialSettings = new GameFrameGenerationSettings
         {
@@ -464,7 +469,7 @@ public partial class FrameGenerationSettingsWindow : Window, IGamepadInputHost
             Output = GetSelectedTag<FrameGenerationOutput>("CmbFgOutput"),
             NvngxReplacement = GetSelectedTag<FrameGenerationNvngxReplacement>("CmbFgNvngxReplacement"),
         };
-        var needsStreamline = new FrameGenerationConfigurationService().RequiresStreamline(current, _capabilities);
+        var needsStreamline = _frameGeneration.RequiresStreamline(current, _capabilities);
         panel.IsVisible = needsStreamline;
         if (needsStreamline) PopulateStreamlineVersions(_selectedStreamlineVersion);
     }

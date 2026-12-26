@@ -56,7 +56,7 @@ namespace OptiscalerClient.Views
 
             try
             {
-                var appUpdateService = new AppUpdateService(_componentService);
+                var appUpdateService = _viewServices.CreateAppUpdateService();
                 bool hasUpdate = await appUpdateService.CheckForAppUpdateAsync();
 
                 if (hasUpdate && !string.IsNullOrEmpty(appUpdateService.LatestVersion))
@@ -87,18 +87,21 @@ namespace OptiscalerClient.Views
             {
                 DebugWindow.Log($"[AppUpdate] Fatal exception: {ex.Message}");
                 var errorTitle = GetResourceString("TxtUpdateError", "Update Error");
-                await new ConfirmDialog(this, errorTitle, $"Error: {ex.Message}").ShowDialog<object>(this);
+                await new ConfirmDialog(this, errorTitle,
+                    UserErrorFormatter.Format(GetResourceString("TxtErrorPrefixFormat", "Error: {0}"), ex)).ShowDialog<object>(this);
             }
 
             triggerButton.Content = originalContent;
             triggerButton.IsEnabled = true;
         }
 
-        private void RenderVersionManagementInfo(StackPanel container)
+        private void RenderVersionManagementInfo(StackPanel container, HelpSection section)
         {
             var title = new TextBlock
             {
-                Text = GetResourceString("TxtVersionMgmtInfoTitle", "Version Management"),
+                Text = string.IsNullOrEmpty(section.TitleKey)
+                    ? GetResourceString("TxtVersionMgmtInfoTitle", "Version Management")
+                    : GetResourceString(section.TitleKey, string.IsNullOrWhiteSpace(section.Title) ? "Version Management" : section.Title),
                 FontSize = 18,
                 FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 0, 12),
@@ -149,8 +152,8 @@ namespace OptiscalerClient.Views
                 var title = new TextBlock
                 {
                     Text = string.IsNullOrEmpty(section.TitleKey)
-                        ? (string.IsNullOrWhiteSpace(section.Title) ? "System" : section.Title)
-                        : GetResourceString(section.TitleKey, string.IsNullOrWhiteSpace(section.Title) ? "System" : section.Title),
+                        ? (string.IsNullOrWhiteSpace(section.Title) ? GetResourceString("TxtHelpSystemTitle", "System") : section.Title)
+                        : GetResourceString(section.TitleKey, string.IsNullOrWhiteSpace(section.Title) ? GetResourceString("TxtHelpSystemTitle", "System") : section.Title),
                     FontSize = 18,
                     FontWeight = FontWeight.SemiBold,
                     Margin = new Thickness(0, 0, 0, 12),
@@ -170,12 +173,12 @@ namespace OptiscalerClient.Views
                 var stack = new StackPanel();
 
                 var osName = GetFriendlyOperatingSystemName();
-                stack.Children.Add(CreateResourceRow("Operating System", osName, false, false));
-                stack.Children.Add(CreateResourceRow("Architecture", RuntimeInformation.OSArchitecture.ToString(), false, false));
-                stack.Children.Add(CreateResourceRow("Machine", Environment.MachineName, false, false));
+                stack.Children.Add(CreateResourceRow(GetResourceString("TxtHelpSystemOs", "Operating System"), osName, false, false));
+                stack.Children.Add(CreateResourceRow(GetResourceString("TxtHelpSystemArchitecture", "Architecture"), RuntimeInformation.OSArchitecture.ToString(), false, false));
+                stack.Children.Add(CreateResourceRow(GetResourceString("TxtHelpSystemMachine", "Machine"), Environment.MachineName, false, false));
 
                 var gpuInfo = GetHelpGpuInfo();
-                stack.Children.Add(CreateResourceRow("GPU", gpuInfo.DisplayName, false, true));
+                stack.Children.Add(CreateResourceRow(GetResourceString("TxtGPU", "GPU"), gpuInfo.DisplayName, false, true));
 
                 border.Child = stack;
                 container.Children.Add(title);
@@ -192,7 +195,7 @@ namespace OptiscalerClient.Views
             try
             {
                 if (_gpuService == null || _componentService == null)
-                    return ("Not available", true);
+                    return (GetResourceString("TxtHelpSystemNotAvailable", "Not available"), true);
 
                 GpuInfo? gpu = _lastDetectedGpu;
 
@@ -218,16 +221,18 @@ namespace OptiscalerClient.Views
                 }
 
                 if (gpu == null)
-                    return ("Not detected", true);
+                    return (GetResourceString("TxtHelpSystemNotDetected", "Not detected"), true);
 
-                var gpuName = string.IsNullOrWhiteSpace(gpu.Name) ? "Unknown GPU" : gpu.Name;
-                var vram = string.IsNullOrWhiteSpace(gpu.VideoMemoryGB) ? string.Empty : $" ({gpu.VideoMemoryGB} VRAM)";
+                var gpuName = string.IsNullOrWhiteSpace(gpu.Name) ? GetResourceString("TxtHelpSystemUnknownGpu", "Unknown GPU") : gpu.Name;
+                var vram = string.IsNullOrWhiteSpace(gpu.VideoMemoryGB)
+                    ? string.Empty
+                    : string.Format(GetResourceString("TxtHelpSystemVramFormat", " ({0} VRAM)"), gpu.VideoMemoryGB);
                 return ($"{gpuName}{vram}", true);
             }
             catch (Exception ex)
             {
                 DebugWindow.Log($"[Help] GetHelpGpuInfo failed: {ex.Message}");
-                return ("Detection failed", true);
+                return (GetResourceString("TxtHelpSystemDetectionFailed", "Detection failed"), true);
             }
         }
 
@@ -258,8 +263,8 @@ namespace OptiscalerClient.Views
                 if (!string.IsNullOrWhiteSpace(currentBuild))
                 {
                     buildPart = !string.IsNullOrWhiteSpace(ubrValue)
-                        ? $"Build {currentBuild}.{ubrValue}"
-                        : $"Build {currentBuild}";
+                        ? string.Format(GetResourceString("TxtHelpSystemBuildRevisionFormat", "Build {0}.{1}"), currentBuild, ubrValue)
+                        : string.Format(GetResourceString("TxtHelpSystemBuildFormat", "Build {0}"), currentBuild);
                 }
 
                 var name = NormalizeWindowsProductName(productName, currentBuild);
@@ -375,11 +380,13 @@ namespace OptiscalerClient.Views
             return grid;
         }
 
-        private void RenderFeedback(StackPanel container)
+        private void RenderFeedback(StackPanel container, HelpSection section)
         {
             var title = new TextBlock
             {
-                Text = GetResourceString("TxtFeedbackTitle", "Feedback"),
+                Text = string.IsNullOrEmpty(section.TitleKey)
+                    ? GetResourceString("TxtFeedbackTitle", "Feedback")
+                    : GetResourceString(section.TitleKey, string.IsNullOrWhiteSpace(section.Title) ? "Feedback" : section.Title),
                 FontSize = 18,
                 FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 0, 12),
@@ -425,11 +432,13 @@ namespace OptiscalerClient.Views
             container.Children.Add(border);
         }
 
-        private void RenderDonate(StackPanel container)
+        private void RenderDonate(StackPanel container, HelpSection section)
         {
             var title = new TextBlock
             {
-                Text = GetResourceString("TxtDonateTitle", "Support Development"),
+                Text = string.IsNullOrEmpty(section.TitleKey)
+                    ? GetResourceString("TxtDonateTitle", "Support Development")
+                    : GetResourceString(section.TitleKey, string.IsNullOrWhiteSpace(section.Title) ? "Support Development" : section.Title),
                 FontSize = 18,
                 FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 0, 12),
@@ -478,15 +487,24 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                try
                 {
-                    FileName = "https://ko-fi.com/agustinm28",
-                    UseShellExecute = true
-                });
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = "https://ko-fi.com/agustinm28",
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtErrorOpenBrowserFormat", "Could not open browser: {0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Error", $"Could not open browser: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnKofi_Click));
             }
         }
 
@@ -644,36 +662,49 @@ namespace OptiscalerClient.Views
 
         private async void BtnUpdateFakenvapi_Click(object? sender, RoutedEventArgs e)
         {
-            var btnUpdateFakenvapi = this.FindControl<Button>("BtnUpdateFakenvapi");
-            if (btnUpdateFakenvapi == null) return;
-
-            btnUpdateFakenvapi.IsEnabled = false;
-            var originalContent = btnUpdateFakenvapi.Content;
-            btnUpdateFakenvapi.Content = "Checking...";
             try
             {
-                await _componentService.CheckForUpdatesAsync();
+                var btnUpdateFakenvapi = this.FindControl<Button>("BtnUpdateFakenvapi");
+                if (btnUpdateFakenvapi == null) return;
 
-                if (_componentService.IsFakenvapiUpdateAvailable || string.IsNullOrEmpty(_componentService.FakenvapiVersion))
+                btnUpdateFakenvapi.IsEnabled = false;
+                var originalContent = btnUpdateFakenvapi.Content;
+                btnUpdateFakenvapi.Content = GetResourceString("TxtFakenvapiChecking", "Checking...");
+                try
                 {
-                    btnUpdateFakenvapi.Content = "Downloading...";
-                    await _componentService.DownloadAndExtractFakenvapiAsync();
-                    await new ConfirmDialog(this, "Success", "Fakenvapi downloaded successfully.").ShowDialog<object>(this);
-                    PopulateHelpContent();
+                    await _componentService.CheckForUpdatesAsync();
+
+                    if (_componentService.IsFakenvapiUpdateAvailable || string.IsNullOrEmpty(_componentService.FakenvapiVersion))
+                    {
+                        btnUpdateFakenvapi.Content = GetResourceString("TxtFakenvapiDownloading", "Downloading...");
+                        await _componentService.DownloadAndExtractFakenvapiAsync();
+                        await new ConfirmDialog(this,
+                            GetResourceString("TxtSuccessTitle", "Success"),
+                            GetResourceString("TxtFakenvapiDownloaded", "Fakenvapi downloaded successfully.")).ShowDialog<object>(this);
+                        PopulateHelpContent();
+                    }
+                    else
+                    {
+                        await new ConfirmDialog(this,
+                            GetResourceString("TxtUpToDateTitle", "Up to date"),
+                            GetResourceString("TxtFakenvapiUpToDate", "You already have the latest version of Fakenvapi.")).ShowDialog<object>(this);
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    await new ConfirmDialog(this, "Up to date", "You already have the latest version of Fakenvapi.").ShowDialog<object>(this);
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtFakenvapiUpdateErrorFormat", "Error updating Fakenvapi: {0}"), ex))
+                        .ShowDialog<object>(this);
+                }
+                finally
+                {
+                    btnUpdateFakenvapi.Content = originalContent;
+                    btnUpdateFakenvapi.IsEnabled = true;
                 }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Error", $"Error updating Fakenvapi: {ex.Message}").ShowDialog<object>(this);
-            }
-            finally
-            {
-                btnUpdateFakenvapi.Content = originalContent;
-                btnUpdateFakenvapi.IsEnabled = true;
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnUpdateFakenvapi_Click));
             }
         }
 
@@ -681,25 +712,34 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                bool isUpdate = _componentService.IsNukemFGInstalled;
-                DebugWindow.Log($"[NukemFG] Starting manual {(isUpdate ? "update" : "install")}");
-
-                bool result = await _componentService.ProvideNukemFGManuallyAsync(isUpdate);
-
-                if (result)
+                try
                 {
-                    DebugWindow.Log("[NukemFG] Manual process completed successfully.");
-                    PopulateHelpContent();
+                    bool isUpdate = _componentService.IsNukemFGInstalled;
+                    DebugWindow.Log($"[NukemFG] Starting manual {(isUpdate ? "update" : "install")}");
+
+                    bool result = await _componentService.ProvideNukemFGManuallyAsync(isUpdate);
+
+                    if (result)
+                    {
+                        DebugWindow.Log("[NukemFG] Manual process completed successfully.");
+                        PopulateHelpContent();
+                    }
+                    else
+                    {
+                        DebugWindow.Log("[NukemFG] Manual process cancelled or failed.");
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    DebugWindow.Log("[NukemFG] Manual process cancelled or failed.");
+                    DebugWindow.Log($"[NukemFG] Error: {ex.Message}");
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtNukemFGInstallErrorFormat", "Error installing NukemFG: {0}"), ex))
+                        .ShowDialog<object>(this);
                 }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[NukemFG] Error: {ex.Message}");
-                await new ConfirmDialog(this, "Error", $"Error installing NukemFG: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnUpdateNukemFG_Click));
             }
         }
 
@@ -707,19 +747,28 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var repoOwner = _componentService.Config.App.RepoOwner ?? "Optiscaler-Client";
-                var repoName = _componentService.Config.App.RepoName ?? "Optiscaler-Client";
-                var url = $"https://github.com/{repoOwner}/{repoName}";
-
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                try
                 {
-                    FileName = url,
-                    UseShellExecute = true
-                });
+                    var repoOwner = _componentService.Config.App.RepoOwner ?? "Optiscaler-Client";
+                    var repoName = _componentService.Config.App.RepoName ?? "Optiscaler-Client";
+                    var url = $"https://github.com/{repoOwner}/{repoName}";
+
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = url,
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtErrorOpenBrowserFormat", "Could not open browser: {0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Error", $"Could not open browser: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnGithub_Click));
             }
         }
 
@@ -759,7 +808,7 @@ namespace OptiscalerClient.Views
             // Migrate legacy in-folder backups to external store (idempotent, guarded by version check)
             try
             {
-                var migrationService = new StartupMigrationService(new BackupStoreService(), _componentService);
+                var migrationService = _viewServices.CreateStartupMigrationService();
                 migrationService.RunIfNeeded(_allGames);
             }
             catch (Exception ex)
@@ -768,11 +817,11 @@ namespace OptiscalerClient.Views
             }
 
             ApplyFilter(_txtSearch?.Text);
-            _ = ResolveGameIconsAsync(_allGames.ToList());
+            SafeFireAndForget.Run(() => ResolveGameIconsAsync(_allGames.ToList()), context: nameof(LoadSavedGames));
 
             if (savedGames.Count > 0)
             {
-                _ = RunStartupCoverAnalysisAsync(savedGames, coversFolderMissingOrEmpty, cancellationToken);
+                SafeFireAndForget.Run(() => RunStartupCoverAnalysisAsync(savedGames, coversFolderMissingOrEmpty, cancellationToken), context: nameof(LoadSavedGames));
             }
 
             return savedGames.Count > 0;
@@ -972,7 +1021,7 @@ namespace OptiscalerClient.Views
                         if (totalCovers > 0 && !hasApiKey && stillMissing > 0)
                         {
                             ShowToast(GetResourceString("TxtMissingCoversConfigureApiKeyToast", "Missing covers: configure a SteamGridDB API key in Settings."));
-                            _ = HideToastAfterAsync(6500);
+                            SafeFireAndForget.Run(() => HideToastAfterAsync(6500), context: nameof(RunStartupCoverAnalysisAsync));
                         }
                     });
                 }

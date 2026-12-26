@@ -6,9 +6,42 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[*.{cs,csproj,props,targets}]
+indent_style = space
+indent_size = 2
+
 [*.cs]
 indent_style = space
 indent_size = 4
 csharp_new_line_before_open_brace = all
 csharp_indent_case_contents = true
 csharp_indent_switch_labels = true
+
+# ---------------------------------------------------------------------------
+# Analyzer policy (enforced by `dotnet build` with TreatWarningsAsErrors and
+# by `dotnet format --verify-no-changes` in CI).
+# ---------------------------------------------------------------------------
+# Unnecessary using directives: report as a suggestion only. The existing codebase has
+# a large backlog of legacy using directives (including files outside this quality-gate
+# scope), so promoting this to a warning would fail the build/format gate until cleaned.
+dotnet_diagnostic.IDE0005.severity = suggestion
+
+# Correctness rules that have proven valuable in this codebase: keep them errors.
+dotnet_diagnostic.CA2016.severity = error
+dotnet_diagnostic.CA2018.severity = error
+
+# Rules that are noisy for an Avalonia desktop app or already covered by explicit code
+# patterns (object initializers, async event handlers, culture-invariant formatting).
+# CA2000 (dispose objects before losing scope) has existing test/UI debt and would block
+# builds if promoted; keep it non-blocking for now.
+dotnet_diagnostic.CA2000.severity = none
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA2007.severity = none
+
+# Generated/third-party or excluded paths (localization resources are data, not code).
+[Languages/*]
+generated_code = true
+
+[Views/**/*.axaml]
+generated_code = true

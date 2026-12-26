@@ -22,7 +22,7 @@
                 BorderBrush="{StaticResource BrBorderSubtle}"
                 BorderThickness="1"
                 CornerRadius="12"
-                BoxShadow="0 10 30 0 #A0000000">
+                BoxShadow="{StaticResource BrShadowDialog}">
             <Grid RowDefinitions="Auto,Auto,Auto">
                 <Border Name="TitleBar"
                         Grid.Row="0"

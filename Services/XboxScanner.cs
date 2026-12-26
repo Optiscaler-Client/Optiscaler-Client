@@ -43,7 +43,7 @@ public class XboxScanner : GameScannerBase
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"[Xbox] Error scanning game folder '{dir}': {ex.Message}");
+                                AppLogger.Shared.Warn($"[Xbox] Error scanning game folder '{dir}': {ex.Message}");
                             }
                         }
                     }
@@ -52,7 +52,7 @@ public class XboxScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Xbox] Error enumerating drives: {ex.Message}");
+            AppLogger.Shared.Warn($"[Xbox] Error enumerating drives: {ex.Message}");
         }
 
         return games;

@@ -20,6 +20,7 @@ namespace OptiscalerClient.Views;
 public partial class BulkInstallWindow : Window, IGamepadInputHost
 {
     private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
+    private IViewServices _viewServices = AppViewServices.Default;
     private readonly ComponentManagementService _componentService;
     private readonly GameInstallationService _installService;
     private readonly IGpuDetectionService? _gpuService;
@@ -53,7 +54,8 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
     };
     private bool _isUpdatingUpscalingQuality;
     private bool _qualityCustomHandledForOpen;
-    private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
+    private DlssNrOnAmdService? _dlssNrServiceInstance;
+    private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
     /// <summary>Per-game FG capabilities are a full recursive scan of the game folder, so scanning
     /// every installable game on each Frame Generation click cost seconds. Computed once (in the
     /// background right after the window opens) and reused.</summary>
@@ -81,15 +83,17 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
         ComponentManagementService componentService,
         GameInstallationService installService,
         List<Game> games,
-        Window? owner = null)
+        Window? owner = null,
+        IViewServices? viewServices = null)
     {
+        if (viewServices != null) _viewServices = viewServices;
         InitializeComponent();
         DialogDimHelper.Register(this);
         WindowScreenFitHelper.FitToScreen(this);
 
         _componentService = componentService;
         _installService = installService;
-        _profileService = AppServices.Profiles;
+        _profileService = _viewServices.Profiles;
         _ownerWindow = owner;
         _gameItems = new ObservableCollection<BulkGameItem>();
         _filteredGameItems = new ObservableCollection<BulkGameItem>();
@@ -125,7 +129,7 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
         }
 
         // Load versions
-        _ = LoadVersionsAsync();
+        SafeFireAndForget.Run(() => LoadVersionsAsync(), context: nameof(BulkInstallWindow));
 
         // Update selection count
         UpdateSelectionCount();
@@ -251,9 +255,10 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
 
             // Warm the FG capability cache in the background so the first Frame Generation click
             // doesn't pay for a recursive scan of every installable game's folder.
-            _ = GetCapabilitiesAsync(
+            SafeFireAndForget.Run(() => GetCapabilitiesAsync(
                 _gameItems.Where(item => item.CanInstall).Select(item => item.Game).ToList(),
-                GpuSelectionHelper.GetPreferredGpu(_gpuService, _componentService.Config.DefaultGpuId));
+                GpuSelectionHelper.GetPreferredGpu(_gpuService, _componentService.Config.DefaultGpuId)),
+                context: nameof(BulkInstallWindow));
         };
 
         this.Closing += (s, e) =>
@@ -309,30 +314,38 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
     {
         try
         {
-            var progress = new Progress<BulkProgress>(p => Dispatcher.UIThread.Post(() =>
-            {
-                if (p.Completed == p.Total && p.Percent >= 100) return;
-                var status = this.FindControl<TextBlock>("TxtProgressStatus");
-                var count = this.FindControl<TextBlock>("TxtProgressCount");
-                var bar = this.FindControl<ProgressBar>("ProgressBar");
-                if (status != null) status.Text = p.Status;
-                if (count != null) count.Text = $"{p.Completed} / {p.Total}";
-                if (bar != null && !bar.IsIndeterminate) bar.Value = p.Percent;
-            }));
-            await new BulkInstallOrchestrator(new BulkInstallHost(this)).RunAsync(progress);
-        }
-        catch (Exception ex)
-        {
-            DebugWindow.Log($"[BulkInstall] Install failed: {ex.Message}");
             try
             {
-                if (IsVisible)
-                    await new ConfirmDialog(this, "Error", ex.Message, isAlert: true).ShowDialog<object>(this);
+                var progress = new Progress<BulkProgress>(p => Dispatcher.UIThread.Post(() =>
+                {
+                    if (p.Completed == p.Total && p.Percent >= 100) return;
+                    var status = this.FindControl<TextBlock>("TxtProgressStatus");
+                    var count = this.FindControl<TextBlock>("TxtProgressCount");
+                    var bar = this.FindControl<ProgressBar>("ProgressBar");
+                    if (status != null) status.Text = p.Status;
+                    if (count != null) count.Text = $"{p.Completed} / {p.Total}";
+                    if (bar != null && !bar.IsIndeterminate) bar.Value = p.Percent;
+                }));
+                await new BulkInstallOrchestrator(new BulkInstallHost(this), _platform, _viewServices).RunAsync(progress);
             }
-            catch
+            catch (Exception ex)
             {
-                // Window already closing/closed; nothing left to show the error in.
+                DebugWindow.Log($"[BulkInstall] Install failed: {ex.Message}");
+                try
+                {
+                    if (IsVisible)
+                        await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                            UserErrorFormatter.Describe(ex), isAlert: true).ShowDialog<object>(this);
+                }
+                catch
+                {
+                    // Window already closing/closed; nothing left to show the error in.
+                }
             }
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(BtnInstall_Click));
         }
     }
 

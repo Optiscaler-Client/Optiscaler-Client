@@ -15,7 +15,7 @@
     <Panel Margin="16" Name="RootPanel" Opacity="0" PointerPressed="RootPanel_PointerPressed">
         <Border CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 10 30 0 #A0000000">
+                BoxShadow="{StaticResource BrShadowDialog}">
             
             <Grid>
                 <!-- Separate layer for the subtle border -->

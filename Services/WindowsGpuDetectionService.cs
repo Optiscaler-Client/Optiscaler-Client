@@ -83,7 +83,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[GPU] WMI detection failed: {ex.Message}");
+                AppLogger.Shared.Warn($"[GPU] WMI detection failed: {ex.Message}");
                 return Array.Empty<GpuInfo>();
             }
         }
@@ -181,7 +181,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[GPU] WMI AdapterRAM read failed: {ex.Message}");
+                AppLogger.Shared.Warn($"[GPU] WMI AdapterRAM read failed: {ex.Message}");
                 return 0;
             }
         }
@@ -270,7 +270,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[GPU] Registry VRAM lookup failed: {ex.Message}");
+                AppLogger.Shared.Warn($"[GPU] Registry VRAM lookup failed: {ex.Message}");
             }
 
             return entries;
@@ -311,7 +311,7 @@ namespace OptiscalerClient.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[GPU] Registry memory conversion failed: {ex.Message}");
+                AppLogger.Shared.Warn($"[GPU] Registry memory conversion failed: {ex.Message}");
                 return 0;
             }
         }

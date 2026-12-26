@@ -95,7 +95,7 @@ class Program
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[RenderFpsCap] Failed to apply (Avalonia internals may have changed): {ex.Message}");
+            AppLogger.Shared.Warn($"Failed to apply render FPS cap (Avalonia internals may have changed): {ex.Message}", "RenderFpsCap");
         }
     }
 }

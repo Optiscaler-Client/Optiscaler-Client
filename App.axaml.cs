@@ -30,35 +30,24 @@ namespace OptiscalerClient
         {
             AvaloniaXamlLoader.Load(this);
 
-            // Composition root: wire the Views-side logging adapter once, before any window
-            // (and therefore any service) is constructed. Services log through this seam.
-            Services.AppServices.UseDiagnostics(new Views.DebugWindowDiagnosticSink());
+            // Composition root: wire the unified logger once, before any window (and therefore
+            // any service) is constructed. Services log through this seam.
+            Services.AppServices.UseDiagnostics(Services.AppLogger.Shared);
 
             // Ensure trace and console output go to Terminal
             System.Diagnostics.Trace.Listeners.Add(new System.Diagnostics.TextWriterTraceListener(Console.Out));
 
             AppDomain.CurrentDomain.UnhandledException += (s, args) =>
             {
-                try
-                {
-                    var crashLogPath = System.IO.Path.Combine(Services.AppPaths.GetAppDataRoot(), "crash.log");
-                    System.IO.File.WriteAllText(crashLogPath, args.ExceptionObject.ToString());
-                }
-                catch
-                {
-                    // Last-resort handler — nothing we can do if writing fails
-                }
+                Services.AppLogger.Shared.Error(
+                    args.ExceptionObject?.ToString() ?? "Unknown unhandled exception", "Crash");
             };
 
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, args) =>
             {
-                try
-                {
-                    args.SetObserved();
-                    var crashLogPath = System.IO.Path.Combine(Services.AppPaths.GetAppDataRoot(), "crash_background.log");
-                    System.IO.File.AppendAllText(crashLogPath, $"{DateTime.Now}: {args.Exception}\n");
-                }
-                catch { /* fallback */ }
+                args.SetObserved();
+                Services.AppLogger.Shared.Error(
+                    args.Exception?.ToString() ?? "Unobserved task exception", "Crash");
             };
         }
 
@@ -119,7 +108,7 @@ namespace OptiscalerClient
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[App] Failed to change language to '{langCode}': {ex.Message}");
+                Services.AppLogger.Shared.Warn($"Failed to change language to '{langCode}': {ex.Message}", "App");
                 return false;
             }
         }

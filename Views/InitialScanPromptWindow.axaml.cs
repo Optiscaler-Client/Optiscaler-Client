@@ -32,28 +32,27 @@ namespace OptiscalerClient.Views
         }
     }
 
-    public partial class InitialScanPromptWindow : Window, IGamepadInputHost
+    public partial class InitialScanPromptWindow : DialogWindowBase, IGamepadInputHost
     {
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
         private readonly List<DriveToggle> _driveToggles = new();
         private readonly List<string> _customFolders = new();
         private GamepadDialogNavigationHelper? _gamepadHelper;
-        private IGamepadInputHost? _suspendedOwnerHost;
 
         GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
 
         public InitialScanPromptWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior();
             _componentService = AppServices.Components;
         }
 
         public InitialScanPromptWindow(Window owner, ComponentManagementService componentService, bool isFirstTime = true)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior(owner);
             WindowScreenFitHelper.FitToScreen(this);
             _componentService = componentService;
 
@@ -67,11 +66,6 @@ namespace OptiscalerClient.Views
 
             this.Opened += (s, e) =>
             {
-                if (Owner is IGamepadInputHost host)
-                {
-                    _suspendedOwnerHost = host;
-                    host.SuspendInput();
-                }
                 this.Opacity = 1;
                 var rootPanel = this.FindControl<Panel>("RootPanel");
                 if (rootPanel != null)
@@ -108,11 +102,6 @@ namespace OptiscalerClient.Views
 
             this.Closed += (s, e) =>
             {
-                if (_suspendedOwnerHost != null)
-                {
-                    _suspendedOwnerHost.ResumeInput();
-                    _suspendedOwnerHost = null;
-                }
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };
@@ -258,29 +247,36 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                try
                 {
-                    Title = "Select Game Folder",
-                    AllowMultiple = false
-                });
-
-                if (folders != null && folders.Count > 0)
-                {
-                    var selectedPath = folders[0].Path.IsAbsoluteUri
-                        ? folders[0].Path.LocalPath
-                        : folders[0].TryGetLocalPath();
-
-                    if (string.IsNullOrEmpty(selectedPath) || !Directory.Exists(selectedPath))
-                        return;
-
-                    if (!_customFolders.Contains(selectedPath))
+                    var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
                     {
-                        _customFolders.Add(selectedPath);
-                        RefreshCustomFoldersList();
+                        Title = "Select Game Folder",
+                        AllowMultiple = false
+                    });
+
+                    if (folders != null && folders.Count > 0)
+                    {
+                        var selectedPath = folders[0].Path.IsAbsoluteUri
+                            ? folders[0].Path.LocalPath
+                            : folders[0].TryGetLocalPath();
+
+                        if (string.IsNullOrEmpty(selectedPath) || !Directory.Exists(selectedPath))
+                            return;
+
+                        if (!_customFolders.Contains(selectedPath))
+                        {
+                            _customFolders.Add(selectedPath);
+                            RefreshCustomFoldersList();
+                        }
                     }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ScanPrompt] Add folder failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ScanPrompt] Add folder failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnAddFolder_Click));
+            }
         }
 
         private void BtnRemoveFolder_Click(object? sender, RoutedEventArgs e)

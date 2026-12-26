@@ -16,192 +16,37 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace OptiscalerClient.Models
 {
     /// <summary>
-    /// Controls how the scanner handles games that have no detectable upscaler DLLs.
-    /// </summary>
-    public enum UpscalerFilterMode
-    {
-        /// <summary>Scan and show all games normally.</summary>
-        ShowAll = 0,
-        /// <summary>Scan all games, but automatically hide those without detectable upscalers.
-        /// Hidden games remain in the list and can be un-hidden from Organize mode.</summary>
-        HideWithoutUpscaler = 1,
-        /// <summary>Do not add games that have no detectable DLSS / FSR / XeSS DLLs to the list.
-        /// Warning: some games expose their upscaler DLLs outside the standard detection path
-        /// and will not appear even if they do support upscaling.</summary>
-        SkipWithoutUpscaler = 2,
-    }
-
-    /// <summary>
-    /// Network and proxy configuration.
-    /// </summary>
-    public class NetworkConfig
-    {
-        /// <summary>When true (default), the OS proxy / HTTP_PROXY env vars are used. When false, the explicit settings below apply.</summary>
-        public bool UseSystemProxy { get; set; } = true;
-        /// <summary>Proxy protocol: "HTTPS" (HTTP CONNECT tunneling) or "SOCKS5".</summary>
-        public string ProxyType { get; set; } = "HTTPS";
-        /// <summary>Proxy server hostname or IP address.</summary>
-        public string? ProxyHost { get; set; } = null;
-        /// <summary>Proxy server port number.</summary>
-        public int? ProxyPort { get; set; } = null;
-        /// <summary>Whether the proxy requires authentication credentials.</summary>
-        public bool ProxyRequiresAuth { get; set; } = false;
-        /// <summary>Username for authenticated proxies.</summary>
-        public string? ProxyUsername { get; set; } = null;
-        /// <summary>Password for authenticated proxies. Stored in plaintext; use OS keyring in a future iteration.</summary>
-        public string? ProxyPassword { get; set; } = null;
-    }
-
-    /// <summary>
-    /// Configuration for GitHub repositories
-    /// </summary>
-    public class RepositoryConfig
-    {
-        public string RepoOwner { get; set; } = string.Empty;
-        public string RepoName { get; set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// Configuration for scan sources
-    /// </summary>
-    public class ScanSourcesConfig
-    {
-        public bool ScanSteam { get; set; } = true;
-        public bool ScanHeroic { get; set; } = true;
-        public bool ScanEpic { get; set; } = true;
-        public bool ScanGOG { get; set; } = true;
-        public bool ScanXbox { get; set; } = true;
-        public bool ScanEA { get; set; } = true;
-        public bool ScanUbisoft { get; set; } = true;
-        public bool ScanLutris { get; set; } = true;
-        public bool ScanItch { get; set; } = true;
-        public List<string> CustomFolders { get; set; } = new();
-        public UpscalerFilterMode UpscalerFilter { get; set; } = UpscalerFilterMode.ShowAll;
-    }
-
-    /// <summary>
-    /// GitHub repository endpoints owned by the installed client. Overlaid from the shipped
-    /// config.json template on every start; never rewritten from user preferences.
-    /// </summary>
-    public sealed class RepositorySettings
-    {
-        public RepositoryConfig App { get; set; } = new();
-        public RepositoryConfig OptiScaler { get; set; } = new();
-        public RepositoryConfig OptiScalerBetas { get; set; } = new();
-        public RepositoryConfig OptiScalerNightly { get; set; } = new();
-        public RepositoryConfig Streamline { get; set; } = new();
-        public RepositoryConfig OptiScalerExtras { get; set; } = new();
-        public RepositoryConfig OptiScalerExtrasFp8 { get; set; } = new();
-        public RepositoryConfig Fakenvapi { get; set; } = new();
-        public RepositoryConfig HelixSR { get; set; } = new();
-        public RepositoryConfig NukemFG { get; set; } = new();
-        public RepositoryConfig OptiPatcher { get; set; } = new();
-        public RepositoryConfig XeFGUnlock { get; set; } = new();
-        public RepositoryConfig DlssEnablerMirror { get; set; } = new();
-    }
-
-    /// <summary>
-    /// User preferences that are not tied to a window or a live game-list filter.
-    /// </summary>
-    public sealed class UiPreferences
-    {
-        public string Language { get; set; } = "en";
-        public bool Debug { get; set; } = false;
-        public string DefaultProfileName { get; set; } = OptiScalerProfile.BuiltInDefaultName;
-        public bool AnimationsEnabled { get; set; } = true;
-        public bool PreferGridView { get; set; } = true;
-        public bool ShowExperimentalFeatures { get; set; } = false;
-        public string RenderingModePreference { get; set; } = "hardware";
-        public bool ForcedSoftwareRenderingActive { get; set; } = false;
-        public bool NotifiedAboutSoftwareRendering { get; set; } = false;
-        public int UncleanShutdownStreak { get; set; } = 0;
-        public bool RunInProgress { get; set; } = false;
-        public int RenderFpsLimit { get; set; } = 60;
-    }
-
-    /// <summary>
-    /// Pre-selected versions/options for component installs and version pickers.
-    /// </summary>
-    public sealed class ComponentDefaults
-    {
-        public string? DefaultExtrasVersion { get; set; } = null;
-        public Fsr4DllVariant? DefaultExtrasVariant { get; set; } = null;
-        public string? DefaultOptiScalerVersion { get; set; } = null;
-        public bool AutoLatestOptiScalerDefault { get; set; } = true;
-        public string DefaultOptiScalerChannel { get; set; } = "stable";
-        public string? DefaultOptiPatcherVersion { get; set; } = null;
-        public string? DefaultFakenvapiVersion { get; set; } = null;
-        public string? DefaultHelixSRVersion { get; set; } = null;
-        public string? DefaultNukemFGVersion { get; set; } = null;
-        public string? DefaultRenodxVersion { get; set; } = null;
-        public string? DefaultInjectionMethod { get; set; } = null;
-        public string? DefaultDxgiSpoofing { get; set; } = null;
-        public string DefaultDlssNrOnAmdMode { get; set; } = "none";
-        public string? DefaultDlssNrOnAmdDanielVersion { get; set; } = null;
-        public string? DefaultDlssNrOnAmdWrapperVersion { get; set; } = null;
-        public string? DefaultAmdNrBridgeVersion { get; set; } = null;
-        public UpscalingQualityPreset? DefaultUpscalingQualityPreset { get; set; } = null;
-        public double? DefaultUpscalingCustomRatio { get; set; } = null;
-        public OutputUpscalerBackend? DefaultOutputUpscalerBackend { get; set; } = null;
-        public GameFrameGenerationSettings? DefaultFrameGenerationSettings { get; set; } = null;
-        public bool Fsr4SwapAskEveryTime { get; set; } = true;
-        public List<string> Fsr4SwapDefaultFileKeys { get; set; } = new();
-        public List<string> CustomOptiScalerVersions { get; set; } = new();
-        public List<string> CustomExtrasVersions { get; set; } = new();
-        public Dictionary<string, Fsr4DllVariant> CustomExtrasVariants { get; set; } = new();
-    }
-
-    /// <summary>
-    /// Scanner sources, API keys and the persisted scan exclusion list.
-    /// </summary>
-    public sealed class ScanSettings
-    {
-        public ScanSourcesConfig ScanSources { get; set; } = new();
-        public string SteamGridDBApiKey { get; set; } = string.Empty;
-        public string LastCoverSearchApiKey { get; set; } = string.Empty;
-        public List<ScanExclusion> ScanExclusions { get; set; } = new();
-    }
-
-    /// <summary>Proxy settings container; <see cref="NetworkConfig"/> stays the wire type.</summary>
-    public sealed class NetworkSettings
-    {
-        public NetworkConfig Values { get; set; } = new();
-    }
-
-    /// <summary>
-    /// Startup migration/update notification stamps. These are bookkeeping, not preferences.
-    /// </summary>
-    public sealed class MigrationState
-    {
-        public string? LastMigratedAppVersion { get; set; } = null;
-        public string? LastSeenAppVersion { get; set; } = null;
-        public bool HasSeenQuickTour { get; set; } = false;
-        public DateTime? LastApiCheckTime { get; set; } = null;
-        public DateTime? LastCompatListCheckTime { get; set; } = null;
-        public DateTime? LastRenodxModsCheckTime { get; set; } = null;
-        public string? LastNotifiedUpdateVersion { get; set; } = null;
-        public bool UpdateNotificationDismissed { get; set; } = true;
-    }
-
-    /// <summary>
-    /// Root configuration. The data lives in composed settings objects; the flat properties
-    /// below are JSON-compatibility forwarders so every existing config.json key, every
-    /// source-generated type-info entry and every existing consumer keeps working unchanged.
+    /// Root configuration DTO. Cohesive settings sections live in <c>Models/Configuration</c>;
+    /// the flat properties below are JSON-compatibility forwarders so every existing config.json
+    /// key, source-generated type-info entry and consumer keeps working unchanged.
     /// </summary>
     public class AppConfiguration
     {
-        [JsonIgnore] public RepositorySettings Repositories { get; set; } = new();
-        [JsonIgnore] public UiPreferences Preferences { get; set; } = new();
+        /// <summary>Current on-disk schema version; see <see cref="ConfigMigrator"/>.</summary>
+        public const int CurrentSchemaVersion = 2;
+
+        public int ConfigSchemaVersion { get; set; } = CurrentSchemaVersion;
+
+        [JsonIgnore] public RepositoryCatalog Repositories { get; set; } = new();
+        [JsonIgnore] public UserPreferences Preferences { get; set; } = new();
+        [JsonIgnore] public ExperimentalSettings Experimental { get; set; } = new();
         [JsonIgnore] public ComponentDefaults Defaults { get; set; } = new();
         [JsonIgnore] public ScanSettings Scanning { get; set; } = new();
         [JsonIgnore] public NetworkSettings Connections { get; set; } = new();
         [JsonIgnore] public MigrationState Migration { get; set; } = new();
         [JsonIgnore] public UiState UiState { get; set; } = new();
+        [JsonIgnore]
+        public UpdateNotificationState UpdateNotifications
+        {
+            get => Migration.Notifications;
+            set => Migration.Notifications = value;
+        }
 
         // ── Repository endpoints ───────────────────────────────────────────────
         public RepositoryConfig App { get => Repositories.App; set => Repositories.App = value; }
@@ -218,19 +63,21 @@ namespace OptiscalerClient.Models
         public RepositoryConfig XeFGUnlock { get => Repositories.XeFGUnlock; set => Repositories.XeFGUnlock = value; }
         public RepositoryConfig DlssEnablerMirror { get => Repositories.DlssEnablerMirror; set => Repositories.DlssEnablerMirror = value; }
 
-        // ── UI preferences ────────────────────────────────────────────────────
+        // ── User preferences ───────────────────────────────────────────────────
         public string Language { get => Preferences.Language; set => Preferences.Language = value; }
         public bool Debug { get => Preferences.Debug; set => Preferences.Debug = value; }
         public string DefaultProfileName { get => Preferences.DefaultProfileName; set => Preferences.DefaultProfileName = value; }
         public bool AnimationsEnabled { get => Preferences.AnimationsEnabled; set => Preferences.AnimationsEnabled = value; }
         public bool PreferGridView { get => Preferences.PreferGridView; set => Preferences.PreferGridView = value; }
-        public bool ShowExperimentalFeatures { get => Preferences.ShowExperimentalFeatures; set => Preferences.ShowExperimentalFeatures = value; }
         public string RenderingModePreference { get => Preferences.RenderingModePreference; set => Preferences.RenderingModePreference = value; }
         public bool ForcedSoftwareRenderingActive { get => Preferences.ForcedSoftwareRenderingActive; set => Preferences.ForcedSoftwareRenderingActive = value; }
         public bool NotifiedAboutSoftwareRendering { get => Preferences.NotifiedAboutSoftwareRendering; set => Preferences.NotifiedAboutSoftwareRendering = value; }
         public int UncleanShutdownStreak { get => Preferences.UncleanShutdownStreak; set => Preferences.UncleanShutdownStreak = value; }
         public bool RunInProgress { get => Preferences.RunInProgress; set => Preferences.RunInProgress = value; }
         public int RenderFpsLimit { get => Preferences.RenderFpsLimit; set => Preferences.RenderFpsLimit = value; }
+
+        // ── Experimental settings ──────────────────────────────────────────────
+        public bool ShowExperimentalFeatures { get => Experimental.ShowExperimentalFeatures; set => Experimental.ShowExperimentalFeatures = value; }
 
         // ── Live UI state (separate UiState DTO, mirrored here for compatibility) ──
         public bool HideGamesWithoutUpscaler { get => UiState.HideGamesWithoutUpscaler; set => UiState.HideGamesWithoutUpscaler = value; }
@@ -246,7 +93,7 @@ namespace OptiscalerClient.Models
         public double WindowLeft { get => UiState.WindowLeft; set => UiState.WindowLeft = value; }
         public double WindowTop { get => UiState.WindowTop; set => UiState.WindowTop = value; }
 
-        // ── Component defaults ────────────────────────────────────────────────
+        // ── Component defaults ─────────────────────────────────────────────────
         /// <summary>The default FSR 4 DLL version to pre-select in ManageGameWindow. Null/"none" means "do not inject".</summary>
         public string? DefaultExtrasVersion { get => Defaults.DefaultExtrasVersion; set => Defaults.DefaultExtrasVersion = value; }
         /// <summary>Variant tab a "Latest version available" FSR 4 default was saved from.</summary>
@@ -278,9 +125,11 @@ namespace OptiscalerClient.Models
 
         // ── Scan settings ─────────────────────────────────────────────────────
         public ScanSourcesConfig ScanSources { get => Scanning.ScanSources; set => Scanning.ScanSources = value; }
+        [JsonIgnore]
         public string SteamGridDBApiKey { get => Scanning.SteamGridDBApiKey; set => Scanning.SteamGridDBApiKey = value; }
+        [JsonIgnore]
         public string LastCoverSearchApiKey { get => Scanning.LastCoverSearchApiKey; set => Scanning.LastCoverSearchApiKey = value; }
-        public List<ScanExclusion> ScanExclusions { get => Scanning.ScanExclusions; set => Scanning.ScanExclusions = value; }
+        public ScanExclusions ScanExclusions { get => Scanning.ScanExclusions; set => Scanning.ScanExclusions = value; }
 
         /// <summary>Network and proxy settings.</summary>
         public NetworkConfig Network { get => Connections.Values; set => Connections.Values = value; }
@@ -292,8 +141,12 @@ namespace OptiscalerClient.Models
         public DateTime? LastApiCheckTime { get => Migration.LastApiCheckTime; set => Migration.LastApiCheckTime = value; }
         public DateTime? LastCompatListCheckTime { get => Migration.LastCompatListCheckTime; set => Migration.LastCompatListCheckTime = value; }
         public DateTime? LastRenodxModsCheckTime { get => Migration.LastRenodxModsCheckTime; set => Migration.LastRenodxModsCheckTime = value; }
-        public string? LastNotifiedUpdateVersion { get => Migration.LastNotifiedUpdateVersion; set => Migration.LastNotifiedUpdateVersion = value; }
-        public bool UpdateNotificationDismissed { get => Migration.UpdateNotificationDismissed; set => Migration.UpdateNotificationDismissed = value; }
+        public string? LastNotifiedUpdateVersion { get => Migration.Notifications.LastNotifiedUpdateVersion; set => Migration.Notifications.LastNotifiedUpdateVersion = value; }
+        public bool UpdateNotificationDismissed { get => Migration.Notifications.UpdateNotificationDismissed; set => Migration.Notifications.UpdateNotificationDismissed = value; }
+
+        /// <summary>Unknown root fields written by newer builds survive load/save.</summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? ExtensionData { get; set; }
     }
 
     /// <summary>

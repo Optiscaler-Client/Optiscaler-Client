@@ -161,10 +161,10 @@ public class GameScannerInfrastructureTests
         var linux = ScannerRegistry.CreateDescriptors(isWindows: false).ToList();
         Assert.Equal(["Steam", "Heroic"],
             linux.Where(descriptor => descriptor.IsEnabled(new ScanSourcesConfig
-                {
-                    ScanLutris = false,
-                    ScanItch = false
-                }))
+            {
+                ScanLutris = false,
+                ScanItch = false
+            }))
                 .Select(descriptor => descriptor.Key));
     }
 

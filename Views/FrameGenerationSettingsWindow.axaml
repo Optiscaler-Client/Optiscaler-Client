@@ -12,17 +12,11 @@
         ShowInTaskbar="False">
 
     <Window.Styles>
-        <Style Selector="Button#BtnToggleAdvanced:focus /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-            <Setter Property="BorderBrush" Value="#8B73F8"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="6"/>
-        </Style>
 
         <Style Selector="CheckBox:focus">
             <Setter Property="FocusAdorner">
                 <FocusAdornerTemplate>
-                    <Border BorderBrush="#8B73F8"
+                    <Border BorderBrush="{StaticResource BrAccent}"
                             BorderThickness="2"
                             CornerRadius="6"
                             Background="Transparent"
@@ -38,7 +32,7 @@
                 BorderBrush="{StaticResource BrBorderSubtle}"
                 BorderThickness="1"
                 CornerRadius="12"
-                BoxShadow="0 10 30 0 #A0000000">
+                BoxShadow="{StaticResource BrShadowDialog}">
             <Grid RowDefinitions="Auto,Auto,Auto">
                 <Border Name="TitleBar"
                         Grid.Row="0"
@@ -128,7 +122,7 @@
 
                     <Border Name="PnlDlssStreamlineRouteInfo"
                             Background="{StaticResource BrBgElevated}"
-                            BorderBrush="#4A90E2"
+                            BorderBrush="{StaticResource BrInfoBlue}"
                             BorderThickness="1"
                             CornerRadius="6"
                             Padding="10,6"
@@ -137,13 +131,13 @@
                             <TextBlock Grid.Column="0"
                                        Text="&#xF4A4;"
                                        FontFamily="{StaticResource FontIcons}"
-                                       Foreground="#4A90E2"
+                                       Foreground="{StaticResource BrInfoBlue}"
                                        FontSize="16"
                                        FontWeight="Bold"
                                        VerticalAlignment="Top"/>
                             <TextBlock Grid.Column="2"
                                        Text="{DynamicResource TxtFgRouteDlssStreamlineRequiresNativeInfo}"
-                                       Foreground="#4A90E2"
+                                       Foreground="{StaticResource BrInfoBlue}"
                                        FontSize="12"
                                        FontWeight="Medium"
                                        TextWrapping="Wrap"

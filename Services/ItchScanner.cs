@@ -78,7 +78,7 @@ public class ItchScanner : GameScannerBase
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(
+                AppLogger.Shared.Warn(
                     $"[Itch] Error enumerating '{installLocation}': {ex.Message}");
                 continue;
             }
@@ -144,7 +144,7 @@ public class ItchScanner : GameScannerBase
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(
+                AppLogger.Shared.Warn(
                     $"[Itch] Error reading receipt '{newReceiptPath}': {ex.Message}");
             }
         }
@@ -159,7 +159,7 @@ public class ItchScanner : GameScannerBase
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(
+                AppLogger.Shared.Warn(
                     $"[Itch] Error reading legacy receipt '{legacyReceiptPath}': {ex.Message}");
             }
         }
@@ -181,7 +181,7 @@ public class ItchScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Itch] Could not scan '{folder}' for executables: {ex.Message}");
+            AppLogger.Shared.Warn($"[Itch] Could not scan '{folder}' for executables: {ex.Message}");
             return false;
         }
     }
@@ -206,7 +206,7 @@ public class ItchScanner : GameScannerBase
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(
+                AppLogger.Shared.Warn(
                     $"[Itch] Error reading '{preferencesPath}': {ex.Message}");
             }
         }

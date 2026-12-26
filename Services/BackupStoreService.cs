@@ -38,6 +38,10 @@ namespace OptiscalerClient.Services
 
         private readonly string _backupsRoot;
 
+        // Per-service-instance cache of hashed directory contents (formerly static/process-wide).
+        private readonly ConcurrentDictionary<string, (DateTime Stamp, HashSet<string> Hashes)> _cacheHashSetCache =
+            new(StringComparer.OrdinalIgnoreCase);
+
         // Names that are unambiguously OptiScaler's — no game ships these
         private static readonly HashSet<string> _unambiguousResidueNames = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -46,10 +50,23 @@ namespace OptiscalerClient.Services
         };
 
         public BackupStoreService()
+            : this(new AppDataRoot())
         {
-            _backupsRoot = Path.Combine(AppPaths.GetAppDataRoot(), "Backups");
+        }
+
+        public BackupStoreService(string appDataRoot)
+            : this(new AppDataRoot(appDataRoot))
+        {
+        }
+
+        public BackupStoreService(IAppDataRoot appDataRoot)
+        {
+            ArgumentNullException.ThrowIfNull(appDataRoot);
+            _backupsRoot = Path.Combine(appDataRoot.RootPath, "Backups");
             Directory.CreateDirectory(_backupsRoot);
         }
+
+        internal int HashCacheEntryCount => _cacheHashSetCache.Count;
 
         // ── Path helpers ─────────────────────────────────────────────────────────
 
@@ -378,9 +395,6 @@ namespace OptiscalerClient.Services
 
         // ── Private helpers ───────────────────────────────────────────────────────
 
-        private static readonly ConcurrentDictionary<string, (DateTime Stamp, HashSet<string> Hashes)> _cacheHashSetCache =
-            new(StringComparer.OrdinalIgnoreCase);
-
         private static DateTime GetDirectoryStamp(string path)
         {
             try
@@ -401,7 +415,7 @@ namespace OptiscalerClient.Services
             }
         }
 
-        private static HashSet<string> BuildCacheHashSet(IEnumerable<string> cacheDirs)
+        private HashSet<string> BuildCacheHashSet(IEnumerable<string> cacheDirs)
         {
             var hashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var cacheDir in cacheDirs)

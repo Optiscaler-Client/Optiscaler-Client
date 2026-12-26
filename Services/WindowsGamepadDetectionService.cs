@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using System.Runtime.Versioning;
 
@@ -93,10 +94,10 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
         }
         else
         {
-            _ = task.ContinueWith(t =>
+            SafeFireAndForget.Run(() => task.ContinueWith(t =>
             {
                 try { cts.Dispose(); } catch { }
-            }, TaskScheduler.Default);
+            }, TaskScheduler.Default), context: nameof(StopListening));
         }
     }
 

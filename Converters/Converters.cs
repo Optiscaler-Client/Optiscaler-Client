@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using Avalonia.Data.Converters;
 using Avalonia.Media.Imaging;
+using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Converters;
 
@@ -54,7 +55,7 @@ public class BitmapValueConverter : IValueConverter
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[BitmapConverter] Failed to load image from '{path}': {ex.Message}");
+                AppLogger.Shared.Warn($"Failed to load image from '{path}': {ex.Message}", "BitmapConverter");
                 return null;
             }
         }

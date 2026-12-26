@@ -21,12 +21,19 @@ public sealed class ManageGamePresenter
 {
     private readonly IManageGameHost Host;
     private readonly IPlatformCapabilities _platform;
+    private readonly IViewServices _viewServices;
 
-    public ManageGamePresenter(IManageGameHost host, IPlatformCapabilities? platform = null)
+    public ManageGamePresenter(
+        IManageGameHost host,
+        IPlatformCapabilities? platform = null,
+        IViewServices? viewServices = null)
     {
         Host = host ?? throw new ArgumentNullException(nameof(host));
         _platform = platform ?? PlatformServiceFactory.CreatePlatformCapabilities();
+        _viewServices = viewServices ?? AppViewServices.Default;
     }
+
+    internal IViewServices ViewServices => _viewServices;
 
     /// <summary>The capability instance driving this presenter's platform branches.</summary>
     public IPlatformCapabilities Platform => _platform;
@@ -539,7 +546,7 @@ public sealed class ManageGamePresenter
                         renodxAddonPath = componentService.GetCachedRenodxAddonPath(renodxGameKey);
                         if (string.IsNullOrEmpty(renodxAddonPath))
                         {
-                            var renodxModsService = new RenodxModsService();
+                            var renodxModsService = _viewServices.RenodxMods;
                             if (renodxModsService.TryGetForGame(Host.Game.Name, out var renodxEntry) &&
                                 !string.IsNullOrEmpty(renodxEntry?.SnapshotUrl))
                             {
@@ -1041,7 +1048,7 @@ public sealed class ManageGamePresenter
                 // Fire-and-forget: ShowToastAsync runs its own multi-second fade loop before returning,
                 // and awaiting it here would delay the Wine-override reminder dialog right below until
                 // the toast finished animating, instead of both appearing together.
-                _ = Host.ShowToastAsync(string.Format(successFormat, installedComponents));
+                SafeFireAndForget.Run(() => Host.ShowToastAsync(string.Format(successFormat, installedComponents)), context: nameof(RunAsync));
 
                 await ConfirmDialog.VerifyIniAfterInstallAsync(Host.Owner,
                     overrideGameDir ?? resolvedGameDir ?? Host.Installations.DetermineInstallDirectory(Host.Game) ?? Host.Game.InstallPath);
@@ -1164,7 +1171,7 @@ public sealed class ManageGamePresenter
                 Host.UpdateStatus();
                 // Fire-and-forget, same reasoning as the OptiScaler success toast further below:
                 // ShowToastAsync's fade animation would otherwise delay the launch-command dialog.
-                _ = Host.ShowToastAsync(Host.String("TxtSetupNrDanielInstalledDone", "danielblnc's mod installed successfully."));
+                SafeFireAndForget.Run(() => Host.ShowToastAsync(Host.String("TxtSetupNrDanielInstalledDone", "danielblnc's mod installed successfully.")), context: nameof(RunPendingModStageAsync));
 
                 // FSR 4 DLL Swap doesn't touch OptiScaler at all — no D3D12/DXGI proxy, no Present
                 // hook, just a passive drop-in replacement of the game's own FidelityFX upscaler

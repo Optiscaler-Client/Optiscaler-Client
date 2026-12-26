@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
              x:Class="OptiscalerClient.App"
              RequestedThemeVariant="Dark">
     <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
@@ -10,6 +11,16 @@
                 <ResourceInclude Source="avares://OptiscalerClient/Languages/Strings.en.axaml" />
                 <ResourceInclude Source="avares://OptiscalerClient/Styles/Icons.axaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Shared value converters: registered once for every view instead of
+                 redeclared in each Window/UserControl's Resources. -->
+            <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+            <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" Invert="True"/>
+            <converters:BitmapValueConverter      x:Key="BitmapValueConverter"/>
+            <converters:MultiplyConverter         x:Key="MultiplyConverter"/>
+            <converters:WidthToColumnSpanConverter x:Key="WidthToColumnSpanConverter"/>
+            <converters:WidthToCardWidthConverter  x:Key="WidthToCardWidthConverter"/>
 
             <Color x:Key="BgDeepColor">#0E0E1A</Color>
             <Color x:Key="BgBaseColor">#13131F</Color>
@@ -70,6 +81,155 @@
                 <GradientStop Color="#001E1E30" Offset="0.75"/>
             </LinearGradientBrush>
 
+
+            <!-- Extended UI palette tokens (migrated from Views). Each Color has a matching
+                 Br* SolidColorBrush so direct brush attributes and gradient Color stops can
+                 reference the same exact value. -->
+            <Color x:Key="BrInfoBlueColor">#4A90E2</Color>
+            <SolidColorBrush x:Key="BrInfoBlue" Color="{StaticResource BrInfoBlueColor}"/>
+            <Color x:Key="BrScrimStrongColor">#A0000000</Color>
+            <SolidColorBrush x:Key="BrScrimStrong" Color="{StaticResource BrScrimStrongColor}"/>
+            <Color x:Key="BrScrimMediumColor">#80000000</Color>
+            <SolidColorBrush x:Key="BrScrimMedium" Color="{StaticResource BrScrimMediumColor}"/>
+            <Color x:Key="BrShadowSoftColor">#35000000</Color>
+            <SolidColorBrush x:Key="BrShadowSoft" Color="{StaticResource BrShadowSoftColor}"/>
+            <Color x:Key="BrErrorBrightColor">#E05252</Color>
+            <SolidColorBrush x:Key="BrErrorBright" Color="{StaticResource BrErrorBrightColor}"/>
+            <Color x:Key="BrAccentDeepColor">#7C3AED</Color>
+            <SolidColorBrush x:Key="BrAccentDeep" Color="{StaticResource BrAccentDeepColor}"/>
+            <Color x:Key="BrWarmSurfaceColor">#2E2410</Color>
+            <SolidColorBrush x:Key="BrWarmSurface" Color="{StaticResource BrWarmSurfaceColor}"/>
+            <Color x:Key="BrWhiteTintColor">#1AFFFFFF</Color>
+            <SolidColorBrush x:Key="BrWhiteTint" Color="{StaticResource BrWhiteTintColor}"/>
+            <Color x:Key="BrInfoBlueLightColor">#42A5F5</Color>
+            <SolidColorBrush x:Key="BrInfoBlueLight" Color="{StaticResource BrInfoBlueLightColor}"/>
+            <Color x:Key="BrOverlayDarkColor">#CC000000</Color>
+            <SolidColorBrush x:Key="BrOverlayDark" Color="{StaticResource BrOverlayDarkColor}"/>
+            <Color x:Key="BrAmberColor">#F59E0B</Color>
+            <SolidColorBrush x:Key="BrAmber" Color="{StaticResource BrAmberColor}"/>
+            <Color x:Key="BrGoldColor">#D4A017</Color>
+            <SolidColorBrush x:Key="BrGold" Color="{StaticResource BrGoldColor}"/>
+            <Color x:Key="BrAccentMutedColor">#9B7BEA</Color>
+            <SolidColorBrush x:Key="BrAccentMuted" Color="{StaticResource BrAccentMutedColor}"/>
+            <Color x:Key="BrWhiteColor">#FFFFFF</Color>
+            <SolidColorBrush x:Key="BrWhite" Color="{StaticResource BrWhiteColor}"/>
+            <Color x:Key="BrGlassDarkColor">#BF10131A</Color>
+            <SolidColorBrush x:Key="BrGlassDark" Color="{StaticResource BrGlassDarkColor}"/>
+            <Color x:Key="BrScrimDeepColor">#90000000</Color>
+            <SolidColorBrush x:Key="BrScrimDeep" Color="{StaticResource BrScrimDeepColor}"/>
+            <Color x:Key="BrShadowMediumColor">#60000000</Color>
+            <SolidColorBrush x:Key="BrShadowMedium" Color="{StaticResource BrShadowMediumColor}"/>
+            <Color x:Key="BrShadowCardColor">#40000000</Color>
+            <SolidColorBrush x:Key="BrShadowCard" Color="{StaticResource BrShadowCardColor}"/>
+            <Color x:Key="BrAccentGlow21Color">#358B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentGlow21" Color="{StaticResource BrAccentGlow21Color}"/>
+            <Color x:Key="BrBlueStrongColor">#2563EB</Color>
+            <SolidColorBrush x:Key="BrBlueStrong" Color="{StaticResource BrBlueStrongColor}"/>
+            <Color x:Key="BrInfoBlueSoftColor">#1A42A5F5</Color>
+            <SolidColorBrush x:Key="BrInfoBlueSoft" Color="{StaticResource BrInfoBlueSoftColor}"/>
+            <Color x:Key="BrGreenStrongColor">#16A34A</Color>
+            <SolidColorBrush x:Key="BrGreenStrong" Color="{StaticResource BrGreenStrongColor}"/>
+            <Color x:Key="BrSkyColor">#0EA5E9</Color>
+            <SolidColorBrush x:Key="BrSky" Color="{StaticResource BrSkyColor}"/>
+            <Color x:Key="BrOrangeColor">#FF9800</Color>
+            <SolidColorBrush x:Key="BrOrange" Color="{StaticResource BrOrangeColor}"/>
+            <Color x:Key="BrOverlayMediumColor">#C0000000</Color>
+            <SolidColorBrush x:Key="BrOverlayMedium" Color="{StaticResource BrOverlayMediumColor}"/>
+            <Color x:Key="BrGrayColor">#6B7280</Color>
+            <SolidColorBrush x:Key="BrGray" Color="{StaticResource BrGrayColor}"/>
+            <Color x:Key="BrGlassSoftColor">#660B0E16</Color>
+            <SolidColorBrush x:Key="BrGlassSoft" Color="{StaticResource BrGlassSoftColor}"/>
+            <Color x:Key="BrShadowCardStrongColor">#50000000</Color>
+            <SolidColorBrush x:Key="BrShadowCardStrong" Color="{StaticResource BrShadowCardStrongColor}"/>
+            <Color x:Key="BrAmberBorderColor">#40F59E0B</Color>
+            <SolidColorBrush x:Key="BrAmberBorder" Color="{StaticResource BrAmberBorderColor}"/>
+            <Color x:Key="BrShadowSubtleColor">#30000000</Color>
+            <SolidColorBrush x:Key="BrShadowSubtle" Color="{StaticResource BrShadowSubtleColor}"/>
+            <Color x:Key="BrPurpleSurfaceColor">#2A1F4A</Color>
+            <SolidColorBrush x:Key="BrPurpleSurface" Color="{StaticResource BrPurpleSurfaceColor}"/>
+            <Color x:Key="BrIndigoSurfaceColor">#1E1530</Color>
+            <SolidColorBrush x:Key="BrIndigoSurface" Color="{StaticResource BrIndigoSurfaceColor}"/>
+            <Color x:Key="BrAmberSoftColor">#1AF59E0B</Color>
+            <SolidColorBrush x:Key="BrAmberSoft" Color="{StaticResource BrAmberSoftColor}"/>
+            <Color x:Key="BrWhiteFaintColor">#10FFFFFF</Color>
+            <SolidColorBrush x:Key="BrWhiteFaint" Color="{StaticResource BrWhiteFaintColor}"/>
+            <Color x:Key="BrOrangeLightColor">#FFB347</Color>
+            <SolidColorBrush x:Key="BrOrangeLight" Color="{StaticResource BrOrangeLightColor}"/>
+            <Color x:Key="BrBlackColor">#FF000000</Color>
+            <SolidColorBrush x:Key="BrBlack" Color="{StaticResource BrBlackColor}"/>
+            <Color x:Key="BrGlassDarkerColor">#EB161226</Color>
+            <SolidColorBrush x:Key="BrGlassDarker" Color="{StaticResource BrGlassDarkerColor}"/>
+            <Color x:Key="BrWarmGlassColor">#E62E2410</Color>
+            <SolidColorBrush x:Key="BrWarmGlass" Color="{StaticResource BrWarmGlassColor}"/>
+            <Color x:Key="BrDangerStrongColor">#E5484D</Color>
+            <SolidColorBrush x:Key="BrDangerStrong" Color="{StaticResource BrDangerStrongColor}"/>
+            <Color x:Key="BrAmberDarkColor">#D97706</Color>
+            <SolidColorBrush x:Key="BrAmberDark" Color="{StaticResource BrAmberDarkColor}"/>
+            <Color x:Key="BrGlassStrongColor">#CC0B0E16</Color>
+            <SolidColorBrush x:Key="BrGlassStrong" Color="{StaticResource BrGlassStrongColor}"/>
+            <Color x:Key="BrBluePaleColor">#C8DEFF</Color>
+            <SolidColorBrush x:Key="BrBluePale" Color="{StaticResource BrBluePaleColor}"/>
+            <Color x:Key="BrDangerDeepColor">#C53B40</Color>
+            <SolidColorBrush x:Key="BrDangerDeep" Color="{StaticResource BrDangerDeepColor}"/>
+            <Color x:Key="BrAccentPaleColor">#C2B5FF</Color>
+            <SolidColorBrush x:Key="BrAccentPale" Color="{StaticResource BrAccentPaleColor}"/>
+            <Color x:Key="BrScrimDeep2Color">#B2000000</Color>
+            <SolidColorBrush x:Key="BrScrimDeep2" Color="{StaticResource BrScrimDeep2Color}"/>
+            <Color x:Key="BrScrimDarkColor">#AC000000</Color>
+            <SolidColorBrush x:Key="BrScrimDark" Color="{StaticResource BrScrimDarkColor}"/>
+            <Color x:Key="BrBlueSoftColor">#90B8F8</Color>
+            <SolidColorBrush x:Key="BrBlueSoft" Color="{StaticResource BrBlueSoftColor}"/>
+            <Color x:Key="BrBlueLightColor">#8CC4FF</Color>
+            <SolidColorBrush x:Key="BrBlueLight" Color="{StaticResource BrBlueLightColor}"/>
+            <Color x:Key="BrGlassMediumColor">#800B0E16</Color>
+            <SolidColorBrush x:Key="BrGlassMedium" Color="{StaticResource BrGlassMediumColor}"/>
+            <Color x:Key="BrAccentGlow44Color">#708B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentGlow44" Color="{StaticResource BrAccentGlow44Color}"/>
+            <Color x:Key="BrShadowDeepColor">#70000000</Color>
+            <SolidColorBrush x:Key="BrShadowDeep" Color="{StaticResource BrShadowDeepColor}"/>
+            <Color x:Key="BrAccentGlow38Color">#608B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentGlow38" Color="{StaticResource BrAccentGlow38Color}"/>
+            <Color x:Key="BrLinkBlueColor">#5AA9FF</Color>
+            <SolidColorBrush x:Key="BrLinkBlue" Color="{StaticResource BrLinkBlueColor}"/>
+            <Color x:Key="BrAccentGlow33Color">#558B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentGlow33" Color="{StaticResource BrAccentGlow33Color}"/>
+            <Color x:Key="BrBlueBrightColor">#4DA6FF</Color>
+            <SolidColorBrush x:Key="BrBlueBright" Color="{StaticResource BrBlueBrightColor}"/>
+            <Color x:Key="BrAccentTint24Color">#3D8B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentTint24" Color="{StaticResource BrAccentTint24Color}"/>
+            <Color x:Key="BrOverlayFaintColor">#3D000000</Color>
+            <SolidColorBrush x:Key="BrOverlayFaint" Color="{StaticResource BrOverlayFaintColor}"/>
+            <Color x:Key="BrAccentTint19Color">#308B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentTint19" Color="{StaticResource BrAccentTint19Color}"/>
+            <Color x:Key="BrBlueBorderColor">#2E5FA3</Color>
+            <SolidColorBrush x:Key="BrBlueBorder" Color="{StaticResource BrBlueBorderColor}"/>
+            <Color x:Key="BrAccentTint16Color">#2A8B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentTint16" Color="{StaticResource BrAccentTint16Color}"/>
+            <Color x:Key="BrAccentGlow16Color">#288B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentGlow16" Color="{StaticResource BrAccentGlow16Color}"/>
+            <Color x:Key="BrAccentGlow15Color">#258B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentGlow15" Color="{StaticResource BrAccentGlow15Color}"/>
+            <Color x:Key="BrShadowFaint2Color">#25000000</Color>
+            <SolidColorBrush x:Key="BrShadowFaint2" Color="{StaticResource BrShadowFaint2Color}"/>
+            <Color x:Key="BrCyanColor">#22D3EE</Color>
+            <SolidColorBrush x:Key="BrCyan" Color="{StaticResource BrCyanColor}"/>
+            <Color x:Key="BrAccentTint13Color">#208B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentTint13" Color="{StaticResource BrAccentTint13Color}"/>
+            <Color x:Key="BrShadowFaintColor">#20000000</Color>
+            <SolidColorBrush x:Key="BrShadowFaint" Color="{StaticResource BrShadowFaintColor}"/>
+            <Color x:Key="BrOrangeSoftColor">#1AFF9800</Color>
+            <SolidColorBrush x:Key="BrOrangeSoft" Color="{StaticResource BrOrangeSoftColor}"/>
+            <Color x:Key="BrAccentDeepSoftColor">#1A7C3AED</Color>
+            <SolidColorBrush x:Key="BrAccentDeepSoft" Color="{StaticResource BrAccentDeepSoftColor}"/>
+            <Color x:Key="BrBlueSurfaceColor">#1A3B6B</Color>
+            <SolidColorBrush x:Key="BrBlueSurface" Color="{StaticResource BrBlueSurfaceColor}"/>
+            <Color x:Key="BrAccentGlow8Color">#158B73F8</Color>
+            <SolidColorBrush x:Key="BrAccentGlow8" Color="{StaticResource BrAccentGlow8Color}"/>
+            <Color x:Key="BrBlueDeepSurfaceColor">#10213A</Color>
+            <SolidColorBrush x:Key="BrBlueDeepSurface" Color="{StaticResource BrBlueDeepSurfaceColor}"/>
+            <Color x:Key="BrTransparentColor">#00000000</Color>
+            <SolidColorBrush x:Key="BrTransparent" Color="{StaticResource BrTransparentColor}"/>
+
             <FontFamily x:Key="FontPrimary">Segoe UI Variable, Segoe UI, sans-serif</FontFamily>
             <FontFamily x:Key="FontIcons">avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular, Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
             <FontFamily x:Key="FontIconsFilled">avares://OptiscalerClient/assets/FluentSystemIcons-Filled.ttf#FluentSystemIcons-Filled</FontFamily>
@@ -84,6 +244,34 @@
             <CornerRadius x:Key="RadiusLarge">12</CornerRadius>
             <CornerRadius x:Key="RadiusXL">16</CornerRadius>
             <CornerRadius x:Key="RadiusPill">50</CornerRadius>
+
+
+            <!-- Shared BoxShadows tokens (migrated BoxShadow literals from Views). -->
+            <BoxShadows x:Key="BrShadowDialog">0 10 30 0 #A0000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowCardBase">0 4 16 -4 #35000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowDialogSmall">0 8 32 0 #80000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowWindowDeep">0 24 64 -8 #CC000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameCardHover">0 6 16 -2 #60000000, 0 0 12 0 #358B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowGlow">0 8 32 -4 #90000000, 0 0 16 0 #208B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowPopup">0 8 24 -4 #80000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowOverlay">0 16 64 0 #C0000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowFocusAccent">inset 0 0 0 2 #8B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowFocusAccentHover">inset 0 0 0 2 #9D88FF</BoxShadows>
+            <BoxShadows x:Key="BrShadowWindowAccent">0 24 64 -8 #CC000000, 0 0 24 0 #158B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowPopupCompact">0 8 24 -4 #60000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowCardFaint">0 4 16 -4 #25000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowTiny">0 2 8 0 #20000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowFocusGlow">0 0 12 1 #708B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowCardSmall">0 4 12 -2 #40000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowCardMedium">0 4 14 -2 #50000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameThumbHover">0 4 12 0 #50000000, 0 0 10 0 #358B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowWindow">0 8 24 0 #40000000</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameCard">0 4 16 -4 #35000000, 0 1 2 0 #10FFFFFF</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameCardHoverStrong">0 16 36 -6 #80000000, 0 0 18 1 #258B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameCardFocus">0 16 36 -6 #80000000, 0 0 18 2 #558B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameGridCard">0 6 20 -4 #40000000, 0 1 2 0 #10FFFFFF</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameGridCardHover">0 20 44 -8 #90000000, 0 0 20 2 #288B73F8</BoxShadows>
+            <BoxShadows x:Key="BrShadowGameGridCardFocus">0 20 44 -8 #90000000, 0 0 20 2 #608B73F8</BoxShadows>
 
             <!-- Override FluentTheme default Resource Dictionary keys for ComboBox -->
             <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource BgSurfaceColor}" />
@@ -242,57 +430,7 @@
             <Setter Property="Opacity"      Value="1"/>
         </Style>
         
-        <!-- Textbox overriding Fluent theme -->
-        <Style Selector="TextBox">
-            <Setter Property="FontFamily"         Value="{StaticResource FontPrimary}"/>
-            <Setter Property="FontSize"           Value="{StaticResource FontSizeBody}"/>
-            <Setter Property="Foreground"         Value="{StaticResource BrTextPrimary}"/>
-            <Setter Property="Background"         Value="{StaticResource BrBgSurface}"/>
-            <Setter Property="BorderBrush"        Value="{StaticResource BrBorderSubtle}"/>
-            <Setter Property="BorderThickness"    Value="1"/>
-            <Setter Property="CornerRadius"       Value="{StaticResource RadiusMedium}"/>
-            <Setter Property="Padding"            Value="10,6"/>
-            <Setter Property="CaretBrush"         Value="{StaticResource BrAccent}"/>
-            <Setter Property="SelectionBrush"     Value="{StaticResource BrAccent}"/>
-        </Style>
-        <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-        </Style>
-        <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-        </Style>
-        
-        <!-- ComboBox and CheckBox -->
-        <Style Selector="ComboBox">
-            <Setter Property="FontFamily"         Value="{StaticResource FontPrimary}"/>
-            <Setter Property="FontSize"           Value="{StaticResource FontSizeBody}"/>
-            <Setter Property="Foreground"         Value="{StaticResource BrTextPrimary}"/>
-            <Setter Property="CornerRadius"       Value="{StaticResource RadiusMedium}"/>
-            <Setter Property="Padding"            Value="12,8"/>
-            <Setter Property="MinHeight"          Value="40"/>
-            <Setter Property="MaxDropDownHeight"  Value="300"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-
-        <Style Selector="ComboBoxItem">
-            <Setter Property="Padding" Value="12,8"/>
-            <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}"/>
-            <Setter Property="Margin" Value="0,1"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-
-        <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
-
-        <!-- FluentTheme's disabled ComboBox falls back to its own light-grey border/foreground
-             resource keys, which we never overrode — clashes against this app's dark card
-             backgrounds. Dimming the whole control instead (same trick as Button:disabled) fades
-             it uniformly into the surrounding dark chrome rather than flashing grey. -->
-        <Style Selector="ComboBox:disabled">
-            <Setter Property="Opacity" Value="0.45"/>
-        </Style>
+        <StyleInclude Source="avares://OptiscalerClient/Views/Styles/Inputs.axaml"/>
 
         <!-- Marks sentinel/fallback dropdown entries (Default, Game controlled, None, ...) so they
              read as distinct from real choices while the list is open — same rounded-pill
@@ -728,5 +866,7 @@
             </Setter>
         </Style>
 
+        <StyleInclude Source="avares://OptiscalerClient/Views/Styles/Buttons.axaml"/>
+        <StyleInclude Source="avares://OptiscalerClient/Views/Styles/Cards.axaml"/>
     </Application.Styles>
 </Application>

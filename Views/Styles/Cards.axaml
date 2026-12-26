@@ -1,0 +1,124 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Shared card / interactive-row styles (migrated from dev XAML views). -->
+        <Style Selector="Border.ImageCard">
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusLarge}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
+        </Style>
+        <Style Selector="Border.ImageOverlay">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Background" Value="{StaticResource BrScrimStrong}"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.ImageCard:pointerover Border.ImageOverlay">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+
+        <!-- Shared interactive card option used by settings / scan / prompt lists.
+             Focusable so gamepad/D-pad navigation lands on the row; CardOption adds the
+             resting surface used by settings rows. -->
+        <Style Selector="Border.InteractiveOption">
+            <Setter Property="FocusAdorner" Value="{x:Null}"/>
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
+                    <BrushTransition Property="Background" Duration="0:0:0.15"/>
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <!-- Use CardOption for items that should have a background even when not focused -->
+        <Style Selector="Border.CardOption">
+            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
+        </Style>
+
+        <Style Selector="Border.InteractiveOption:focus">
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+        </Style>
+
+                              <!-- Base Game Card -->
+                              <Style Selector="Border.GameCard">
+                                  <Setter Property="RenderTransform" Value="translateY(0px)"/>
+                                  <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameCard}"/>
+                                  <Setter Property="Transitions">
+                                      <Transitions>
+                                          <BrushTransition Property="Background" Duration="0:0:0.2"/>
+                                          <BrushTransition Property="BorderBrush" Duration="0:0:0.2"/>
+                                          <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.25"/>
+                                          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="CubicEaseOut"/>
+                                      </Transitions>
+                                  </Setter>
+                              </Style>
+
+                              <!-- Game Card: Mouse Pointer Over -->
+                              <Style Selector="Border.GameCard:pointerover, ListBoxItem:pointerover Border.GameCard">
+                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+                                  <Setter Property="Background"  Value="{StaticResource BrBgElevated}"/>
+                                  <Setter Property="RenderTransform" Value="translateY(-3px)"/>
+                                  <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameCardHoverStrong}"/>
+                              </Style>
+                              <Style Selector="Border.GameCard:pointerover Border.GameThumb, ListBoxItem:pointerover Border.GameCard Border.GameThumb">
+                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+                                  <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameCardHover}"/>
+                              </Style>
+
+                              <!-- Game Card: Gamepad / Keyboard Focus (Levitation + Subtle Purple Glow) -->
+                              <Style Selector="ListBoxItem:focus Border.GameCard,
+                                               ListBoxItem:focus-visible Border.GameCard,
+                                               ListBoxItem:focus-within Border.GameCard">
+                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+                                  <Setter Property="Background"  Value="{StaticResource BrBgElevated}"/>
+                                  <Setter Property="RenderTransform" Value="translateY(-3px)"/>
+                                  <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameCardFocus}"/>
+                              </Style>
+                              <Style Selector="ListBoxItem:focus Border.GameCard Border.GameThumb,
+                                               ListBoxItem:focus-visible Border.GameCard Border.GameThumb,
+                                               ListBoxItem:focus-within Border.GameCard Border.GameThumb">
+                                  <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+                                  <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameCardHover}"/>
+                              </Style>
+
+                             <!-- Base Game Grid Card -->
+                             <Style Selector="Border.GameGridCard">
+                                 <Setter Property="RenderTransform" Value="translateY(0px)"/>
+                                 <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameGridCard}"/>
+                                 <Setter Property="Transitions">
+                                     <Transitions>
+                                         <BrushTransition Property="Background" Duration="0:0:0.2"/>
+                                         <BrushTransition Property="BorderBrush" Duration="0:0:0.2"/>
+                                         <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.25"/>
+                                         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="CubicEaseOut"/>
+                                     </Transitions>
+                                 </Setter>
+                             </Style>
+
+                             <!-- Game Grid Card: Mouse Pointer Over -->
+                             <Style Selector="Border.GameGridCard:pointerover, ListBoxItem:pointerover Border.GameGridCard">
+                                 <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+                                 <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+                                 <Setter Property="RenderTransform" Value="translateY(-5px)"/>
+                                 <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameGridCardHover}"/>
+                             </Style>
+
+                             <!-- Game Grid Card: Gamepad / Keyboard Focus (Levitation + Subtle Purple Glow) -->
+                             <Style Selector="ListBoxItem:focus Border.GameGridCard,
+                                              ListBoxItem:focus-visible Border.GameGridCard,
+                                              ListBoxItem:focus-within Border.GameGridCard">
+                                 <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+                                 <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+                                 <Setter Property="RenderTransform" Value="translateY(-5px)"/>
+                                 <Setter Property="BoxShadow" Value="{StaticResource BrShadowGameGridCardFocus}"/>
+                             </Style>
+</Styles>

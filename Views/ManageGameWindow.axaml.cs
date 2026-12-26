@@ -70,6 +70,7 @@ namespace OptiscalerClient.Views
         void IGamepadInputHost.ResumeInput() => ResumeGamepadInput();
 
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
+        private IViewServices _viewServices = AppViewServices.Default;
         private readonly Game _game;
         private readonly IGpuDetectionService? _gpuService;
         private Window? _ownerWindow;
@@ -87,10 +88,11 @@ namespace OptiscalerClient.Views
         private Fsr4DllVariant _extrasVariant = Fsr4DllVariant.Int8;
         private bool _extrasTabInitialized;
         private ComponentManagementService? _cachedComponentService;
-        private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
-        private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
+        private DlssNrOnAmdService? _dlssNrServiceInstance;
+        private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
+        private DlssNrLinuxWrapperService _dlssNrLinuxWrapperService => _viewServices.DlssNrLinuxWrapper;
 
-        private readonly AmdNrBridgeService _amdNrBridgeService = new();
+        private AmdNrBridgeService _amdNrBridgeService => _viewServices.AmdNrBridge;
         private string? _pendingCoverPath;
         private readonly string? _originalCoverPath;
         private const string NewProfileTag = "__NEW_PROFILE__";
@@ -280,39 +282,46 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var installService = AppServices.Installations;
-                var gameDir = installService.DetermineInstallDirectory(_game);
-                var iniPath = string.IsNullOrWhiteSpace(gameDir) ? null : GameInstallationService.ResolveOptiScalerIniPath(gameDir);
-
-                if (iniPath == null || !System.IO.File.Exists(iniPath))
+                try
                 {
-                    DebugWindow.Log($"[ViewIni] OptiScaler.ini not found (gameDir='{gameDir}')");
-                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                        GetResourceString("TxtViewIniNotFound", "OptiScaler.ini not found for this game."))
-                        .ShowDialog<object>(this);
-                    return;
+                    var installService = AppServices.Installations;
+                    var gameDir = installService.DetermineInstallDirectory(_game);
+                    var iniPath = string.IsNullOrWhiteSpace(gameDir) ? null : GameInstallationService.ResolveOptiScalerIniPath(gameDir);
+
+                    if (iniPath == null || !System.IO.File.Exists(iniPath))
+                    {
+                        DebugWindow.Log($"[ViewIni] OptiScaler.ini not found (gameDir='{gameDir}')");
+                        await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                            GetResourceString("TxtViewIniNotFound", "OptiScaler.ini not found for this game."))
+                            .ShowDialog<object>(this);
+                        return;
+                    }
+
+                    var cmbProfile = this.FindControl<ComboBox>("CmbProfile");
+                    var currentProfile = (cmbProfile?.SelectedItem as ComboBoxItem)?.Tag as OptiScalerProfile
+                        ?? AppServices.Profiles.GetDefaultProfile();
+
+                    var profileService = AppServices.Profiles;
+
+                    await new ViewIniWindow(iniPath, _game, currentProfile, profileService, persistedProfile =>
+                    {
+                        PopulateProfileSelector(profileService, profileService.GetAllProfiles(forceRefresh: true), persistedProfile.Name);
+                        RefreshInstallActionAvailability();
+                        SafeFireAndForget.Run(() => ShowToastAsync(GetResourceString("TxtProfileSavedToast", "Profile created and selected successfully.")), context: nameof(BtnViewIni_Click));
+                    }).ShowDialog(this);
                 }
-
-                var cmbProfile = this.FindControl<ComboBox>("CmbProfile");
-                var currentProfile = (cmbProfile?.SelectedItem as ComboBoxItem)?.Tag as OptiScalerProfile
-                    ?? AppServices.Profiles.GetDefaultProfile();
-
-                var profileService = AppServices.Profiles;
-
-                await new ViewIniWindow(iniPath, _game, currentProfile, profileService, persistedProfile =>
+                catch (Exception ex)
                 {
-                    PopulateProfileSelector(profileService, profileService.GetAllProfiles(forceRefresh: true), persistedProfile.Name);
-                    RefreshInstallActionAvailability();
-                    _ = ShowToastAsync(GetResourceString("TxtProfileSavedToast", "Profile created and selected successfully."));
-                }).ShowDialog(this);
+                    DebugWindow.Log($"[ViewIni] Failed to open ini viewer: {ex}");
+                    var topFrame = ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim();
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        $"{GetResourceString("TxtViewIniOpenError", "Could not open the ini viewer:")}\n{ex.GetType().Name}: {ex.Message}\n{topFrame}")
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[ViewIni] Failed to open ini viewer: {ex}");
-                var topFrame = ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim();
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                    $"{GetResourceString("TxtViewIniOpenError", "Could not open the ini viewer:")}\n{ex.GetType().Name}: {ex.Message}\n{topFrame}")
-                    .ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnViewIni_Click));
             }
         }
 
@@ -429,8 +438,9 @@ namespace OptiscalerClient.Views
             _compatSidebarScrollTimer.Tick += CompatSidebarScrollTimer_Tick;
         }
 
-        public ManageGameWindow(Window owner, Game game)
+        public ManageGameWindow(Window owner, Game game, IViewServices? viewServices = null)
         {
+            if (viewServices != null) _viewServices = viewServices;
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
@@ -501,7 +511,7 @@ namespace OptiscalerClient.Views
             // every layout pass rather than only once.
             this.LayoutUpdated += (_, _) => ApplyCompatSidebarCap();
 
-            _ = LoadVersionsAsync();
+            SafeFireAndForget.Run(() => LoadVersionsAsync(), context: nameof(CmbProfile_SelectionChanged));
         }
 
 
@@ -656,7 +666,7 @@ namespace OptiscalerClient.Views
         private async Task ExecuteInstallAsync(bool isManualMode)
         {
             // Facade: state and install sequencing now live in ManageGamePresenter.
-            await new ManageGamePresenter(new ManageGameHost(this)).RunAsync(isManualMode);
+            await new ManageGamePresenter(new ManageGameHost(this), _platform, _viewServices).RunAsync(isManualMode);
         }
 
         private sealed class ManageGameHost : IManageGameHost
@@ -674,9 +684,9 @@ namespace OptiscalerClient.Views
                 get => _window._preInstallCleanupSelectedFiles;
                 set => _window._preInstallCleanupSelectedFiles = value;
             }
-            public ComponentManagementService Components => AppServices.Components;
-            public GameInstallationService Installations => AppServices.Installations;
-            public FrameGenerationConfigurationService FrameGeneration => AppServices.FrameGeneration;
+            public ComponentManagementService Components => _window._viewServices.Components;
+            public GameInstallationService Installations => _window._viewServices.Installations;
+            public FrameGenerationConfigurationService FrameGeneration => _window._viewServices.FrameGeneration;
             public IStorageProvider StorageProvider => _window.StorageProvider;
             public T? FindControl<T>(string name) where T : Control => _window.FindControl<T>(name);
             public string String(string key, string fallback) => _window.GetResourceString(key, fallback);

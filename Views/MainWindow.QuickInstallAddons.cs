@@ -77,7 +77,8 @@ namespace OptiscalerClient.Views
                     await new ConfirmDialog(
                         this,
                         GetResourceString("TxtWarning", "Warning"),
-                        $"FSR 4 Swap download/inject failed (OptiScaler was still installed):\n{ex.Message}",
+                        UserErrorFormatter.Format(GetResourceString("TxtQuickFsr4SwapErrorFormat",
+                            "FSR 4 Swap download/inject failed (OptiScaler was still installed):\n{0}"), ex),
                         isAlert: true
                     ).ShowDialog<bool>(this);
                 }
@@ -95,7 +96,7 @@ namespace OptiscalerClient.Views
             try
             {
                 if (patcherIsAuto &&
-                    new CompatibilityListService().TryGetForGame(selectedGame.Name, out var compatEntryForPatcher) &&
+                    _viewServices.CompatibilityList.TryGetForGame(selectedGame.Name, out var compatEntryForPatcher) &&
                     compatEntryForPatcher != null && compatEntryForPatcher.OptiPatcherSupported)
                 {
                     configuredPatcher = await _componentService.ResolveLatestOptiPatcherVersionAsync()
@@ -145,7 +146,8 @@ namespace OptiscalerClient.Views
                     await new ConfirmDialog(
                         this,
                         GetResourceString("TxtWarning", "Warning"),
-                        $"OptiPatcher download/inject failed (OptiScaler was still installed):\n{ex.Message}",
+                        UserErrorFormatter.Format(GetResourceString("TxtQuickOptiPatcherErrorFormat",
+                            "OptiPatcher download/inject failed (OptiScaler was still installed):\n{0}"), ex),
                         isAlert: true
                     ).ShowDialog<bool>(this);
                 }
@@ -186,7 +188,8 @@ namespace OptiscalerClient.Views
                     await new ConfirmDialog(
                         this,
                         GetResourceString("TxtWarning", "Warning"),
-                        $"XeSS MFG unlock plugin download/inject failed (OptiScaler was still installed):\n{ex.Message}",
+                        UserErrorFormatter.Format(GetResourceString("TxtQuickXeFgUnlockErrorFormat",
+                            "XeSS MFG unlock plugin download/inject failed (OptiScaler was still installed):\n{0}"), ex),
                         isAlert: true
                     ).ShowDialog<bool>(this);
                 }
@@ -239,7 +242,7 @@ namespace OptiscalerClient.Views
                 {
                     var bridgeGameDir = result.GameDir ?? AppServices.Installations.DetermineInstallDirectory(selectedGame) ?? selectedGame.InstallPath;
                     if (_platform.IsWindows())
-                        await new AmdNrBridgeService().EnsureAppliedAsync(selectedGame, bridgeGameDir);
+                        await _viewServices.AmdNrBridge.EnsureAppliedAsync(selectedGame, bridgeGameDir);
                     else
                         // Linux: no bridge — OptiScaler's ini values + Steam launch options.
                         await LinuxNrInstallHelper.FinishWithOptiScalerAsync(this, selectedGame, bridgeGameDir, result.InjectionMethod);
@@ -249,7 +252,7 @@ namespace OptiscalerClient.Views
                     DebugWindow.Log($"[QuickInstall] AMD-NR-bridge could not be applied: {ex.Message}");
                     await new ConfirmDialog(this, GetResourceString("TxtWarning", "Warning"),
                         string.Format(GetResourceString("TxtSetupNrBridgeApplyFailedFormat",
-                            "AMD-NR-bridge could not be applied: {0}\n\nOptiScaler itself was installed. Reinstall from Manage to try again."), ex.Message),
+                            "AMD-NR-bridge could not be applied: {0}\n\nOptiScaler itself was installed. Reinstall from Manage to try again."), UserErrorFormatter.Describe(ex)),
                         isAlert: true).ShowDialog<bool>(this);
                 }
             }
@@ -295,26 +298,33 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                if (sender is Button button && button.DataContext is Game game)
+                try
                 {
-                    var title = GetResourceString("TxtRemoveGameTitle", "Remove Game");
-                    var confirmFormat = GetResourceString("TxtRemoveGameConfirm", "Are you sure you want to remove '{0}' from the list?");
-                    var message = string.Format(confirmFormat, game.Name);
-
-                    var dialog = new ConfirmDialog(this, title, message, false);
-                    var result = await dialog.ShowDialog<bool>(this); // true if confirmed
-
-                    if (result)
+                    if (sender is Button button && button.DataContext is Game game)
                     {
-                        _allGames.Remove(game);
-                        ApplyFilter(_txtSearch?.Text);
-                        _persistenceService.SaveGames(_allGames);
-                        RefreshGameLists();
-                        UpdateEmptyLibraryState();
+                        var title = GetResourceString("TxtRemoveGameTitle", "Remove Game");
+                        var confirmFormat = GetResourceString("TxtRemoveGameConfirm", "Are you sure you want to remove '{0}' from the list?");
+                        var message = string.Format(confirmFormat, game.Name);
+
+                        var dialog = new ConfirmDialog(this, title, message, false);
+                        var result = await dialog.ShowDialog<bool>(this); // true if confirmed
+
+                        if (result)
+                        {
+                            _allGames.Remove(game);
+                            ApplyFilter(_txtSearch?.Text);
+                            _persistenceService.SaveGames(_allGames);
+                            RefreshGameLists();
+                            UpdateEmptyLibraryState();
+                        }
                     }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Remove game failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Remove game failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnRemoveGame_Click));
+            }
         }
 
         private async Task LoadGpuInfoAsync()
@@ -394,7 +404,7 @@ namespace OptiscalerClient.Views
                         _txtGpuInfo.Text = GetResourceString("TxtGpuFail", "⚠️ GPU detection failed");
                         _txtGpuInfo.Foreground = Brushes.Gray;
                         var format = GetResourceString("TxtGpuFailTipFormat", "Error detecting GPU: {0}");
-                        ToolTip.SetTip(_txtGpuInfo, string.Format(format, ex.Message));
+                        ToolTip.SetTip(_txtGpuInfo, string.Format(format, UserErrorFormatter.Describe(ex)));
                     }
                 });
             }
@@ -458,7 +468,8 @@ namespace OptiscalerClient.Views
                         catch (Exception downloadEx)
                         {
                             HideToast();
-                            await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), downloadEx.Message, isAlert: true)
+                            await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                                UserErrorFormatter.Describe(downloadEx), isAlert: true)
                                 .ShowDialog<bool>(this);
                             return null;
                         }

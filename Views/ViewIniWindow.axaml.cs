@@ -162,7 +162,8 @@ namespace OptiscalerClient.Views
             {
                 panel.Children.Add(new TextBlock
                 {
-                    Text = $"Couldn't read {iniPath}:\n{ex.Message}",
+                    Text = string.Format(GetResourceString("TxtViewIniReadErrorFormat", "Couldn't read {0}:\n{1}"),
+                        iniPath, UserErrorFormatter.Describe(ex)),
                     Foreground = ResBrush("BrTextSecondary", Brushes.Gray),
                     TextWrapping = TextWrapping.Wrap
                 });
@@ -397,48 +398,55 @@ namespace OptiscalerClient.Views
 
         private async void CmbSave_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ComboBox cmb || cmb.SelectedItem is not ComboBoxItem item) return;
-            var tag = item.Tag as string;
-            cmb.SelectedIndex = -1; // Reset right away
-
-            if (_game == null || _profileService == null || _currentProfile == null) return;
-
-            if (tag == "override")
+            try
             {
-                _currentProfile.IniSettings = GetCurrentIniSettings();
-                _profileService.SaveProfile(_currentProfile, _currentProfile.IsBuiltIn);
+                if (sender is not ComboBox cmb || cmb.SelectedItem is not ComboBoxItem item) return;
+                var tag = item.Tag as string;
+                cmb.SelectedIndex = -1; // Reset right away
 
-                ClearDirtyStates();
-                _onProfilePersisted?.Invoke(_currentProfile);
-                Close();
-            }
-            else if (tag == "as_new")
-            {
-                var defaultName = _profileService.GetUniqueProfileName(_game.Name);
-                var prompt = new PromptDialog(
-                    GetResourceString("TxtPromptNewProfileTitle", "New Profile"),
-                    GetResourceString("TxtPromptNewProfileLabel", "Profile Name:"),
-                    defaultName
-                );
+                if (_game == null || _profileService == null || _currentProfile == null) return;
 
-                var newName = await prompt.ShowDialog<string?>(this);
-                if (!string.IsNullOrWhiteSpace(newName))
+                if (tag == "override")
                 {
-                    var newProfile = new Models.OptiScalerProfile
-                    {
-                        Name = newName.Trim(),
-                        IsBuiltIn = false,
-                        CreatedBy = "User",
-                        CreatedDate = DateTime.Now,
-                        Description = "",
-                        IniSettings = GetCurrentIniSettings()
-                    };
+                    _currentProfile.IniSettings = GetCurrentIniSettings();
+                    _profileService.SaveProfile(_currentProfile, _currentProfile.IsBuiltIn);
 
-                    _profileService.SaveProfile(newProfile, false);
                     ClearDirtyStates();
-                    _onProfilePersisted?.Invoke(newProfile);
+                    _onProfilePersisted?.Invoke(_currentProfile);
                     Close();
                 }
+                else if (tag == "as_new")
+                {
+                    var defaultName = _profileService.GetUniqueProfileName(_game.Name);
+                    var prompt = new PromptDialog(
+                        GetResourceString("TxtPromptNewProfileTitle", "New Profile"),
+                        GetResourceString("TxtPromptNewProfileLabel", "Profile Name:"),
+                        defaultName
+                    );
+
+                    var newName = await prompt.ShowDialog<string?>(this);
+                    if (!string.IsNullOrWhiteSpace(newName))
+                    {
+                        var newProfile = new Models.OptiScalerProfile
+                        {
+                            Name = newName.Trim(),
+                            IsBuiltIn = false,
+                            CreatedBy = "User",
+                            CreatedDate = DateTime.Now,
+                            Description = "",
+                            IniSettings = GetCurrentIniSettings()
+                        };
+
+                        _profileService.SaveProfile(newProfile, false);
+                        ClearDirtyStates();
+                        _onProfilePersisted?.Invoke(newProfile);
+                        Close();
+                    }
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbSave_SelectionChanged));
             }
         }
 

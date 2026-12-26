@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace OptiscalerClient.Views
 {
-    public partial class SteamGridApiGuideWindow : Window, IGamepadInputHost
+    public partial class SteamGridApiGuideWindow : DialogWindowBase, IGamepadInputHost
     {
         private GamepadDialogNavigationHelper? _gamepadHelper;
 
@@ -19,13 +19,13 @@ namespace OptiscalerClient.Views
         public SteamGridApiGuideWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior();
         }
 
         public SteamGridApiGuideWindow(Window? owner)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior(owner);
             WindowScreenFitHelper.FitToScreen(this);
 
             Opacity = 0;
@@ -66,15 +66,10 @@ namespace OptiscalerClient.Views
                     _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
                 }
 
-                if (owner is IGamepadInputHost host)
-                    host.SuspendInput();
             };
 
             Closed += (s, e) =>
             {
-                if (owner is IGamepadInputHost closedHost)
-                    closedHost.ResumeInput();
-
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };
@@ -87,7 +82,7 @@ namespace OptiscalerClient.Views
 
         private bool _isAnimatingClose = false;
 
-        private void BtnClose_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnClose_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
         private async Task CloseAnimated()
         {

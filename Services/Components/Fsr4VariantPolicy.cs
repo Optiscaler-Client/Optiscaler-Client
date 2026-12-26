@@ -19,7 +19,6 @@ using System.Collections.Generic;
 using System.Linq;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using static OptiscalerClient.Services.Components.ComponentState;
 
 namespace OptiscalerClient.Services.Components;
 
@@ -27,11 +26,15 @@ namespace OptiscalerClient.Services.Components;
 public sealed class Fsr4VariantPolicy : IFsr4VariantPolicy
 {
     private readonly Func<AppConfiguration> _config;
+    private readonly ComponentState _state;
 
-    public Fsr4VariantPolicy(Func<AppConfiguration>? config = null)
-        => _config = config ?? (() => new AppConfiguration());
+    public Fsr4VariantPolicy(Func<AppConfiguration>? config = null, ComponentState? state = null)
+    {
+        _config = config ?? (() => new AppConfiguration());
+        _state = state ?? ComponentState.Resolve();
+    }
 
-    internal Fsr4VariantPolicy(ComponentSession session) : this(() => session.Config)
+    internal Fsr4VariantPolicy(ComponentSession session) : this(() => session.Config, session.State)
     {
     }
 
@@ -39,7 +42,7 @@ public sealed class Fsr4VariantPolicy : IFsr4VariantPolicy
     {
         get
         {
-            var baseList = _cachedExtrasVersions ?? new List<string>();
+            var baseList = _state._cachedExtrasVersions ?? new List<string>();
             var custom = _config().CustomExtrasVersions;
             if (custom.Count == 0) return baseList;
             var merged = new List<string>(baseList);
@@ -58,7 +61,7 @@ public sealed class Fsr4VariantPolicy : IFsr4VariantPolicy
     {
         if (IsSdkInt8Extras(version)) return Fsr4DllVariant.Int8;
 
-        var release = _extrasCache.Releases.FirstOrDefault(r =>
+        var release = _state._extrasCache.Releases.FirstOrDefault(r =>
             string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase));
         if (release != null) return release.Variant;
 
@@ -98,16 +101,16 @@ public sealed class Fsr4VariantPolicy : IFsr4VariantPolicy
         var fp8RepoName = _config().OptiScalerExtrasFp8.RepoName;
         if (string.IsNullOrEmpty(fp8RepoName)) return false;
 
-        return _extrasCache.Releases.Any(r =>
+        return _state._extrasCache.Releases.Any(r =>
             !string.IsNullOrEmpty(r.DownloadUrl) &&
             r.DownloadUrl.Contains(fp8RepoName, StringComparison.OrdinalIgnoreCase) &&
             r.Variant != Fsr4DllVariant.Fp8);
     }
 
     public bool IsMissingVariant() =>
-        _lastApiCheckTime == default &&
+        _state._lastApiCheckTime == default &&
         ((!string.IsNullOrEmpty(_config().OptiScalerExtras.RepoName) &&
-          !_extrasCache.Releases.Any(r => r.Variant == Fsr4DllVariant.Int8)) ||
+          !_state._extrasCache.Releases.Any(r => r.Variant == Fsr4DllVariant.Int8)) ||
          (!string.IsNullOrEmpty(_config().OptiScalerExtrasFp8.RepoName) &&
-          !_extrasCache.Releases.Any(r => r.Variant == Fsr4DllVariant.Fp8)));
+          !_state._extrasCache.Releases.Any(r => r.Variant == Fsr4DllVariant.Fp8)));
 }

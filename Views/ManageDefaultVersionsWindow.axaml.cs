@@ -14,9 +14,10 @@ using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Views
 {
-    public partial class ManageDefaultVersionsWindow : Window, IGamepadInputHost
+    public partial class ManageDefaultVersionsWindow : DialogWindowBase, IGamepadInputHost
     {
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
+        private IViewServices _viewServices = AppViewServices.Default;
         private readonly ComponentManagementService _componentService;
         private readonly IGpuDetectionService? _gpuService;
         private bool _optiDefaultShowingBeta;
@@ -30,24 +31,28 @@ namespace OptiscalerClient.Views
         private bool _fsr4SwapAskEveryTime = true;
         private List<string> _fsr4SwapDefaultFileKeys = new();
         private GamepadDialogNavigationHelper? _gamepadHelper;
-        private IGamepadInputHost? _suspendedOwnerHost;
-        private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
-        private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
-        private readonly AmdNrBridgeService _amdNrBridgeService = new();
+        private DlssNrOnAmdService? _dlssNrServiceInstance;
+        private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
+        private DlssNrLinuxWrapperService _dlssNrLinuxWrapperService => _viewServices.DlssNrLinuxWrapper;
+        private AmdNrBridgeService _amdNrBridgeService => _viewServices.AmdNrBridge;
 
         GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
 
         public ManageDefaultVersionsWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
-            _componentService = AppServices.Components;
+            InitializeDialogBehavior();
+            _componentService = _viewServices.Components;
         }
 
-        public ManageDefaultVersionsWindow(Window owner, ComponentManagementService componentService)
+        public ManageDefaultVersionsWindow(
+            Window owner,
+            ComponentManagementService componentService,
+            IViewServices? viewServices = null)
         {
+            if (viewServices != null) _viewServices = viewServices;
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior(owner);
             _componentService = componentService;
 
             _gpuService = PlatformServiceFactory.CreateGpuDetectionService();
@@ -64,11 +69,6 @@ namespace OptiscalerClient.Views
 
             this.Opened += (s, e) =>
             {
-                if (Owner is IGamepadInputHost host)
-                {
-                    _suspendedOwnerHost = host;
-                    host.SuspendInput();
-                }
                 this.Opacity = 1;
                 var rootPanel = this.FindControl<Panel>("RootPanel");
                 if (rootPanel != null)
@@ -84,11 +84,6 @@ namespace OptiscalerClient.Views
 
             this.Closed += (s, e) =>
             {
-                if (_suspendedOwnerHost != null)
-                {
-                    _suspendedOwnerHost.ResumeInput();
-                    _suspendedOwnerHost = null;
-                }
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };
@@ -443,7 +438,7 @@ namespace OptiscalerClient.Views
                     }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine($"[ManageDefaultVersions] GPU detection failed: {ex.Message}");
+                        AppLogger.Shared.Warn($"[ManageDefaultVersions] GPU detection failed: {ex.Message}");
                     }
                 }
 
@@ -714,7 +709,7 @@ namespace OptiscalerClient.Views
                         "danielblnc's DLSS Neural Rendering mod for AMD GPUs, installed through bulacha3's Linux fork. Pick a version to install it together with the OptiScaler version selected above; set OptiScaler to \"None\" to install only the mod. \"None\" here removes the mod."));
             SetDefaultOptionsLocked(false);
             SetDefaultAmdNrBridgePanelVisible(false);
-            if (showDlssNr) _ = PopulateDefaultDlssNrDanielVersionComboAsync();
+            if (showDlssNr) SafeFireAndForget.Run(() => PopulateDefaultDlssNrDanielVersionComboAsync(), context: nameof(PopulateDefaultDlssNrOnAmdModeCombo));
         }
 
         private void CmbDefaultDlssNrOnAmdMode_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -764,9 +759,9 @@ namespace OptiscalerClient.Views
                 return;
             }
 
-            _ = PopulateDefaultDlssNrDanielVersionComboAsync();
+            SafeFireAndForget.Run(() => PopulateDefaultDlssNrDanielVersionComboAsync(), context: nameof(ApplyDlssNrOnAmdModeSelection));
             if (mode == AmdNrBridgeService.BridgeMode)
-                _ = PopulateDefaultAmdNrBridgeVersionComboAsync();
+                SafeFireAndForget.Run(() => PopulateDefaultAmdNrBridgeVersionComboAsync(), context: nameof(ApplyDlssNrOnAmdModeSelection));
         }
 
         /// <summary>Populates CmbDefaultDlssNrDanielVersion from danielblnc's own releases — same
@@ -981,15 +976,22 @@ namespace OptiscalerClient.Views
 
         private async void CmbDefaultUpscalingQuality_SelectionChanged(object? sender, Avalonia.Controls.SelectionChangedEventArgs e)
         {
-            if (_isUpdatingDefaultUpscalingQuality || sender is not ComboBox combo
-                || combo.SelectedItem is not ComboBoxItem item
-                || item.Tag is not UpscalingQualityPreset selected)
-                return;
-
-            if (selected == UpscalingQualityPreset.Custom)
+            try
             {
-                _defaultQualityCustomHandledForOpen = true;
-                await HandleCustomUpscalingQualitySelectionAsync();
+                if (_isUpdatingDefaultUpscalingQuality || sender is not ComboBox combo
+                    || combo.SelectedItem is not ComboBoxItem item
+                    || item.Tag is not UpscalingQualityPreset selected)
+                    return;
+
+                if (selected == UpscalingQualityPreset.Custom)
+                {
+                    _defaultQualityCustomHandledForOpen = true;
+                    await HandleCustomUpscalingQualitySelectionAsync();
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbDefaultUpscalingQuality_SelectionChanged));
             }
         }
 
@@ -998,14 +1000,21 @@ namespace OptiscalerClient.Views
 
         private async void CmbDefaultUpscalingQuality_DropDownClosed(object? sender, EventArgs e)
         {
-            if (_isUpdatingDefaultUpscalingQuality || _defaultQualityCustomHandledForOpen
-                || sender is not ComboBox combo
-                || combo.SelectedItem is not ComboBoxItem item
-                || item.Tag is not UpscalingQualityPreset.Custom)
-                return;
+            try
+            {
+                if (_isUpdatingDefaultUpscalingQuality || _defaultQualityCustomHandledForOpen
+                    || sender is not ComboBox combo
+                    || combo.SelectedItem is not ComboBoxItem item
+                    || item.Tag is not UpscalingQualityPreset.Custom)
+                    return;
 
-            _defaultQualityCustomHandledForOpen = true;
-            await HandleCustomUpscalingQualitySelectionAsync();
+                _defaultQualityCustomHandledForOpen = true;
+                await HandleCustomUpscalingQualitySelectionAsync();
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbDefaultUpscalingQuality_DropDownClosed));
+            }
         }
 
         private async System.Threading.Tasks.Task HandleCustomUpscalingQualitySelectionAsync()
@@ -1087,15 +1096,22 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var capabilities = BuildPermissiveFrameGenerationCapabilities();
-                var dialog = new FrameGenerationSettingsWindow(this, capabilities, _defaultFrameGenerationSettings);
-                var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
-                if (settings == null) return;
+                try
+                {
+                    var capabilities = BuildPermissiveFrameGenerationCapabilities();
+                    var dialog = new FrameGenerationSettingsWindow(this, capabilities, _defaultFrameGenerationSettings);
+                    var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
+                    if (settings == null) return;
 
-                _defaultFrameGenerationSettings = settings;
-                UpdateDefaultFrameGenerationSummary();
+                    _defaultFrameGenerationSettings = settings;
+                    UpdateDefaultFrameGenerationSummary();
+                }
+                catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] Frame generation dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] Frame generation dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnDefaultFrameGeneration_Click));
+            }
         }
 
         private void UpdateDefaultFrameGenerationSummary()
@@ -1132,15 +1148,22 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var dialog = new Fsr4SwapOptionsWindow(this, _fsr4SwapAskEveryTime, _fsr4SwapDefaultFileKeys);
-                var saved = await dialog.ShowDialog<bool>(this);
-                if (!saved) return;
+                try
+                {
+                    var dialog = new Fsr4SwapOptionsWindow(this, _fsr4SwapAskEveryTime, _fsr4SwapDefaultFileKeys);
+                    var saved = await dialog.ShowDialog<bool>(this);
+                    if (!saved) return;
 
-                _fsr4SwapAskEveryTime = dialog.AskEveryTime;
-                _fsr4SwapDefaultFileKeys = dialog.SelectedFileKeys;
-                UpdateFsr4SwapOptionsSummary();
+                    _fsr4SwapAskEveryTime = dialog.AskEveryTime;
+                    _fsr4SwapDefaultFileKeys = dialog.SelectedFileKeys;
+                    UpdateFsr4SwapOptionsSummary();
+                }
+                catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] FSR 4 Swap Options dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] FSR 4 Swap Options dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnFsr4SwapOptions_Click));
+            }
         }
 
         private void UpdateFsr4SwapOptionsSummary()

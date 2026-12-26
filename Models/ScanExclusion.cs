@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace OptiscalerClient.Models;
 
 /// <summary>
@@ -29,6 +32,9 @@ public class ScanExclusion
     /// Evaluated in addition to PathSegment; either match is sufficient to exclude.
     /// </summary>
     public string? PathRegex { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 /// <summary>

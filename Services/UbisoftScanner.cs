@@ -39,7 +39,7 @@ public class UbisoftScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Ubisoft] Error scanning registry: {ex.Message}");
+            AppLogger.Shared.Warn($"[Ubisoft] Error scanning registry: {ex.Message}");
         }
 
         return games;

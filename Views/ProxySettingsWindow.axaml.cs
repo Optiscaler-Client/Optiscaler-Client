@@ -25,7 +25,7 @@ using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Views
 {
-    public partial class ProxySettingsWindow : Window, IGamepadInputHost
+    public partial class ProxySettingsWindow : DialogWindowBase, IGamepadInputHost
     {
         private readonly ComponentManagementService _componentService;
         private bool _isLoading;
@@ -36,14 +36,14 @@ namespace OptiscalerClient.Views
         public ProxySettingsWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior();
             _componentService = AppServices.Components;
         }
 
         public ProxySettingsWindow(Window owner, ComponentManagementService componentService)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior(owner);
             _componentService = componentService;
 
             this.Opacity = 0;
@@ -67,15 +67,10 @@ namespace OptiscalerClient.Views
                     _gamepadHelper = new GamepadDialogNavigationHelper(this, null);
                 }
 
-                if (owner is IGamepadInputHost host)
-                    host.SuspendInput();
             };
 
             this.Closed += (s, e) =>
             {
-                if (owner is IGamepadInputHost closedHost)
-                    closedHost.ResumeInput();
-
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };
@@ -208,25 +203,32 @@ namespace OptiscalerClient.Views
 
         private async void BtnTestProxyConnection_Click(object sender, RoutedEventArgs e)
         {
-            var resultTxt = this.FindControl<TextBlock>("TxtProxyTestResult");
-            if (resultTxt != null)
-                resultTxt.Text = GetResourceString("TxtNetworkTestTesting", "Testing…");
-
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                var response = await NetworkService.GetHttpClient()
-                    .GetAsync("https://api.github.com/", cts.Token);
+                var resultTxt = this.FindControl<TextBlock>("TxtProxyTestResult");
+                if (resultTxt != null)
+                    resultTxt.Text = GetResourceString("TxtNetworkTestTesting", "Testing…");
 
-                if (resultTxt != null)
-                    resultTxt.Text = response.IsSuccessStatusCode
-                        ? $"{GetResourceString("TxtNetworkTestOk", "✓ Connected")} (HTTP {(int)response.StatusCode})"
-                        : $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")} (HTTP {(int)response.StatusCode})";
+                try
+                {
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    var response = await NetworkService.GetHttpClient()
+                        .GetAsync("https://api.github.com/", cts.Token);
+
+                    if (resultTxt != null)
+                        resultTxt.Text = response.IsSuccessStatusCode
+                            ? $"{GetResourceString("TxtNetworkTestOk", "✓ Connected")} (HTTP {(int)response.StatusCode})"
+                            : $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")} (HTTP {(int)response.StatusCode})";
+                }
+                catch (Exception ex)
+                {
+                    if (resultTxt != null)
+                        resultTxt.Text = $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")}: {ex.Message}";
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                if (resultTxt != null)
-                    resultTxt.Text = $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")}: {ex.Message}";
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnTestProxyConnection_Click));
             }
         }
 

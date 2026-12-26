@@ -21,6 +21,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Services.DlssNr;
 
@@ -75,13 +76,13 @@ public sealed class ExternalInstallerRunner : IExternalInstallerRunner
         if (proc == null) return ExternalInstallerResult.Failed;
 
         using var process = proc;
-        _ = DrainStderrAsync(process, _log);
+        SafeFireAndForget.Run(() => DrainStderrAsync(process, _log), context: nameof(RunAutomatedInstallAsync));
 
         // Completed once both prompts are answered (true) or a failure is detected (false) —
         // DriveInstallerAsync itself keeps running past that point purely to keep draining stdout
         // so the child never blocks on a full pipe buffer, all the way until this method kills it.
         var promptsAnswered = new TaskCompletionSource<bool>();
-        _ = DriveInstallerAsync(process, isModeB, expectedExeFileName, promptsAnswered, _log);
+        SafeFireAndForget.Run(() => DriveInstallerAsync(process, isModeB, expectedExeFileName, promptsAnswered, _log), context: nameof(RunAutomatedInstallAsync));
 
         bool success;
         try

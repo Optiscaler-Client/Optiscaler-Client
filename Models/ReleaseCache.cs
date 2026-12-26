@@ -15,6 +15,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using OptiscalerClient.Services;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -57,12 +58,12 @@ namespace OptiscalerClient.Models
                     cache.LastUpdated = loaded.LastUpdated;
                     cache.Releases = loaded.Releases ?? new List<TEntry>();
                     rebuild();
-                    DebugWindow.Log($"[{label}] Loaded {cache.Releases.Count} entries from local cache.");
+                    AppLogger.Shared.Info($"[{label}] Loaded {cache.Releases.Count} entries from local cache.");
                 }
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[{label}] Failed to load: {ex.Message}");
+                AppLogger.Shared.Info($"[{label}] Failed to load: {ex.Message}");
             }
         }
 
@@ -76,11 +77,11 @@ namespace OptiscalerClient.Models
             {
                 var json = JsonSerializer.Serialize<ReleaseCache<TEntry>>(cache, Options);
                 File.WriteAllText(file, json);
-                DebugWindow.Log($"[{label}] Saved {cache.Releases.Count} entries.");
+                AppLogger.Shared.Info($"[{label}] Saved {cache.Releases.Count} entries.");
             }
             catch (Exception ex)
             {
-                DebugWindow.Log($"[{label}] Failed to save: {ex.Message}");
+                AppLogger.Shared.Info($"[{label}] Failed to save: {ex.Message}");
             }
         }
 

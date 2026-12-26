@@ -42,7 +42,7 @@ public class BattleNetScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[BattleNet] Error scanning registry: {ex.Message}");
+            AppLogger.Shared.Warn($"[BattleNet] Error scanning registry: {ex.Message}");
         }
 
         return games;

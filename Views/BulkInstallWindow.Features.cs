@@ -51,34 +51,42 @@ public partial class BulkInstallWindow
     {
         try
         {
-            var targetGames = _gameItems
-                .Where(item => item.CanInstall && item.IsSelected)
-                .Select(item => item.Game)
-                .ToList();
-            if (targetGames.Count == 0)
+            try
             {
-                targetGames = _gameItems
-                    .Where(item => item.CanInstall)
+                var targetGames = _gameItems
+                    .Where(item => item.CanInstall && item.IsSelected)
                     .Select(item => item.Game)
                     .ToList();
+                if (targetGames.Count == 0)
+                {
+                    targetGames = _gameItems
+                        .Where(item => item.CanInstall)
+                        .Select(item => item.Game)
+                        .ToList();
+                }
+                if (targetGames.Count == 0) return;
+
+                var gpu = GpuSelectionHelper.GetPreferredGpu(_gpuService, _componentService.Config.DefaultGpuId);
+                var capabilities = await GetCapabilitiesAsync(targetGames, gpu);
+                var sharedCapabilities = BuildSharedFrameGenerationCapabilities(capabilities);
+
+                var dialog = new FrameGenerationSettingsWindow(this, sharedCapabilities, _frameGenerationSettings, gpu);
+                var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
+                if (settings == null) return;
+
+                _frameGenerationSettings = settings;
+                UpdateFrameGenerationSummary();
             }
-            if (targetGames.Count == 0) return;
-
-            var gpu = GpuSelectionHelper.GetPreferredGpu(_gpuService, _componentService.Config.DefaultGpuId);
-            var capabilities = await GetCapabilitiesAsync(targetGames, gpu);
-            var sharedCapabilities = BuildSharedFrameGenerationCapabilities(capabilities);
-
-            var dialog = new FrameGenerationSettingsWindow(this, sharedCapabilities, _frameGenerationSettings, gpu);
-            var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
-            if (settings == null) return;
-
-            _frameGenerationSettings = settings;
-            UpdateFrameGenerationSummary();
+            catch (Exception ex)
+            {
+                await new ConfirmDialog(this, GetResourceString("TxtFrameGeneration", "Frame Generation"),
+                    UserErrorFormatter.Format(GetResourceString("TxtBulkFrameGenErrorFormat",
+                        "Could not configure frame generation:\n{0}"), ex)).ShowDialog<object>(this);
+            }
         }
-        catch (Exception ex)
+        catch (Exception handlerException)
         {
-            await new ConfirmDialog(this, "Frame Generation",
-                $"Could not configure frame generation:\n{ex.Message}").ShowDialog<object>(this);
+            SafeFireAndForget.Report(handlerException, context: nameof(BtnFrameGeneration_Click));
         }
     }
 
@@ -94,7 +102,7 @@ public partial class BulkInstallWindow
         {
             var detected = await Task.Run(() =>
             {
-                var service = new FrameGenerationConfigurationService();
+                var service = _viewServices.FrameGeneration;
                 return missing.Select(game => (game.InstallPath, Caps: service.DetectCapabilities(game, gpu))).ToList();
             });
             foreach (var (path, caps) in detected)
@@ -150,7 +158,7 @@ public partial class BulkInstallWindow
             : GetFrameGenerationRouteSummary(_frameGenerationSettings.Route);
         var output = GetFrameGenerationOutputSummary(_frameGenerationSettings.Output);
         var multiplier = _frameGenerationSettings.MultiFrameMode == MultiFrameGenerationMode.Auto
-            ? "Auto"
+            ? Resource("TxtOptionAuto", "Auto")
             : _frameGenerationSettings.MultiFrameMode.ToString().Replace("X", "x");
 
         selection.Text = _frameGenerationSettings.Route == FrameGenerationRoute.Disabled ? route : $"{output} {multiplier}";
@@ -172,12 +180,12 @@ public partial class BulkInstallWindow
 
     private static string GetFrameGenerationOutputSummary(FrameGenerationOutput output) => output switch
     {
-        FrameGenerationOutput.Auto => "Auto",
-        FrameGenerationOutput.FsrFg => "FSR FG",
-        FrameGenerationOutput.XeFg => "Intel XeFG",
-        FrameGenerationOutput.Nukem => "Nukem FSR3 FG",
-        FrameGenerationOutput.DlssG => "DLSS-G",
-        FrameGenerationOutput.DlssGWithNvngx => "DLSS-G + NvNGX",
+        FrameGenerationOutput.Auto => Resource("TxtOptionAuto", "Auto"),
+        FrameGenerationOutput.FsrFg => Resource("TxtFgOutputFsrFg", "FSR FG"),
+        FrameGenerationOutput.XeFg => Resource("TxtFgOutputXeFg", "Intel XeFG"),
+        FrameGenerationOutput.Nukem => Resource("TxtFgOutputNukem", "Nukem FSR3 FG"),
+        FrameGenerationOutput.DlssG => Resource("TxtFgOutputDlssG", "DLSS-G"),
+        FrameGenerationOutput.DlssGWithNvngx => Resource("TxtFgOutputDlssGWithNvngx", "DLSS-G + NvNGX"),
         _ => output.ToString()
     };
 
@@ -223,7 +231,7 @@ public partial class BulkInstallWindow
 
         // Add "None" option
         var noneStack = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6 };
-        noneStack.Children.Add(new TextBlock { Text = "None", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+        noneStack.Children.Add(new TextBlock { Text = Resource("TxtOptionNone", "None"), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
         cmb.Items.Add(new ComboBoxItem { Content = noneStack, Tag = "none" });
 
         // Add available versions
@@ -245,7 +253,7 @@ public partial class BulkInstallWindow
                     CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(5, 1),
                     Margin = new Thickness(0, 0, 4, 0),
-                    Child = new TextBlock { Text = "LATEST", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }
+                    Child = new TextBlock { Text = Resource("TxtLatestBadge", "LATEST"), FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }
                 };
                 stack.Children.Add(badge);
             }
@@ -257,7 +265,7 @@ public partial class BulkInstallWindow
                     CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(5, 1),
                     Margin = new Thickness(0, 0, 4, 0),
-                    Child = new TextBlock { Text = "CUSTOM", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }
+                    Child = new TextBlock { Text = Resource("TxtCustomBadge", "CUSTOM"), FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }
                 };
                 stack.Children.Add(badge);
             }
@@ -397,7 +405,7 @@ public partial class BulkInstallWindow
         if (cmb == null) return;
 
         cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
+        cmb.Items.Add(new ComboBoxItem { Content = Resource("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
 
         var versions = _componentService.OptiPatcherAvailableVersions;
         foreach (var ver in versions)
@@ -431,7 +439,7 @@ public partial class BulkInstallWindow
         if (cmb == null) return;
 
         cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
+        cmb.Items.Add(new ComboBoxItem { Content = Resource("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
 
         var versions = _componentService.FakenvapiAvailableVersions;
         foreach (var ver in versions)
@@ -440,7 +448,7 @@ public partial class BulkInstallWindow
             cmb.Items.Add(BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
         }
 
-        cmb.Items.Add(ComboActionItemHelper.Build(this, "Manage versions\u2026", "__manage__"));
+        cmb.Items.Add(ComboActionItemHelper.Build(this, GetResourceString("TxtManageVersionsEllipsis", "Manage versions\u2026"), "__manage__"));
 
         // Pre-select configured default
         var savedFakenvapi = _componentService.Config.DefaultFakenvapiVersion;
@@ -474,7 +482,7 @@ public partial class BulkInstallWindow
         if (cmb == null) return;
 
         cmb.Items.Clear();
-        cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
+        cmb.Items.Add(new ComboBoxItem { Content = Resource("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
 
         var versions = _componentService.GetDownloadedNukemFGVersions();
         foreach (var ver in versions)
@@ -482,7 +490,7 @@ public partial class BulkInstallWindow
             cmb.Items.Add(new ComboBoxItem { Content = ver, Tag = ver });
         }
 
-        cmb.Items.Add(ComboActionItemHelper.Build(this, "Manage versions\u2026", "__manage__"));
+        cmb.Items.Add(ComboActionItemHelper.Build(this, GetResourceString("TxtManageVersionsEllipsis", "Manage versions\u2026"), "__manage__"));
 
         // Pre-select configured default
         var savedNukemFG = _componentService.Config.DefaultNukemFGVersion;

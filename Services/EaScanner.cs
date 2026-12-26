@@ -53,7 +53,7 @@ public class EaScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[EA] Error scanning registry: {ex.Message}");
+            AppLogger.Shared.Warn($"[EA] Error scanning registry: {ex.Message}");
         }
 
         return games;

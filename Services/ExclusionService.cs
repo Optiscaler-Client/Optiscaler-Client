@@ -69,7 +69,7 @@ public class ExclusionService
         {
             // An invalid pattern must be skipped rather than kept: IsExcluded would otherwise
             // throw on every game and abort the whole scan.
-            System.Diagnostics.Debug.WriteLine($"[ExclusionService] Invalid PathRegex '{pattern}': {ex.Message}");
+            ServiceLog.Log($"[ExclusionService] Invalid PathRegex '{pattern}': {ex.Message}");
             return null;
         }
     }

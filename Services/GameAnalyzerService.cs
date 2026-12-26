@@ -24,19 +24,42 @@ namespace OptiscalerClient.Services;
 
 public class GameAnalyzerService
 {
-    private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
+    private readonly IDiagnosticSink _diagnostics;
     // Resolved only when an incomplete install actually needs recovery: GameInstallationService
     // re-analyzes through AppServices.Analyzer, so resolving it in the constructor would cycle.
     private readonly Func<GameInstallationService> _installations;
+    private readonly IAppDataRoot _appDataRoot;
+    private readonly AnalysisRuntimeState _state;
+    private readonly string _diskCachePath;
+    private readonly string[] _legacyDiskCachePaths;
+    private const string StateCacheKey = "game-analyzer.state";
 
-    public GameAnalyzerService(IDiagnosticSink? diagnostics = null, Func<GameInstallationService>? installations = null)
+    private sealed class AnalysisRuntimeState
+    {
+        internal readonly object Lock = new();
+        internal readonly Dictionary<string, ScanAnalysisCacheEntry> AnalysisCache = new(StringComparer.OrdinalIgnoreCase);
+        internal bool DiskCacheLoaded;
+    }
+
+    public GameAnalyzerService(
+        IDiagnosticSink? diagnostics = null,
+        Func<GameInstallationService>? installations = null,
+        IRuntimeState? runtimeState = null,
+        IAppDataRoot? appDataRoot = null)
     {
         _diagnostics = diagnostics ?? AppServices.Diagnostics;
         _installations = installations ?? (() => AppServices.Installations);
+        var runtime = runtimeState ?? AppServices.RuntimeState;
+        _appDataRoot = appDataRoot ?? runtime.AppDataRoot;
+        _state = runtime.Caches.GetOrCreate(StateCacheKey, () => new AnalysisRuntimeState());
+        _diskCachePath = Path.Combine(_appDataRoot.RootPath, AnalysisCacheFileName);
+        _legacyDiskCachePaths =
+        [
+            Path.Combine(_appDataRoot.RootPath, "analysis_cache.json"),
+            Path.Combine(_appDataRoot.RootPath, "analysis_cache_v2.json"),
+            Path.Combine(_appDataRoot.RootPath, "analysis_cache_v3.json")
+        ];
     }
-
-    private static readonly object _cacheLock = new();
-    private static readonly Dictionary<string, ScanAnalysisCacheEntry> _analysisCache = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] _dlssNames = new[] { "nvngx_dlss.dll" };
     private static readonly string[] _dlssFrameGenNames = new[] { "nvngx_dlssg.dll" };
@@ -83,14 +106,6 @@ public class GameAnalyzerService
     // survive the update for every game whose folder didn't change (v2: FSR upscaler tiering,
     // v3: HasAntiCheat, v4: FSR4 swap / NR bridge / dlssg_for_sm86 / DLSS-NR-on-AMD flags).
     internal const string AnalysisCacheFileName = "analysis_cache_v4.json";
-    private static readonly string _diskCachePath = Path.Combine(AppPaths.GetAppDataRoot(), AnalysisCacheFileName);
-    private static readonly string[] _legacyDiskCachePaths =
-    {
-        Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache.json"),
-        Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v2.json"),
-        Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v3.json")
-    };
-    private static volatile bool _diskCacheLoaded = false;
 
     static GameAnalyzerService()
     {
@@ -110,7 +125,11 @@ public class GameAnalyzerService
         _allTargetFileNames.Add(_amdNrBridgeMarkerName);
     }
 
-    public static void InvalidateCacheForPath(string? installPath)
+    /// <summary>Legacy static entry point forwarded to the shared runtime analyzer.</summary>
+    public static void InvalidateCacheForPath(string? installPath) =>
+        AppServices.Analyzer.InvalidateCachedPath(installPath);
+
+    public void InvalidateCachedPath(string? installPath)
     {
         if (string.IsNullOrWhiteSpace(installPath))
             return;
@@ -125,9 +144,9 @@ public class GameAnalyzerService
             normalized = installPath;
         }
 
-        lock (_cacheLock)
+        lock (_state.Lock)
         {
-            _analysisCache.Remove(normalized);
+            _state.AnalysisCache.Remove(normalized);
         }
     }
 
@@ -530,11 +549,11 @@ public class GameAnalyzerService
             .Concat(manifest.FilesCreated.Select(f => f.RelativePath))
             .Concat(manifest.FilesOverwritten.Select(f => f.RelativePath));
 
-    private static bool TryApplyCachedAnalysis(Game game, string installPath, DateTime directoryWriteStamp)
+    private bool TryApplyCachedAnalysis(Game game, string installPath, DateTime directoryWriteStamp)
     {
-        lock (_cacheLock)
+        lock (_state.Lock)
         {
-            if (!_analysisCache.TryGetValue(installPath, out var cached))
+            if (!_state.AnalysisCache.TryGetValue(installPath, out var cached))
                 return false;
 
             if (cached.DirectoryWriteStampUtc != directoryWriteStamp)
@@ -545,12 +564,12 @@ public class GameAnalyzerService
         }
     }
 
-    private static void SaveAnalysisCache(Game game, string installPath, DateTime directoryWriteStamp)
+    private void SaveAnalysisCache(Game game, string installPath, DateTime directoryWriteStamp)
     {
         var snapshot = ScanAnalysisCacheEntry.FromGame(game, directoryWriteStamp);
-        lock (_cacheLock)
+        lock (_state.Lock)
         {
-            _analysisCache[installPath] = snapshot;
+            _state.AnalysisCache[installPath] = snapshot;
         }
     }
 
@@ -698,12 +717,15 @@ public class GameAnalyzerService
         return result;
     }
 
-    public static void LoadCacheFromDisk()
+    /// <summary>Legacy static entry point forwarded to the shared runtime analyzer.</summary>
+    public static void LoadCacheFromDisk() => AppServices.Analyzer.LoadAnalysisCacheFromDisk();
+
+    public void LoadAnalysisCacheFromDisk()
     {
-        lock (_cacheLock)
+        lock (_state.Lock)
         {
-            if (_diskCacheLoaded) return;
-            _diskCacheLoaded = true;
+            if (_state.DiskCacheLoaded) return;
+            _state.DiskCacheLoaded = true;
 
             try
             {
@@ -715,7 +737,7 @@ public class GameAnalyzerService
                 if (loaded == null) return;
 
                 foreach (var kv in loaded)
-                    _analysisCache[kv.Key] = kv.Value;
+                    _state.AnalysisCache[kv.Key] = kv.Value;
 
                 AppServices.Diagnostics.Log($"[Analyzer] Loaded {loaded.Count} cached entries from disk.");
             }
@@ -726,14 +748,17 @@ public class GameAnalyzerService
         }
     }
 
-    public static void FlushCacheToDisk()
+    /// <summary>Legacy static entry point forwarded to the shared runtime analyzer.</summary>
+    public static void FlushCacheToDisk() => AppServices.Analyzer.FlushAnalysisCacheToDisk();
+
+    public void FlushAnalysisCacheToDisk()
     {
         try
         {
             Dictionary<string, ScanAnalysisCacheEntry> snapshot;
-            lock (_cacheLock)
+            lock (_state.Lock)
             {
-                snapshot = new Dictionary<string, ScanAnalysisCacheEntry>(_analysisCache, StringComparer.OrdinalIgnoreCase);
+                snapshot = new Dictionary<string, ScanAnalysisCacheEntry>(_state.AnalysisCache, StringComparer.OrdinalIgnoreCase);
             }
             var dir = Path.GetDirectoryName(_diskCachePath)!;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);

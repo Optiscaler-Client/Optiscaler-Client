@@ -841,7 +841,7 @@ namespace OptiscalerClient.Views
         {
             if (!IsAnyModalVisible())
             {
-                _ = CloseAnimated();
+                SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(HandleBackAction));
                 return;
             }
 
@@ -850,7 +850,7 @@ namespace OptiscalerClient.Views
             if (TryActivateButton("BtnConfirmFolderCleanupNo")) return;
             if (TryActivateButton("BtnConfirmUninstallNo")) return;
 
-            _ = CloseAnimated();
+            SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(HandleBackAction));
         }
 
         private bool IsAnyModalVisible()

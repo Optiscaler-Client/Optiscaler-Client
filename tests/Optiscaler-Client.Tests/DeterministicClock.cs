@@ -22,7 +22,7 @@ namespace OptiscalerClient.Tests;
 /// frozen value so staleness logic no longer depends on the machine's wall clock.
 /// Also linked into the AppTests project.
 /// </summary>
-internal sealed class DeterministicClock
+internal sealed class DeterministicClock : OptiscalerClient.Services.IClock
 {
     public DateTime UtcNow { get; }
     public DateTime Now => UtcNow.ToLocalTime();

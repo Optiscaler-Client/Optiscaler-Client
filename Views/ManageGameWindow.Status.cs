@@ -366,7 +366,7 @@ namespace OptiscalerClient.Views
             if (lstComponents != null) lstComponents.ItemsSource = components;
 
             if (_game.IsOptiscalerInstalled)
-                _ = AppendFsrRuntimeEntryAsync(components, fsrDiskVersion);
+                SafeFireAndForget.Run(() => AppendFsrRuntimeEntryAsync(components, fsrDiskVersion), context: nameof(LoadComponents));
         }
 
         /// <summary>

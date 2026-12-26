@@ -37,7 +37,14 @@ public sealed class ComponentSession
         ConfigFile = dependencies.ConfigFile;
         ReleasesCacheFile = dependencies.ReleasesCacheFile;
         RenodxCacheFile = dependencies.RenodxCacheFile;
-        ConfigStore = dependencies.ConfigStore ?? new ConfigStore(ConfigFile);
+        var runtimeState = dependencies.RuntimeState ?? AppServices.RuntimeState;
+        State = runtimeState.Caches.GetOrCreate(ComponentState.CacheKey, () => new ComponentState());
+        ConfigStore = dependencies.ConfigStore ?? new ConfigStore(
+            ConfigFile,
+            new UiStateStore(Path.Combine(BaseDir, "ui-state.json")),
+            dependencies.Diagnostics,
+            dependencies.ConfigPersistencePolicy ?? AppServices.ConfigPersistence,
+            runtimeState);
         Diagnostics = dependencies.Diagnostics;
     }
 
@@ -49,6 +56,7 @@ public sealed class ComponentSession
     internal string RenodxCacheFile { get; }
     internal IConfigStore ConfigStore { get; }
     internal IDiagnosticSink Diagnostics { get; }
+    internal ComponentState State { get; }
 
     internal AppConfiguration Config { get; set; } = new();
     internal ComponentVersions LocalVersions { get; set; } = new();

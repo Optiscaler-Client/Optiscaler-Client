@@ -15,8 +15,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
-using System.Diagnostics;
 using System.IO;
+using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Helpers;
 
@@ -76,7 +76,7 @@ public sealed class AssetConfigLoader : IAssetConfigLoader
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[AssetConfigLoader] Could not read '{fileName}': {ex.Message}");
+            ServiceLog.Log($"[AssetConfigLoader] Could not read '{fileName}': {ex.Message}");
             return false;
         }
     }

@@ -53,7 +53,7 @@ public class GogScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[GOG] Error scanning registry: {ex.Message}");
+            AppLogger.Shared.Warn($"[GOG] Error scanning registry: {ex.Message}");
         }
 
         return games;

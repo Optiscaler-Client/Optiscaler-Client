@@ -3,7 +3,6 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:OptiscalerClient"
-        xmlns:converters="clr-namespace:OptiscalerClient.Converters"
         xmlns:models="clr-namespace:OptiscalerClient.Models"
         xmlns:presentation="clr-namespace:OptiscalerClient.Views.Presentation"
         mc:Ignorable="d"
@@ -20,9 +19,6 @@
         Icon="avares://OptiscalerClient/assets/icon.png">
 
     <Window.Resources>
-        <converters:NullToVisibilityConverter  x:Key="NullToVisibilityConverter"/>
-        <converters:BoolToVisibilityConverter  x:Key="BoolToVisibilityConverter"/>
-        <converters:BitmapValueConverter       x:Key="BitmapValueConverter"/>
 
         <!-- Caption button glyphs for the custom title bar -->
         <StreamGeometry x:Key="IconWindowMinimize">M20,13H4V11H20V13Z</StreamGeometry>
@@ -33,109 +29,7 @@
         </Window.Resources>
 
     <Window.Styles>
-        <!-- Window chrome buttons (custom title bar, SystemDecorations="None") -->
-        <Style Selector="Button.WindowBtn">
-            <Setter Property="Width" Value="40"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="Arrow"/>
-        </Style>
-        <Style Selector="Button.WindowBtn PathIcon">
-            <Setter Property="Width" Value="11"/>
-            <Setter Property="Height" Value="11"/>
-        </Style>
-        <Style Selector="Button.WindowBtn /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{StaticResource BrTextSecondary}"/>
-        </Style>
-        <Style Selector="Button.WindowBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
-        </Style>
-        <Style Selector="Button.WindowBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrBorderSubtle}"/>
-        </Style>
-        <Style Selector="Button.WindowBtn.Close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#E5484D"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-        </Style>
-        <Style Selector="Button.WindowBtn.Close:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#C53B40"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-        </Style>
 
-        <Style Selector="RadioButton.NavBtnStyle">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource BrTextSecondary}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Height" Value="48"/>
-            <Setter Property="Width" Value="48"/>
-            <Setter Property="Margin" Value="0,4"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontFamily" Value="{StaticResource FontIcons}"/>
-            <Setter Property="FontSize" Value="20"/>
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Name="RootBorder" Background="{TemplateBinding Background}" CornerRadius="8">
-                        <Grid>
-                            <Border Name="Indicator" Width="3" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{StaticResource BrAccent}" IsVisible="False" CornerRadius="1.5" Margin="2,0,0,0"/>
-                            <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource FontIcons}" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{TemplateBinding ToolTip.Tip}"/>
-                        </Grid>
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <!-- Contextual "?" button in view headers: opens the related Help page (Tag = help page id) -->
-        <Style Selector="Button.ContextHelpBtn">
-            <Setter Property="Width" Value="34"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Background" Value="{StaticResource BrBgSurface}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
-            <Setter Property="Foreground" Value="{StaticResource BrTextSecondary}"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}">
-                        <PathIcon Data="{StaticResource Icon.Help}" Width="15" Height="15" Foreground="{TemplateBinding Foreground}"/>
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="Button.ContextHelpBtn:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
-            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
-        </Style>
-        <Style Selector="RadioButton.NavBtnStyle:checked /template/ Border#Indicator">
-            <Setter Property="IsVisible" Value="True"/>
-        </Style>
-        <Style Selector="RadioButton.NavBtnStyle:checked">
-            <Setter Property="Foreground" Value="{StaticResource BrAccent}"/>
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-        </Style>
-        <Style Selector="RadioButton.NavBtnStyle:pointerover">
-            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
-            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <!-- Gamepad / keyboard focus ring for sidebar nav buttons.
-             Inset BoxShadow is never clipped by parent containers. -->
-        <Style Selector="RadioButton.NavBtnStyle:focus /template/ Border#RootBorder">
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-            <Setter Property="BoxShadow" Value="inset 0 0 0 2 #8B73F8"/>
-        </Style>
-        <Style Selector="RadioButton.NavBtnStyle:checked:focus /template/ Border#RootBorder">
-            <Setter Property="BoxShadow" Value="inset 0 0 0 2 #9D88FF"/>
-        </Style>
 
         <!-- Organize mode: hide action buttons, show edit controls via ListBox class -->
         <Style Selector="ListBox#LstGames ListBoxItem StackPanel.EditModePanel">
@@ -232,37 +126,12 @@
             </Style.Animations>
         </Style>
 
-        <!-- Focusable card wrapper for gamepad-navigable settings rows whose
-             interactive control (e.g. ToggleSwitch) doesn't reliably report
-             IsFocused on itself when reached via simulated Tab — see
-             gamepad_implementation_log.md, section 13/20. Scoped to the class
-             (not :is(Control)) to avoid touching the window's existing
-             Button/RadioButton/ListBoxItem focus-ring styles. -->
-        <Style Selector="Border.InteractiveOption">
-            <Setter Property="FocusAdorner" Value="{x:Null}"/>
-            <Setter Property="Focusable" Value="True"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
-                    <BrushTransition Property="Background" Duration="0:0:0.15"/>
-                </Transitions>
-            </Setter>
-        </Style>
 
         <!-- Use CardOption for items that should have a background even when not focused -->
         <Style Selector="Border.CardOption">
-            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
-            <Setter Property="BoxShadow" Value="0 4 16 -4 #35000000"/>
+            <Setter Property="BoxShadow" Value="{StaticResource BrShadowCardBase}"/>
         </Style>
 
-        <Style Selector="Border.InteractiveOption:focus">
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-        </Style>
 
         <!-- Game card gamepad focus ring — v2.
              The generic "ListBoxItem:focus /template/ ContentPresenter" rule in
@@ -345,16 +214,20 @@
             <!-- Custom title bar (SystemDecorations="None"): drag to move, double click to maximize -->
             <Grid Name="TitleBar" DockPanel.Dock="Top" Height="38" Background="Transparent" ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="0,0,6,0" VerticalAlignment="Center">
-                <Button Name="BtnWindowMinimize" Classes="WindowBtn" ToolTip.Tip="{DynamicResource TxtWindowMinimize}">
+                <Button Name="BtnWindowMinimize" Classes="WindowBtn" ToolTip.Tip="{DynamicResource TxtWindowMinimize}"
+        AutomationProperties.Name="{DynamicResource TxtWindowMinimize}">
                     <PathIcon Data="{StaticResource IconWindowMinimize}"/>
                 </Button>
-                <Button Name="BtnWindowMaximize" Classes="WindowBtn">
+                <Button Name="BtnWindowMaximize" Classes="WindowBtn"
+        ToolTip.Tip="{DynamicResource TxtWindowMaximize}"
+        AutomationProperties.Name="{DynamicResource TxtWindowMaximize}">
                     <Panel>
                         <PathIcon Name="IconWindowMaximizeGlyph" Data="{StaticResource IconWindowMaximize}"/>
                         <PathIcon Name="IconWindowRestoreGlyph" Data="{StaticResource IconWindowRestore}" IsVisible="False"/>
                     </Panel>
                 </Button>
-                <Button Name="BtnWindowClose" Classes="WindowBtn Close" ToolTip.Tip="{DynamicResource TxtWindowClose}">
+                <Button Name="BtnWindowClose" Classes="WindowBtn Close" ToolTip.Tip="{DynamicResource TxtWindowClose}"
+        AutomationProperties.Name="{DynamicResource TxtWindowClose}">
                     <PathIcon Data="{StaticResource IconWindowClose}"/>
                 </Button>
             </StackPanel>
@@ -387,12 +260,12 @@
 
 
              <!-- SCANNING MODAL OVERLAY (Sits on top of EVERYTHING in column 1) -->
-             <Grid Name="OverlayScanning" Background="#B2000000" IsVisible="False" ZIndex="100">
+             <Grid Name="OverlayScanning" Background="{StaticResource BrScrimDeep2}" IsVisible="False" ZIndex="100">
                 <Border Background="{StaticResource BrBgElevated}"
                         BorderBrush="{StaticResource BrAccent}"
                         BorderThickness="1"
                         CornerRadius="{StaticResource RadiusLarge}"
-                        BoxShadow="0 24 64 -8 #CC000000"
+                        BoxShadow="{StaticResource BrShadowWindowDeep}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Padding="60,50">
@@ -426,7 +299,7 @@
                      BorderBrush="{StaticResource BrAccent}"
                      BorderThickness="1"
                      CornerRadius="{StaticResource RadiusMedium}"
-                     BoxShadow="0 8 32 -4 #90000000, 0 0 16 0 #208B73F8"
+                     BoxShadow="{StaticResource BrShadowGlow}"
                      Padding="14,10"
                      IsVisible="False"
                      ZIndex="200">
@@ -463,7 +336,7 @@
                      BorderBrush="{StaticResource BrBorderSubtle}"
                      BorderThickness="1"
                      CornerRadius="{StaticResource RadiusMedium}"
-                     BoxShadow="0 8 24 -4 #80000000"
+                     BoxShadow="{StaticResource BrShadowPopup}"
                      Padding="12,8"
                      IsVisible="False"
                      ZIndex="210">
@@ -485,12 +358,12 @@
         </Panel>
 
         <!-- LOADING RESOURCES OVERLAY (covers full window while version data is being fetched) -->
-        <Grid Name="OverlayLoading" Grid.ColumnSpan="2" Background="#CC000000" IsVisible="False" ZIndex="500">
+        <Grid Name="OverlayLoading" Grid.ColumnSpan="2" Background="{StaticResource BrOverlayDark}" IsVisible="False" ZIndex="500">
             <Border Background="{StaticResource BrBgElevated}"
                     BorderBrush="{StaticResource BrAccent}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource RadiusLarge}"
-                    BoxShadow="0 24 64 -8 #CC000000"
+                    BoxShadow="{StaticResource BrShadowWindowDeep}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Padding="60,50">
@@ -517,7 +390,7 @@
         <!-- VIRTUAL KEYBOARD OVERLAY -->
         <Border Name="VirtualKeyboardOverlay"
                 Grid.ColumnSpan="2"
-                Background="#C0000000"
+                Background="{StaticResource BrOverlayMedium}"
                 IsVisible="False"
                 ZIndex="9998">
             <Border Background="{StaticResource BrBgElevated}"
@@ -527,7 +400,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Padding="24"
-                    BoxShadow="0 16 64 0 #C0000000">
+                    BoxShadow="{StaticResource BrShadowOverlay}">
                 <StackPanel Spacing="16">
                     <TextBlock Text="VIRTUAL KEYBOARD"
                                FontFamily="{StaticResource FontPrimary}"
@@ -563,19 +436,19 @@
                             <TextBlock Text="Select" Foreground="{StaticResource BrTextPrimary}" VerticalAlignment="Center" FontSize="14"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Border Background="#E05252" CornerRadius="12" Width="24" Height="24">
+                            <Border Background="{StaticResource BrErrorBright}" CornerRadius="12" Width="24" Height="24">
                                 <TextBlock Text="B" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
                             </Border>
                             <TextBlock Text="Close" Foreground="{StaticResource BrTextPrimary}" VerticalAlignment="Center" FontSize="14"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Border Background="#4DA6FF" CornerRadius="12" Width="24" Height="24">
+                            <Border Background="{StaticResource BrBlueBright}" CornerRadius="12" Width="24" Height="24">
                                 <TextBlock Text="X" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
                             </Border>
                             <TextBlock Text="Backspace" Foreground="{StaticResource BrTextPrimary}" VerticalAlignment="Center" FontSize="14"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Border Background="#FFB347" CornerRadius="12" Width="24" Height="24">
+                            <Border Background="{StaticResource BrOrangeLight}" CornerRadius="12" Width="24" Height="24">
                                 <TextBlock Text="Y" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
                             </Border>
                             <TextBlock Text="Space" Foreground="{StaticResource BrTextPrimary}" VerticalAlignment="Center" FontSize="14"/>
@@ -588,7 +461,7 @@
         <!-- Dim backdrop shown behind child dialogs -->
         <Border Name="DimOverlay"
                 Grid.ColumnSpan="2"
-                Background="#A0000000"
+                Background="{StaticResource BrScrimStrong}"
                 IsVisible="False"
                 ZIndex="9999"/>
     </Grid>

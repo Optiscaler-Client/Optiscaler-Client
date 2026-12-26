@@ -275,10 +275,11 @@ namespace OptiscalerClient.Views
                 RefreshInstallActionAvailability();
                 NeedsScan = true;
                 LoadComponents();
-                _ = ShowToastAsync(string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag));
+                SafeFireAndForget.Run(() => ShowToastAsync(string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag)), context: nameof(ExecuteHelixSRInstallAsync));
                 await ConfirmDialog.VerifyIniAfterInstallAsync(this,
                     AppServices.Installations.DetermineInstallDirectory(_game) ?? _game.InstallPath);
-                await new ConfirmDialog(this, "HelixSR", string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag)).ShowDialog<object>(this);
+                await new ConfirmDialog(this, GetResourceString("TxtHelixSRTitle", "HelixSR"),
+                    string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag)).ShowDialog<object>(this);
             }
             catch (Exception hexEx)
             {
@@ -287,7 +288,7 @@ namespace OptiscalerClient.Views
                     var bdProgress = this.FindControl<Border>("BdProgress");
                     if (bdProgress != null) bdProgress.IsVisible = false;
                 });
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), hexEx.Message).ShowDialog<object>(this);
+                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), UserErrorFormatter.Describe(hexEx)).ShowDialog<object>(this);
             }
         }
     }

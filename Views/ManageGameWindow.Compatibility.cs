@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
@@ -90,12 +91,12 @@ namespace OptiscalerClient.Views
             if (pnlFetching != null) pnlFetching.IsVisible = false;
             StopWikiFetchingAnimation();
 
-            var compatService = new CompatibilityListService();
+            var compatService = _viewServices.CompatibilityList;
             if (!compatService.TryGetForGame(_game.Name, out var entry) || entry == null)
             {
                 pnlFound.IsVisible = false;
                 _compatEntry = null;
-                if (CompatibilityListService.IsRefreshInProgress)
+                if (_viewServices.CompatibilityList.IsRefreshInProgress)
                 {
                     ShowCompatibilityListFetchingState();
                 }
@@ -126,7 +127,7 @@ namespace OptiscalerClient.Views
                 if (pnlWikiFetching != null) pnlWikiFetching.IsVisible = true;
                 StartWikiFetchingAnimation();
             }
-            if (hasWikiPage) _ = PopulateWikiDetailsAsync(compatService, entry, hadCachedDetails: cachedWikiDetails != null);
+            if (hasWikiPage) SafeFireAndForget.Run(() => PopulateWikiDetailsAsync(compatService, entry, hadCachedDetails: cachedWikiDetails != null), context: nameof(PopulateCompatibilitySidebar));
             pnlNotFound.IsVisible = false;
             pnlFound.IsVisible = true;
 
@@ -447,123 +448,134 @@ namespace OptiscalerClient.Views
 
         private async void BtnToggleCompatSidebar_Click(object? sender, RoutedEventArgs e)
         {
-            var sidebar = this.FindControl<Border>("PnlCompatSidebar");
-            var header = this.FindControl<Grid>("PnlCompatSidebarHeader");
-            var titleText = this.FindControl<TextBlock>("TxtCompatSidebarTitleText");
-            var scrollViewer = this.FindControl<ScrollViewer>("ScrollCompatSidebar");
-            var toggleBtn = this.FindControl<Button>("BtnToggleCompatSidebar");
-            var toggleIcon = this.FindControl<TextBlock>("TxtCompatSidebarToggleIcon");
-            var titleIcon = this.FindControl<TextBlock>("TxtCompatSidebarClipboardIcon");
-            var btnIcon = this.FindControl<TextBlock>("TxtCompatSidebarBtnClipboardIcon");
-            var collapsedLinks = this.FindControl<StackPanel>("PnlCompatSidebarCollapsedLinks");
-            if (sidebar == null) return;
-
-            var toggleVersion = ++_compatSidebarToggleVersion;
-            _compatSidebarCollapsed = !_compatSidebarCollapsed;
-
-            if (toggleIcon != null) toggleIcon.Text = _compatSidebarCollapsed ? "›" : "‹";
-            if (toggleBtn != null)
-                ToolTip.SetTip(toggleBtn, GetResourceString(
-                    _compatSidebarCollapsed ? "TxtCompatSidebarExpand" : "TxtCompatSidebarCollapse",
-                    _compatSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"));
-
-            if (_compatSidebarCollapsed)
+            try
             {
-                // Hide content immediately — no fade needed on the way out, only the reflow while
-                // expanding looks bad.
-                if (titleText != null) { titleText.Opacity = 0; titleText.IsVisible = false; }
-                if (scrollViewer != null) { scrollViewer.Opacity = 0; scrollViewer.IsVisible = false; }
-                sidebar.Width = CompatSidebarCollapsedWidth;
+                var sidebar = this.FindControl<Border>("PnlCompatSidebar");
+                var header = this.FindControl<Grid>("PnlCompatSidebarHeader");
+                var titleText = this.FindControl<TextBlock>("TxtCompatSidebarTitleText");
+                var scrollViewer = this.FindControl<ScrollViewer>("ScrollCompatSidebar");
+                var toggleBtn = this.FindControl<Button>("BtnToggleCompatSidebar");
+                var toggleIcon = this.FindControl<TextBlock>("TxtCompatSidebarToggleIcon");
+                var titleIcon = this.FindControl<TextBlock>("TxtCompatSidebarClipboardIcon");
+                var btnIcon = this.FindControl<TextBlock>("TxtCompatSidebarBtnClipboardIcon");
+                var collapsedLinks = this.FindControl<StackPanel>("PnlCompatSidebarCollapsedLinks");
+                if (sidebar == null) return;
 
-                // The title column ("*") still claims its layout share even with the title
-                // hidden, so the Auto-sized button column sits pinned to the right edge — make
-                // the button span both columns and center itself so it lands mid-rail instead.
-                if (header != null) header.Margin = new Thickness(0, 14, 0, 10);
+                var toggleVersion = ++_compatSidebarToggleVersion;
+                _compatSidebarCollapsed = !_compatSidebarCollapsed;
+
+                if (toggleIcon != null) toggleIcon.Text = _compatSidebarCollapsed ? "›" : "‹";
                 if (toggleBtn != null)
                 {
-                    Grid.SetColumn(toggleBtn, 0);
-                    Grid.SetColumnSpan(toggleBtn, 2);
-                    toggleBtn.HorizontalAlignment = HorizontalAlignment.Center;
+                    var toggleLabel = GetResourceString(
+                        _compatSidebarCollapsed ? "TxtCompatSidebarExpand" : "TxtCompatSidebarCollapse",
+                        _compatSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar");
+                    ToolTip.SetTip(toggleBtn, toggleLabel);
+                    AutomationProperties.SetName(toggleBtn, toggleLabel);
                 }
 
-                // Merge: the title's clipboard icon shrinks/fades toward the button while the
-                // button's own copy grows/fades in to take its place, reading as one icon
-                // travelling into the button rather than two icons swapping.
-                if (titleIcon != null)
+                if (_compatSidebarCollapsed)
                 {
-                    titleIcon.Opacity = 0;
-                    titleIcon.RenderTransform = TransformOperations.Parse("translateX(14px) scale(0.5)");
-                }
-                if (btnIcon != null)
-                {
-                    btnIcon.IsVisible = true;
-                    btnIcon.Opacity = 1;
-                    btnIcon.RenderTransform = TransformOperations.Parse("translateX(0px) scale(1)");
-                }
+                    // Hide content immediately — no fade needed on the way out, only the reflow while
+                    // expanding looks bad.
+                    if (titleText != null) { titleText.Opacity = 0; titleText.IsVisible = false; }
+                    if (scrollViewer != null) { scrollViewer.Opacity = 0; scrollViewer.IsVisible = false; }
+                    sidebar.Width = CompatSidebarCollapsedWidth;
 
-                // Same reveal-after-settle treatment as the title text on expand: the collapsed
-                // rail's own quick-link icons only get their fade-in once the width has actually
-                // reached CompatSidebarCollapsedWidth, instead of getting wipe-revealed mid-shrink.
-                if (collapsedLinks != null)
+                    // The title column ("*") still claims its layout share even with the title
+                    // hidden, so the Auto-sized button column sits pinned to the right edge — make
+                    // the button span both columns and center itself so it lands mid-rail instead.
+                    if (header != null) header.Margin = new Thickness(0, 14, 0, 10);
+                    if (toggleBtn != null)
+                    {
+                        Grid.SetColumn(toggleBtn, 0);
+                        Grid.SetColumnSpan(toggleBtn, 2);
+                        toggleBtn.HorizontalAlignment = HorizontalAlignment.Center;
+                    }
+
+                    // Merge: the title's clipboard icon shrinks/fades toward the button while the
+                    // button's own copy grows/fades in to take its place, reading as one icon
+                    // travelling into the button rather than two icons swapping.
+                    if (titleIcon != null)
+                    {
+                        titleIcon.Opacity = 0;
+                        titleIcon.RenderTransform = TransformOperations.Parse("translateX(14px) scale(0.5)");
+                    }
+                    if (btnIcon != null)
+                    {
+                        btnIcon.IsVisible = true;
+                        btnIcon.Opacity = 1;
+                        btnIcon.RenderTransform = TransformOperations.Parse("translateX(0px) scale(1)");
+                    }
+
+                    // Same reveal-after-settle treatment as the title text on expand: the collapsed
+                    // rail's own quick-link icons only get their fade-in once the width has actually
+                    // reached CompatSidebarCollapsedWidth, instead of getting wipe-revealed mid-shrink.
+                    if (collapsedLinks != null)
+                    {
+                        await Task.Delay(AnimationHelper.GetPanelAnimationDuration());
+                        if (toggleVersion != _compatSidebarToggleVersion) return;
+                        collapsedLinks.IsVisible = true;
+                        collapsedLinks.Opacity = 1;
+                    }
+                }
+                else
                 {
-                    await Task.Delay(AnimationHelper.GetPanelAnimationDuration());
-                    if (toggleVersion != _compatSidebarToggleVersion) return;
-                    collapsedLinks.IsVisible = true;
-                    collapsedLinks.Opacity = 1;
+                    if (collapsedLinks != null) { collapsedLinks.Opacity = 0; collapsedLinks.IsVisible = false; }
+                    sidebar.Width = CompatSidebarExpandedWidth;
+
+                    if (header != null) header.Margin = new Thickness(16, 14, 10, 10);
+                    if (toggleBtn != null)
+                    {
+                        Grid.SetColumn(toggleBtn, 1);
+                        Grid.SetColumnSpan(toggleBtn, 1);
+                        toggleBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    }
+
+                    // Reverse the merge: the button's icon shrinks/fades back out while the title's
+                    // copy grows/fades back in beside the title text.
+                    if (titleIcon != null)
+                    {
+                        titleIcon.Opacity = 1;
+                        titleIcon.RenderTransform = TransformOperations.Parse("translateX(0px) scale(1)");
+                    }
+                    if (btnIcon != null)
+                    {
+                        btnIcon.Opacity = 0;
+                        btnIcon.RenderTransform = TransformOperations.Parse("translateX(-14px) scale(0.5)");
+                    }
+
+                    // Keep the content out of layout (IsVisible=false, not just Opacity=0) for the
+                    // whole width animation — a narrow in-between width forces the wrapped text/badges
+                    // to reflow much taller, and since it's still SizeToContent="Height", the whole
+                    // window would visibly stretch and snap back as that transient reflow happens.
+                    // Only bringing it into layout once the width has actually settled avoids that.
+                    if (scrollViewer != null || btnIcon != null || titleText != null)
+                    {
+                        await Task.Delay(AnimationHelper.GetPanelAnimationDuration());
+                        if (toggleVersion != _compatSidebarToggleVersion) return;
+                        if (scrollViewer != null)
+                        {
+                            scrollViewer.IsVisible = true;
+                            scrollViewer.Opacity = 1;
+                        }
+                        // Only reveal the title once the rail has reached full width — showing it
+                        // earlier let it get wipe-revealed by the still-animating clip, looking like
+                        // it slid in from the right over the button instead of fading in cleanly.
+                        if (titleText != null)
+                        {
+                            titleText.IsVisible = true;
+                            titleText.Opacity = 1;
+                        }
+                        // Only pull it out of layout once it's fully faded out, so the button
+                        // smoothly shrinks back down to just the arrow instead of snapping.
+                        if (btnIcon != null) btnIcon.IsVisible = false;
+                    }
                 }
             }
-            else
+            catch (Exception handlerException)
             {
-                if (collapsedLinks != null) { collapsedLinks.Opacity = 0; collapsedLinks.IsVisible = false; }
-                sidebar.Width = CompatSidebarExpandedWidth;
-
-                if (header != null) header.Margin = new Thickness(16, 14, 10, 10);
-                if (toggleBtn != null)
-                {
-                    Grid.SetColumn(toggleBtn, 1);
-                    Grid.SetColumnSpan(toggleBtn, 1);
-                    toggleBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
-                }
-
-                // Reverse the merge: the button's icon shrinks/fades back out while the title's
-                // copy grows/fades back in beside the title text.
-                if (titleIcon != null)
-                {
-                    titleIcon.Opacity = 1;
-                    titleIcon.RenderTransform = TransformOperations.Parse("translateX(0px) scale(1)");
-                }
-                if (btnIcon != null)
-                {
-                    btnIcon.Opacity = 0;
-                    btnIcon.RenderTransform = TransformOperations.Parse("translateX(-14px) scale(0.5)");
-                }
-
-                // Keep the content out of layout (IsVisible=false, not just Opacity=0) for the
-                // whole width animation — a narrow in-between width forces the wrapped text/badges
-                // to reflow much taller, and since it's still SizeToContent="Height", the whole
-                // window would visibly stretch and snap back as that transient reflow happens.
-                // Only bringing it into layout once the width has actually settled avoids that.
-                if (scrollViewer != null || btnIcon != null || titleText != null)
-                {
-                    await Task.Delay(AnimationHelper.GetPanelAnimationDuration());
-                    if (toggleVersion != _compatSidebarToggleVersion) return;
-                    if (scrollViewer != null)
-                    {
-                        scrollViewer.IsVisible = true;
-                        scrollViewer.Opacity = 1;
-                    }
-                    // Only reveal the title once the rail has reached full width — showing it
-                    // earlier let it get wipe-revealed by the still-animating clip, looking like
-                    // it slid in from the right over the button instead of fading in cleanly.
-                    if (titleText != null)
-                    {
-                        titleText.IsVisible = true;
-                        titleText.Opacity = 1;
-                    }
-                    // Only pull it out of layout once it's fully faded out, so the button
-                    // smoothly shrinks back down to just the arrow instead of snapping.
-                    if (btnIcon != null) btnIcon.IsVisible = false;
-                }
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnToggleCompatSidebar_Click));
             }
         }
 
@@ -691,14 +703,21 @@ namespace OptiscalerClient.Views
 
         private async void CmbUpscalingQuality_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (_isUpdatingUpscalingQuality || sender is not ComboBox combo
-                || combo.SelectedItem is not ComboBoxItem item
-                || item.Tag is not UpscalingQualityPreset selected)
-                return;
+            try
+            {
+                if (_isUpdatingUpscalingQuality || sender is not ComboBox combo
+                    || combo.SelectedItem is not ComboBoxItem item
+                    || item.Tag is not UpscalingQualityPreset selected)
+                    return;
 
-            if (selected == UpscalingQualityPreset.Custom)
-                _qualityCustomHandledForOpen = true;
-            await ApplyUpscalingQualitySelectionAsync(selected);
+                if (selected == UpscalingQualityPreset.Custom)
+                    _qualityCustomHandledForOpen = true;
+                await ApplyUpscalingQualitySelectionAsync(selected);
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbUpscalingQuality_SelectionChanged));
+            }
         }
 
         private void CmbUpscalingQuality_DropDownOpened(object? sender, EventArgs e)
@@ -706,14 +725,21 @@ namespace OptiscalerClient.Views
 
         private async void CmbUpscalingQuality_DropDownClosed(object? sender, EventArgs e)
         {
-            if (_isUpdatingUpscalingQuality || _qualityCustomHandledForOpen
-                || sender is not ComboBox combo
-                || combo.SelectedItem is not ComboBoxItem item
-                || item.Tag is not UpscalingQualityPreset.Custom)
-                return;
+            try
+            {
+                if (_isUpdatingUpscalingQuality || _qualityCustomHandledForOpen
+                    || sender is not ComboBox combo
+                    || combo.SelectedItem is not ComboBoxItem item
+                    || item.Tag is not UpscalingQualityPreset.Custom)
+                    return;
 
-            _qualityCustomHandledForOpen = true;
-            await ApplyUpscalingQualitySelectionAsync(UpscalingQualityPreset.Custom);
+                _qualityCustomHandledForOpen = true;
+                await ApplyUpscalingQualitySelectionAsync(UpscalingQualityPreset.Custom);
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbUpscalingQuality_DropDownClosed));
+            }
         }
 
         private async Task ApplyUpscalingQualitySelectionAsync(UpscalingQualityPreset selected)
@@ -823,60 +849,69 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var componentService = AppServices.Components;
-                var gpu = GpuSelectionHelper.GetPreferredGpu(_gpuService, componentService.Config.DefaultGpuId);
-                var dialog = new FrameGenerationSettingsWindow(this, _game, gpu);
-                var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
-                if (_isControllerModeActive)
+                try
                 {
-                    Dispatcher.UIThread.Post(() =>
+                    var componentService = AppServices.Components;
+                    var gpu = GpuSelectionHelper.GetPreferredGpu(_gpuService, componentService.Config.DefaultGpuId);
+                    var dialog = new FrameGenerationSettingsWindow(this, _game, gpu);
+                    var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
+                    if (_isControllerModeActive)
                     {
-                        this.FindControl<Button>("BtnFrameGeneration")?.Focus(NavigationMethod.Directional);
-                    }, DispatcherPriority.Input);
-                }
-                if (settings == null) return;
-
-                _game.FrameGenerationSettings = settings;
-                UpdateFrameGenerationSummary();
-
-                var needsNightly = settings.Route != FrameGenerationRoute.Disabled &&
-                    settings.Output == FrameGenerationOutput.DlssG &&
-                    settings.NvngxReplacement is FrameGenerationNvngxReplacement.Arturs or FrameGenerationNvngxReplacement.Combo;
-                if (needsNightly && !CurrentlySelectedOptiScalerVersionSupportsNvngxReplacement())
-                {
-                    if (string.IsNullOrEmpty(_optiVersionBeforeAutoNightlySwitch))
-                    {
-                        _optiVersionBeforeAutoNightlySwitch = (this.FindControl<ComboBox>("CmbOptiVersion")?.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-                        _optiBetaBeforeAutoNightlySwitch = _optiShowingBeta;
-                        _optiCustomBeforeAutoNightlySwitch = _optiShowingCustom;
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            this.FindControl<Button>("BtnFrameGeneration")?.Focus(NavigationMethod.Directional);
+                        }, DispatcherPriority.Input);
                     }
-                    _optiShowingNightly = true;
-                    _optiShowingBeta = false;
-                    _optiShowingCustom = false;
-                    UpdateOptiChannelButtons();
-                    if (_cachedComponentService != null)
-                        PopulateOptiVersionCombo(_cachedComponentService);
-                    await ShowToastAsync(GetResourceString("TxtMfgRequiresNightlyToast",
-                        "MFG with DLSS Enabler requires a Nightly OptiScaler version — switched automatically."));
-                }
-                else if (!needsNightly && !string.IsNullOrEmpty(_optiVersionBeforeAutoNightlySwitch))
-                {
-                    _optiShowingBeta = _optiBetaBeforeAutoNightlySwitch;
-                    _optiShowingCustom = _optiCustomBeforeAutoNightlySwitch;
-                    _optiShowingNightly = !_optiShowingBeta && !_optiShowingCustom;
-                    UpdateOptiChannelButtons();
-                    if (_cachedComponentService != null)
-                        PopulateOptiVersionCombo(_cachedComponentService);
-                    SelectOptiVersion(_optiVersionBeforeAutoNightlySwitch);
-                    _optiVersionBeforeAutoNightlySwitch = null;
-                }
+                    if (settings == null) return;
 
-                // Staged only — applied to disk when the user explicitly hits Install/Update.
-                RefreshInstallActionAvailability();
+                    _game.FrameGenerationSettings = settings;
+                    UpdateFrameGenerationSummary();
+
+                    var needsNightly = settings.Route != FrameGenerationRoute.Disabled &&
+                        settings.Output == FrameGenerationOutput.DlssG &&
+                        settings.NvngxReplacement is FrameGenerationNvngxReplacement.Arturs or FrameGenerationNvngxReplacement.Combo;
+                    if (needsNightly && !CurrentlySelectedOptiScalerVersionSupportsNvngxReplacement())
+                    {
+                        if (string.IsNullOrEmpty(_optiVersionBeforeAutoNightlySwitch))
+                        {
+                            _optiVersionBeforeAutoNightlySwitch = (this.FindControl<ComboBox>("CmbOptiVersion")?.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+                            _optiBetaBeforeAutoNightlySwitch = _optiShowingBeta;
+                            _optiCustomBeforeAutoNightlySwitch = _optiShowingCustom;
+                        }
+                        _optiShowingNightly = true;
+                        _optiShowingBeta = false;
+                        _optiShowingCustom = false;
+                        UpdateOptiChannelButtons();
+                        if (_cachedComponentService != null)
+                            PopulateOptiVersionCombo(_cachedComponentService);
+                        await ShowToastAsync(GetResourceString("TxtMfgRequiresNightlyToast",
+                            "MFG with DLSS Enabler requires a Nightly OptiScaler version — switched automatically."));
+                    }
+                    else if (!needsNightly && !string.IsNullOrEmpty(_optiVersionBeforeAutoNightlySwitch))
+                    {
+                        _optiShowingBeta = _optiBetaBeforeAutoNightlySwitch;
+                        _optiShowingCustom = _optiCustomBeforeAutoNightlySwitch;
+                        _optiShowingNightly = !_optiShowingBeta && !_optiShowingCustom;
+                        UpdateOptiChannelButtons();
+                        if (_cachedComponentService != null)
+                            PopulateOptiVersionCombo(_cachedComponentService);
+                        SelectOptiVersion(_optiVersionBeforeAutoNightlySwitch);
+                        _optiVersionBeforeAutoNightlySwitch = null;
+                    }
+
+                    // Staged only — applied to disk when the user explicitly hits Install/Update.
+                    RefreshInstallActionAvailability();
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, GetResourceString("TxtFrameGeneration", "Frame Generation"),
+                        UserErrorFormatter.Format(GetResourceString("TxtFrameGenApplyErrorFormat", "Could not apply frame generation configuration:\n{0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Frame Generation", $"Could not apply frame generation configuration:\n{ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnFrameGeneration_Click));
             }
         }
 
@@ -931,11 +966,11 @@ namespace OptiscalerClient.Views
             if (_isWaitingForCompatibilityRefresh) return;
 
             _isWaitingForCompatibilityRefresh = true;
-            CompatibilityListService.RefreshCompleted += CompatibilityListService_RefreshCompleted;
+            _viewServices.CompatibilityList.RefreshCompleted += CompatibilityListService_RefreshCompleted;
 
             // The refresh can finish between the state check above and event subscription.
             // Re-run the lookup in that case instead of leaving the loading card visible.
-            if (!CompatibilityListService.IsRefreshInProgress)
+            if (!_viewServices.CompatibilityList.IsRefreshInProgress)
                 CompatibilityListService_RefreshCompleted(null, EventArgs.Empty);
         }
 
@@ -952,7 +987,7 @@ namespace OptiscalerClient.Views
         private void StopWaitingForCompatibilityRefresh()
         {
             if (!_isWaitingForCompatibilityRefresh) return;
-            CompatibilityListService.RefreshCompleted -= CompatibilityListService_RefreshCompleted;
+            _viewServices.CompatibilityList.RefreshCompleted -= CompatibilityListService_RefreshCompleted;
             _isWaitingForCompatibilityRefresh = false;
         }
 

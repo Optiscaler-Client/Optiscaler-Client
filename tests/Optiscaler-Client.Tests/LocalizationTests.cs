@@ -175,6 +175,72 @@ public class LocalizationTests
             string.Join(", ", missing.OrderBy(entry => entry, StringComparer.Ordinal)));
     }
 
+    /// <summary>
+    /// help-pages.json drives the Help UI: every property ending in "Key" (titleKey, contentKey,
+    /// labelKey, textKey, linkLabelKey, ...) must resolve in English and in every language, and
+    /// the four formerly untitled About-page sections must keep their localized titles wired up.
+    /// </summary>
+    [Fact]
+    public void HelpPageKeyReferencesExistInEnglishAndAllLanguages()
+    {
+        var sourceRoot = FindSourceRoot();
+        var helpPagesPath = Path.Combine(sourceRoot, "assets", "configs", "help-pages.json");
+        Assert.True(File.Exists(helpPagesPath), $"Missing {helpPagesPath}");
+
+        var references = new List<(string Path, string Key)>();
+        void Walk(System.Text.Json.JsonElement element, string trail)
+        {
+            switch (element.ValueKind)
+            {
+                case System.Text.Json.JsonValueKind.Object:
+                    foreach (var property in element.EnumerateObject())
+                    {
+                        var childTrail = $"{trail}.{property.Name}";
+                        if (property.Name.EndsWith("Key", StringComparison.Ordinal))
+                        {
+                            Assert.Equal(System.Text.Json.JsonValueKind.String, property.Value.ValueKind);
+                            var key = property.Value.GetString();
+                            if (!string.IsNullOrWhiteSpace(key))
+                                references.Add((childTrail, key));
+                        }
+                        else
+                        {
+                            Walk(property.Value, childTrail);
+                        }
+                    }
+                    break;
+                case System.Text.Json.JsonValueKind.Array:
+                    var index = 0;
+                    foreach (var item in element.EnumerateArray())
+                        Walk(item, $"{trail}[{index++}]");
+                    break;
+            }
+        }
+
+        using (var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(helpPagesPath)))
+            Walk(document.RootElement, "root");
+
+        Assert.NotEmpty(references);
+        var inputs = new[] { "TxtVersionMgmtInfoTitle", "TxtDonateTitle", "TxtHelpAppInfoTitle", "TxtHelpFeedbackTitle" };
+        foreach (var key in inputs)
+            Assert.Contains(references, reference => reference.Key == key);
+
+        var dictionaries = LanguageFiles().ToDictionary(
+            file => LanguageName(file),
+            file => ReadEntries(file).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal),
+            StringComparer.Ordinal);
+
+        var missing = new List<string>();
+        foreach (var (jsonPath, key) in references)
+            foreach (var (language, keys) in dictionaries)
+                if (!keys.Contains(key))
+                    missing.Add($"{language}: {key} ({jsonPath})");
+
+        Assert.True(missing.Count == 0,
+            "help-pages.json references missing localization keys: " +
+            string.Join("; ", missing.OrderBy(entry => entry, StringComparer.Ordinal)));
+    }
+
     private static readonly Regex XamlResourcePattern = new(
         @"\{(?:StaticResource|DynamicResource)\s+(?<key>[A-Za-z_][\w.]*)\s*\}",
         RegexOptions.Compiled);
@@ -182,7 +248,7 @@ public class LocalizationTests
     // Localization helpers used in code-behind: FindResource/TryFindResource,
     // GetResourceString and the short Resource/Res aliases.
     private static readonly Regex CodeResourceLookupPattern = new(
-        @"\b(?:FindResource|TryFindResource|GetResourceString|Resource|Res)\s*\(\s*""(?<key>Txt[A-Za-z0-9_]+)""",
+        @"\b(?:FindResource|TryFindResource|GetResourceString|GetString|Resource|Res)\s*\(\s*""(?<key>Txt[A-Za-z0-9_]+)""",
         RegexOptions.Compiled);
 
     private static bool IsResourceKey(string key)

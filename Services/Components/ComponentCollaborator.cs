@@ -38,6 +38,7 @@ public abstract class ComponentCollaborator
 
     protected ComponentSession Session { get; }
     protected ComponentServiceDependencies Dependencies { get; }
+    protected ComponentState State => Session.State;
 
     protected readonly AppConfiguration _config;
     protected readonly string _baseDir;

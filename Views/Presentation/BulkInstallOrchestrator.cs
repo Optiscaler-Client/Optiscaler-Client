@@ -41,12 +41,19 @@ public sealed class BulkInstallOrchestrator
 {
     private readonly IBulkInstallHost Host;
     private readonly IPlatformCapabilities _platform;
+    private readonly IViewServices _viewServices;
 
-    public BulkInstallOrchestrator(IBulkInstallHost host, IPlatformCapabilities? platform = null)
+    public BulkInstallOrchestrator(
+        IBulkInstallHost host,
+        IPlatformCapabilities? platform = null,
+        IViewServices? viewServices = null)
     {
         Host = host ?? throw new ArgumentNullException(nameof(host));
         _platform = platform ?? PlatformServiceFactory.CreatePlatformCapabilities();
+        _viewServices = viewServices ?? AppViewServices.Default;
     }
+
+    internal IViewServices ViewServices => _viewServices;
 
     /// <summary>The capability instance driving this orchestrator's platform branches.</summary>
     public IPlatformCapabilities Platform => _platform;
@@ -198,7 +205,7 @@ public sealed class BulkInstallOrchestrator
         s.cmbRenodx = Host.FindControl<ComboBox>("CmbRenodxVersion");
         s.renodxRequested = Host.Components.Config.ShowExperimentalFeatures &&
             string.Equals((s.cmbRenodx?.SelectedItem as ComboBoxItem)?.Tag?.ToString(), "auto", StringComparison.OrdinalIgnoreCase);
-        s.renodxModsService = s.renodxRequested ? new RenodxModsService() : null;
+        s.renodxModsService = s.renodxRequested ? _viewServices.RenodxMods : null;
 
         Host.IsInstalling = true;
 
@@ -233,7 +240,7 @@ public sealed class BulkInstallOrchestrator
         // Fakenvapi-bundling quirk of Nightly packages. Per-game need is re-checked inside the
         // loop below, since capabilities (and therefore Auto resolution) can differ per game.
         s.isNightlyChannel = Host.Components.IsNightlyOptiScalerVersion(s.version);
-        s.fgConfigService = new FrameGenerationConfigurationService();
+        s.fgConfigService = _viewServices.FrameGeneration;
         s.installStreamline = s.selectedGames.Any(item =>
             s.fgConfigService.RequiresStreamline(Host.FrameGeneration, s.fgConfigService.DetectCapabilities(item.Game, s.preferredGpuForFsr4), s.version));
         s.mfgWithEnabler = Host.FrameGeneration.Output == FrameGenerationOutput.DlssG &&
@@ -748,7 +755,7 @@ public sealed class BulkInstallOrchestrator
             try
             {
                 if (_platform.IsWindows())
-                    await new AmdNrBridgeService().EnsureAppliedAsync(gameItem.Game, s.verifyDir);
+                    await _viewServices.AmdNrBridge.EnsureAppliedAsync(gameItem.Game, s.verifyDir);
                 else
                     // Linux: no bridge — OptiScaler's ini values + Steam launch options.
                     await LinuxNrInstallHelper.FinishWithOptiScalerAsync(Host.Owner, gameItem.Game, s.verifyDir, s.injectionMethodForGame);

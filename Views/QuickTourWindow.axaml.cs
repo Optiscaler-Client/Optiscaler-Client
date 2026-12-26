@@ -33,7 +33,7 @@ namespace OptiscalerClient.Views
     /// Short step-by-step walkthrough shown once on startup (see MainWindow.ShowQuickTourIfNeededAsync)
     /// and reachable later from Help > Getting Started.
     /// </summary>
-    public partial class QuickTourWindow : Window, IGamepadInputHost
+    public partial class QuickTourWindow : DialogWindowBase, IGamepadInputHost
     {
         // Icon glyph (FontIcons), title key, paragraph keys. Steps 1-2 and the titles of 1-3 reuse the Getting Started help strings.
         // Each paragraph is split on line breaks; lines starting with "• " are rendered as bullet points.
@@ -61,18 +61,17 @@ namespace OptiscalerClient.Views
         public QuickTourWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior();
         }
 
         public QuickTourWindow(Window owner)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior(owner, centerOnOwner: true);
             WindowScreenFitHelper.FitToScreen(this);
 
             // Flicker-free startup: start invisible, show after positioning
             Opacity = 0;
-            DialogCenterHelper.Register(this, owner);
 
             var titleBar = this.FindControl<Border>("TitleBar");
             if (titleBar != null)
@@ -96,17 +95,12 @@ namespace OptiscalerClient.Views
                 }
 
                 _gamepadHelper ??= new GamepadDialogNavigationHelper(this, null);
-                if (owner is IGamepadInputHost host)
-                    host.SuspendInput();
 
                 this.FindControl<Button>("BtnNext")?.Focus();
             };
 
             Closed += (s, e) =>
             {
-                if (owner is IGamepadInputHost closedHost)
-                    closedHost.ResumeInput();
-
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };
@@ -268,18 +262,18 @@ namespace OptiscalerClient.Views
         private void BtnNext_Click(object? sender, RoutedEventArgs e)
         {
             if (_currentStep < Steps.Length - 1)
-                _ = GoToStepAsync(_currentStep + 1);
+                SafeFireAndForget.Run(() => GoToStepAsync(_currentStep + 1), context: nameof(BtnNext_Click));
             else
-                _ = CloseAnimated();
+                SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnNext_Click));
         }
 
         private void BtnBack_Click(object? sender, RoutedEventArgs e)
         {
             if (_currentStep > 0)
-                _ = GoToStepAsync(_currentStep - 1);
+                SafeFireAndForget.Run(() => GoToStepAsync(_currentStep - 1), context: nameof(BtnBack_Click));
         }
 
-        private void BtnSkip_Click(object? sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnSkip_Click(object? sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnSkip_Click));
 
         private bool _isAnimatingClose = false;
 

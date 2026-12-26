@@ -90,7 +90,7 @@ namespace OptiscalerClient.Views
                 if (bdToast != null) bdToast.IsVisible = true;
             });
 
-            _ = HideSecondaryToastAfterAsync(1500);
+            SafeFireAndForget.Run(() => HideSecondaryToastAfterAsync(1500), context: nameof(ShowSecondaryToast));
         }
 
         private async Task HideSecondaryToastAfterAsync(int delayMs)

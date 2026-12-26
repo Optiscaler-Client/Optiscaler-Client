@@ -14,16 +14,20 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-namespace OptiscalerClient.Services;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace OptiscalerClient.Models;
 
 /// <summary>
-/// Logging seam that replaces direct calls to the UI debug window. Production wires the
-/// Views-side adapter at startup; headless tests can capture diagnostics or use a null sink.
-/// The factory overload keeps expensive message formatting lazy, as the old UI log call did.
+/// Opt-in switches for experimental features. Kept separate from general preferences so the
+/// visibility gate has one home and can be audited independently.
 /// </summary>
-public interface IDiagnosticSink
+public sealed class ExperimentalSettings
 {
-    void Log(string message);
+    public bool ShowExperimentalFeatures { get; set; } = false;
 
-    void Log(Func<string> messageFactory);
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }

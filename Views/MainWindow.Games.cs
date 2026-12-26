@@ -497,7 +497,7 @@ namespace OptiscalerClient.Views
 
             if (!isVisible)
             {
-                _ = HideGridCardHoverAfterFadeAsync(overlay, actions, favoriteBtn, removeBtn);
+                SafeFireAndForget.Run(() => HideGridCardHoverAfterFadeAsync(overlay, actions, favoriteBtn, removeBtn), context: nameof(ToggleGridCardHover));
             }
         }
 
@@ -846,58 +846,65 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                // Unsubscribe and release capture
-                if (_dragCaptureControl != null)
+                try
                 {
-                    _dragCaptureControl.RemoveHandler(InputElement.PointerMovedEvent, OnDragPointerMoved);
-                    _dragCaptureControl.RemoveHandler(InputElement.PointerReleasedEvent, OnDragPointerReleased);
-                    e.Pointer.Capture(null);
-                }
+                    // Unsubscribe and release capture
+                    if (_dragCaptureControl != null)
+                    {
+                        _dragCaptureControl.RemoveHandler(InputElement.PointerMovedEvent, OnDragPointerMoved);
+                        _dragCaptureControl.RemoveHandler(InputElement.PointerReleasedEvent, OnDragPointerReleased);
+                        e.Pointer.Capture(null);
+                    }
 
-                if (!_isDragging || _draggedGame == null)
+                    if (!_isDragging || _draggedGame == null)
+                    {
+                        CleanupDragState();
+                        return;
+                    }
+
+                    int srcDisplayIndex = _games.IndexOf(_draggedGame);
+                    int targetIndex = _currentDropIndex;
+                    var dragged = _draggedGame;
+
+                    // Fade out ghost
+                    if (_dragGhost != null)
+                    {
+                        _dragGhost.Transitions = new Avalonia.Animation.Transitions
+                        {
+                            new Avalonia.Animation.DoubleTransition
+                            {
+                                Property = Visual.OpacityProperty,
+                                Duration = TimeSpan.FromMilliseconds(140),
+                                Easing   = new Avalonia.Animation.Easings.CubicEaseIn()
+                            }
+                        };
+                        _dragGhost.Opacity = 0;
+                        await Task.Delay(140);
+                    }
+
+                    CleanupDragState();
+
+                    // Execute reorder (translate the display insertion slot into the backing list)
+                    bool noOp = targetIndex < 0 || srcDisplayIndex < 0
+                                || targetIndex == srcDisplayIndex || targetIndex == srcDisplayIndex + 1;
+                    if (!noOp)
+                    {
+                        int destDisplayIndex = targetIndex > srcDisplayIndex ? targetIndex - 1 : targetIndex;
+                        MoveGameToDisplayIndex(dragged, destDisplayIndex);
+                    }
+
+                    ApplyFilter(_txtSearch?.Text);
+                    Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
+                }
+                catch (Exception ex)
                 {
                     CleanupDragState();
-                    return;
+                    DebugWindow.Log($"[MainWindow] Drag/drop failed: {ex.Message}");
                 }
-
-                int srcDisplayIndex = _games.IndexOf(_draggedGame);
-                int targetIndex = _currentDropIndex;
-                var dragged = _draggedGame;
-
-                // Fade out ghost
-                if (_dragGhost != null)
-                {
-                    _dragGhost.Transitions = new Avalonia.Animation.Transitions
-                    {
-                        new Avalonia.Animation.DoubleTransition
-                        {
-                            Property = Visual.OpacityProperty,
-                            Duration = TimeSpan.FromMilliseconds(140),
-                            Easing   = new Avalonia.Animation.Easings.CubicEaseIn()
-                        }
-                    };
-                    _dragGhost.Opacity = 0;
-                    await Task.Delay(140);
-                }
-
-                CleanupDragState();
-
-                // Execute reorder (translate the display insertion slot into the backing list)
-                bool noOp = targetIndex < 0 || srcDisplayIndex < 0
-                            || targetIndex == srcDisplayIndex || targetIndex == srcDisplayIndex + 1;
-                if (!noOp)
-                {
-                    int destDisplayIndex = targetIndex > srcDisplayIndex ? targetIndex - 1 : targetIndex;
-                    MoveGameToDisplayIndex(dragged, destDisplayIndex);
-                }
-
-                ApplyFilter(_txtSearch?.Text);
-                Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                CleanupDragState();
-                DebugWindow.Log($"[MainWindow] Drag/drop failed: {ex.Message}");
+                SafeFireAndForget.Report(handlerException, context: nameof(OnDragPointerReleased));
             }
         }
 
@@ -1476,10 +1483,17 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var guide = new GuideWindow(this);
-                await guide.ShowDialog(this);
+                try
+                {
+                    var guide = new GuideWindow(this);
+                    await guide.ShowDialog(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Guide dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Guide dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnGuide_Click2));
+            }
         }
     }
 }

@@ -23,10 +23,12 @@ namespace OptiscalerClient.Views
     {
         private static readonly FontFamily IconFont = new("avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular");
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
+        private IViewServices _viewServices = AppViewServices.Default;
         private readonly ComponentManagementService _componentService;
-        private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
-        private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
-        private readonly AmdNrBridgeService _amdNrBridgeService = new();
+        private DlssNrOnAmdService? _dlssNrServiceInstance;
+        private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
+        private DlssNrLinuxWrapperService _dlssNrLinuxWrapperService => _viewServices.DlssNrLinuxWrapper;
+        private AmdNrBridgeService _amdNrBridgeService => _viewServices.AmdNrBridge;
         private bool _isAnimatingClose;
         private string _currentSection = "opti";
         private string _currentOptiTab = "opti-stable";
@@ -42,20 +44,21 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             DialogDimHelper.Register(this);
-            _componentService = AppServices.Components;
+            _componentService = _viewServices.Components;
         }
 
         public CacheManagementWindow(Window owner)
-            : this(owner, "opti")
+            : this(owner, "opti", null)
         {
         }
 
-        public CacheManagementWindow(string initialSection)
+        public CacheManagementWindow(string initialSection, IViewServices? viewServices = null)
         {
+            if (viewServices != null) _viewServices = viewServices;
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
-            _componentService = AppServices.Components;
+            _componentService = _viewServices.Components;
             _currentSection = initialSection;
 
             this.Opened += (s, e) =>
@@ -171,12 +174,13 @@ namespace OptiscalerClient.Views
             return false;
         }
 
-        public CacheManagementWindow(Window owner, string initialSection = "opti")
+        public CacheManagementWindow(Window owner, string initialSection = "opti", IViewServices? viewServices = null)
         {
+            if (viewServices != null) _viewServices = viewServices;
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
-            _componentService = AppServices.Components;
+            _componentService = _viewServices.Components;
             _currentSection = initialSection;
 
             this.Opacity = 0;
@@ -234,6 +238,9 @@ namespace OptiscalerClient.Views
             AvaloniaXamlLoader.Load(this);
         }
 
+        private static string Resource(string key, string fallback) =>
+            Application.Current?.FindResource(key) as string ?? fallback;
+
         // ── Sidebar ──────────────────────────────────────────────────────────
 
         private void BuildSidebar()
@@ -244,22 +251,22 @@ namespace OptiscalerClient.Views
             sidebar.Children.Clear();
 
             // ── OptiScaler (single entry — Stable/Beta/Nightly/Custom shown as tabs in content) ──
-            sidebar.Children.Add(CreateTopButton("opti", "OptiScaler", "\uEB8C"));
+            sidebar.Children.Add(CreateTopButton("opti", Resource("TxtOptiScalerLbl", "OptiScaler"), "\uEB8C"));
 
             // ── OptiPatcher ──────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("optipatcher", "OptiPatcher", "\uE8D7"));
+            sidebar.Children.Add(CreateTopButton("optipatcher", Resource("TxtOptiPatcherLbl", "OptiPatcher"), "\uE8D7"));
 
             // ── FSR 4 DLL ───────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("fsr4", "FSR 4 DLL", "\uE726"));
+            sidebar.Children.Add(CreateTopButton("fsr4", Resource("TxtCacheSidebarFsr4Dll", "FSR 4 DLL"), "\uE726"));
 
             // ── fakenvapi ────────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("fakenvapi", "fakenvapi", "\uF193"));
+            sidebar.Children.Add(CreateTopButton("fakenvapi", Resource("TxtCacheSidebarFakenvapi", "Fakenvapi"), "\uF193"));
 
             // ── nukemfg ──────────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("nukemfg", "nukemfg", "\uE619"));
+            sidebar.Children.Add(CreateTopButton("nukemfg", Resource("TxtCacheSidebarNukemFg", "NukemFG"), "\uE619"));
 
             // ── HelixSR ──────────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("helixsr", "HelixSR", "\uE619"));
+            sidebar.Children.Add(CreateTopButton("helixsr", Resource("TxtCacheSidebarHelixSr", "HelixSR"), "\uE619"));
 
             // ── DLSS Enabler ─────────────────────────────────────────────────
             sidebar.Children.Add(CreateTopButton("dlss-enabler",
@@ -422,7 +429,14 @@ namespace OptiscalerClient.Views
             };
 
             var tabs = new[] { "opti-stable", "opti-beta", "opti-nightly", "opti-custom", "opti-modded" };
-            var tabLabels = new[] { "Stable", "Beta", "Nightly", "Custom", "Modded" };
+            var tabLabels = new[]
+            {
+                Resource("TxtCacheTabStable", "Stable"),
+                Resource("TxtCacheTabBeta", "Beta"),
+                Resource("TxtCacheTabNightly", "Nightly"),
+                Resource("TxtTabCustom", "Custom"),
+                Resource("TxtCacheTabModded", "Modded")
+            };
             var tabButtons = new Button[tabs.Length];
 
             for (int i = 0; i < tabs.Length; i++)
@@ -494,7 +508,7 @@ namespace OptiscalerClient.Views
 
             if (filtered.Count == 0)
             {
-                content.Children.Add(MakeEmptyLabel("No versions cached."));
+                content.Children.Add(MakeEmptyLabel(Resource("TxtCacheNoVersionsCached", "No versions cached.")));
                 return;
             }
 
@@ -594,7 +608,7 @@ namespace OptiscalerClient.Views
 
             if (versions.Count == 0)
             {
-                content.Children.Add(MakeEmptyLabel("No versions cached."));
+                content.Children.Add(MakeEmptyLabel(Resource("TxtCacheNoVersionsCached", "No versions cached.")));
                 return;
             }
 
@@ -769,7 +783,7 @@ namespace OptiscalerClient.Views
 
             if (downloadedVersions.Count == 0)
             {
-                content.Children.Add(MakeEmptyLabel("No Fakenvapi versions cached."));
+                content.Children.Add(MakeEmptyLabel(Resource("TxtCacheNoFakenvapiVersions", "No Fakenvapi versions cached.")));
                 return;
             }
 
@@ -810,7 +824,8 @@ namespace OptiscalerClient.Views
                 Margin = new Thickness(0, 0, 0, 12),
                 Child = new TextBlock
                 {
-                    Text = "NukemFG versions are imported from .zip archives containing dlssg_to_fsr3_amd_is_better.dll.",
+                    Text = Resource("TxtCacheNukemFGImportInfo",
+                        "NukemFG versions are imported from .zip archives containing dlssg_to_fsr3_amd_is_better.dll."),
                     Foreground = new SolidColorBrush(Color.Parse("#42A5F5")),
                     FontSize = 11,
                     TextWrapping = TextWrapping.Wrap
@@ -820,7 +835,7 @@ namespace OptiscalerClient.Views
             // Version list
             if (nukemSizes.Count == 0)
             {
-                content.Children.Add(MakeEmptyLabel("No NukemFG versions cached."));
+                content.Children.Add(MakeEmptyLabel(Resource("TxtCacheNoNukemFGVersions", "No NukemFG versions cached.")));
             }
             else
             {
@@ -873,22 +888,22 @@ namespace OptiscalerClient.Views
 
             if (bridgeVersions.Count > 0)
             {
-                content.Children.Add(MakeSectionDivider("GoldenNights/AMD-NR-bridge"));
+                content.Children.Add(MakeSectionDivider(Resource("TxtCacheSectionAmdNrBridge", "GoldenNights/AMD-NR-bridge")));
                 foreach (var ver in bridgeVersions)
                     content.Children.Add(CreateVersionCard(ver, CacheKind.AmdNrBridge, sizeBytes: bridgeSizes[ver]));
                 if (versions.Count > 0 || linuxVersions.Count > 0)
-                    content.Children.Add(MakeSectionDivider("danielblnc/DLSS-NR-on-AMD"));
+                    content.Children.Add(MakeSectionDivider(Resource("TxtCacheSectionDlssNr", "danielblnc/DLSS-NR-on-AMD")));
             }
 
             if (versions.Count == 0 && linuxVersions.Count == 0)
             {
-                content.Children.Add(MakeEmptyLabel("No danielblnc/DLSS-NR-on-AMD versions cached."));
+                content.Children.Add(MakeEmptyLabel(Resource("TxtCacheNoDlssNrVersions", "No danielblnc/DLSS-NR-on-AMD versions cached.")));
                 return;
             }
 
-            if (isLinux && bridgeVersions.Count == 0) content.Children.Add(MakeSectionDivider("danielblnc/DLSS-NR-on-AMD"));
+            if (isLinux && bridgeVersions.Count == 0) content.Children.Add(MakeSectionDivider(Resource("TxtCacheSectionDlssNr", "danielblnc/DLSS-NR-on-AMD")));
             if (versions.Count == 0 && isLinux)
-                content.Children.Add(MakeEmptyLabel("No danielblnc/DLSS-NR-on-AMD versions cached."));
+                content.Children.Add(MakeEmptyLabel(Resource("TxtCacheNoDlssNrVersions", "No danielblnc/DLSS-NR-on-AMD versions cached.")));
             foreach (var ver in versions)
                 content.Children.Add(CreateVersionCard(ver, CacheKind.DlssNrOnAmd, sizeBytes: sizes[ver]));
 
@@ -897,7 +912,8 @@ namespace OptiscalerClient.Views
                 content.Children.Add(MakeSectionDivider(
                     Application.Current?.FindResource("TxtSetupNrLinuxWrapperCacheSection") as string ?? "Linux Fork (bulacha3)"));
                 if (linuxVersions.Count == 0)
-                    content.Children.Add(MakeEmptyLabel("No bulacha3/DLSS-NR-on-AMD-Linux versions cached."));
+                    content.Children.Add(MakeEmptyLabel(Resource("TxtCacheNoDlssNrLinuxVersions",
+                        "No bulacha3/DLSS-NR-on-AMD-Linux versions cached.")));
                 foreach (var ver in linuxVersions)
                     content.Children.Add(CreateVersionCard(ver, CacheKind.DlssNrLinuxWrapper, sizeBytes: linuxSizes[ver]));
             }
@@ -1015,7 +1031,7 @@ namespace OptiscalerClient.Views
                 catch (Exception ex)
                 {
                     var errorFmt = Application.Current?.FindResource("TxtSetupNrCacheNvngxError") as string ?? "Could not cache the file: {0}";
-                    await new ConfirmDialog(this, "Error", string.Format(errorFmt, ex.Message)).ShowDialog<object>(this);
+                    await new ConfirmDialog(this, Resource("TxtError", "Error"), UserErrorFormatter.Format(errorFmt, ex)).ShowDialog<object>(this);
                 }
             };
 
@@ -1190,7 +1206,9 @@ namespace OptiscalerClient.Views
                     DebugWindow.Log($"[Cache] Add RenoDX addon failed: {ex}");
                     var overlay = this.FindControl<Grid>("OverlayImporting");
                     if (overlay != null) overlay.IsVisible = false;
-                    await new ConfirmDialog(this, "Import Error", $"Failed to add RenoDX addon:\n{ex.Message}").ShowDialog<object>(this);
+                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
+                        UserErrorFormatter.Format(Resource("TxtCacheImportRenodxErrorFormat", "Failed to add RenoDX addon:\n{0}"), ex))
+                        .ShowDialog<object>(this);
                 }
             };
 
@@ -1592,7 +1610,7 @@ namespace OptiscalerClient.Views
             var amdNrBridge = _amdNrBridgeService.GetDownloadedVersions();
             var helixsr = _componentService.GetDownloadedHelixSRVersions();
             int total = versions.Count + extras.Count + optiPatcher.Count + nukemfg.Count + fakenvapi.Count + dlssEnabler.Count + streamline.Count + renodx.Count + dlssNrOnAmd.Count + amdNrBridge.Count + helixsr.Count;
-            txtCacheInfo.Text = $"{total} items cached locally.";
+            txtCacheInfo.Text = string.Format(Resource("TxtCacheItemsCachedFormat", "{0} items cached locally."), total);
         }
 
         // ── Delete ─────────────────────────────────────────────────────────────
@@ -1613,60 +1631,77 @@ namespace OptiscalerClient.Views
 
         private async void BtnDelete_Click(object? sender, RoutedEventArgs e)
         {
-            if (sender is not Button btn || btn.Tag is not VersionDeleteInfo info) return;
-
-            var dialog = new ConfirmDialog(this, DeleteTitle(info), DeleteMessage(info), false);
-            if (!await dialog.ShowDialog<bool>(this)) return;
-
             try
             {
-                DeleteCachedVersion(info);
-                ShowSection(_currentSection);
-                UpdateCacheInfo();
+                if (sender is not Button btn || btn.Tag is not VersionDeleteInfo info) return;
+
+                var dialog = new ConfirmDialog(this, DeleteTitle(info), DeleteMessage(info), false);
+                if (!await dialog.ShowDialog<bool>(this)) return;
+
+                try
+                {
+                    DeleteCachedVersion(info);
+                    ShowSection(_currentSection);
+                    UpdateCacheInfo();
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, Resource("TxtError", "Error"),
+                        UserErrorFormatter.Format(Resource("TxtCacheDeleteErrorFormat", "Failed to delete version: {0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Error", $"Failed to delete version: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnDelete_Click));
             }
         }
 
         private static string DeleteTitle(VersionDeleteInfo info) => info.Kind switch
         {
-            CacheKind.Fakenvapi => "Delete Fakenvapi Version",
-            CacheKind.NukemFG => "Delete NukemFG Version",
+            CacheKind.Fakenvapi => Resource("TxtCacheDeleteFakenvapiTitle", "Delete Fakenvapi Version"),
+            CacheKind.NukemFG => Resource("TxtCacheDeleteNukemFGTitle", "Delete NukemFG Version"),
             CacheKind.DlssEnablerMirror or CacheKind.DlssEnabler =>
                 Application.Current?.FindResource("TxtDeleteDlssEnablerTitle") as string ?? "Delete DLSS Enabler Version",
             CacheKind.Streamline =>
                 Application.Current?.FindResource("TxtDeleteStreamlineTitle") as string ?? "Delete Streamline Version",
-            CacheKind.Extras => "Delete FSR4 Extra",
-            CacheKind.Renodx => "Delete RenoDX Addon",
-            CacheKind.DlssNrOnAmd => "Delete danielblnc/DLSS-NR-on-AMD Version",
-            CacheKind.AmdNrBridge => "Delete AMD-NR-bridge Version",
+            CacheKind.Extras => Resource("TxtCacheDeleteFsr4ExtraTitle", "Delete FSR4 Extra"),
+            CacheKind.Renodx => Resource("TxtCacheDeleteRenodxTitle", "Delete RenoDX Addon"),
+            CacheKind.DlssNrOnAmd => Resource("TxtCacheDeleteDlssNrTitle", "Delete danielblnc/DLSS-NR-on-AMD Version"),
+            CacheKind.AmdNrBridge => Resource("TxtCacheDeleteAmdNrBridgeTitle", "Delete AMD-NR-bridge Version"),
             CacheKind.HelixSR =>
                 Application.Current?.FindResource("TxtDeleteHelixSRTitle") as string ?? "Delete HelixSR Version",
-            CacheKind.DlssNrLinuxWrapper => "Delete bulacha3/DLSS-NR-on-AMD-Linux Version",
-            _ => "Delete OptiScaler Version",
+            CacheKind.DlssNrLinuxWrapper => Resource("TxtCacheDeleteDlssNrLinuxTitle", "Delete bulacha3/DLSS-NR-on-AMD-Linux Version"),
+            _ => Resource("TxtCacheDeleteOptiScalerTitle", "Delete OptiScaler Version"),
         };
 
         private static string DeleteMessage(VersionDeleteInfo info) => info.Kind switch
         {
-            CacheKind.Fakenvapi => $"Are you sure you want to delete Fakenvapi '{info.Version}' from cache?",
-            CacheKind.NukemFG => $"Are you sure you want to delete NukemFG '{info.Version}' from cache?",
+            CacheKind.Fakenvapi => string.Format(
+                Resource("TxtCacheDeleteFakenvapiMsgFormat", "Are you sure you want to delete Fakenvapi '{0}' from cache?"), info.Version),
+            CacheKind.NukemFG => string.Format(
+                Resource("TxtCacheDeleteNukemFGMsgFormat", "Are you sure you want to delete NukemFG '{0}' from cache?"), info.Version),
             CacheKind.DlssEnablerMirror or CacheKind.DlssEnabler => string.Format(
                 Application.Current?.FindResource("TxtDeleteDlssEnablerMsgFormat") as string
                     ?? "Are you sure you want to delete DLSS Enabler '{0}' from cache?", info.Version),
             CacheKind.Streamline => string.Format(
                 Application.Current?.FindResource("TxtDeleteStreamlineMsgFormat") as string
                     ?? "Are you sure you want to delete Streamline '{0}' from cache?", info.Version),
-            CacheKind.Extras => $"Are you sure you want to delete FSR 4 Swap Extra {info.Version}?",
-            CacheKind.Renodx => $"Are you sure you want to delete the RenoDX addon for '{info.Version}'?",
-            CacheKind.DlssNrOnAmd => $"Are you sure you want to delete danielblnc's mod '{info.Version}' from cache?",
-            CacheKind.AmdNrBridge => $"Are you sure you want to delete AMD-NR-bridge '{info.Version}' from cache?",
+            CacheKind.Extras => string.Format(
+                Resource("TxtCacheDeleteFsr4ExtraMsgFormat", "Are you sure you want to delete FSR 4 Swap Extra {0}?"), info.Version),
+            CacheKind.Renodx => string.Format(
+                Resource("TxtCacheDeleteRenodxMsgFormat", "Are you sure you want to delete the RenoDX addon for '{0}'?"), info.Version),
+            CacheKind.DlssNrOnAmd => string.Format(
+                Resource("TxtCacheDeleteDlssNrMsgFormat", "Are you sure you want to delete danielblnc's mod '{0}' from cache?"), info.Version),
+            CacheKind.AmdNrBridge => string.Format(
+                Resource("TxtCacheDeleteAmdNrBridgeMsgFormat", "Are you sure you want to delete AMD-NR-bridge '{0}' from cache?"), info.Version),
             CacheKind.HelixSR => string.Format(
                 Application.Current?.FindResource("TxtDeleteHelixSRMsgFormat") as string
                     ?? "Are you sure you want to delete HelixSR '{0}' from cache?", info.Version),
-            CacheKind.DlssNrLinuxWrapper => $"Are you sure you want to delete the Linux fork '{info.Version}' from cache?",
-            _ => $"Are you sure you want to delete OptiScaler {info.Version} from cache?",
+            CacheKind.DlssNrLinuxWrapper => string.Format(
+                Resource("TxtCacheDeleteDlssNrLinuxMsgFormat", "Are you sure you want to delete the Linux fork '{0}' from cache?"), info.Version),
+            _ => string.Format(
+                Resource("TxtCacheDeleteOptiScalerMsgFormat", "Are you sure you want to delete OptiScaler {0} from cache?"), info.Version),
         };
 
         private void DeleteCachedVersion(VersionDeleteInfo info)
@@ -1695,50 +1730,57 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                try
                 {
-                    Title = "Select OptiScaler Archive",
-                    AllowMultiple = false,
-                    FileTypeFilter = new[]
+                    var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
-                        new FilePickerFileType("Archives (7z, zip, rar)")
+                        Title = Resource("TxtCachePickOptiArchiveTitle", "Select OptiScaler Archive"),
+                        AllowMultiple = false,
+                        FileTypeFilter = new[]
                         {
-                            Patterns = new[] { "*.7z", "*.zip", "*.rar" }
+                            new FilePickerFileType(Resource("TxtCacheArchiveFilter7z", "Archives (7z, zip, rar)"))
+                            {
+                                Patterns = new[] { "*.7z", "*.zip", "*.rar" }
+                            }
                         }
-                    }
-                });
+                    });
 
-                if (files == null || files.Count == 0) return;
+                    if (files == null || files.Count == 0) return;
 
-                var filePath = files[0].Path.IsAbsoluteUri
-                    ? files[0].Path.LocalPath
-                    : files[0].TryGetLocalPath();
-                if (string.IsNullOrEmpty(filePath)) return;
+                    var filePath = files[0].Path.IsAbsoluteUri
+                        ? files[0].Path.LocalPath
+                        : files[0].TryGetLocalPath();
+                    if (string.IsNullOrEmpty(filePath)) return;
 
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = true;
-                if (sender is Button btnSender) btnSender.IsEnabled = false;
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = true;
+                    if (sender is Button btnSender) btnSender.IsEnabled = false;
 
-                var versionName = await _componentService.ImportCustomOptiScalerVersionAsync(filePath);
-                DebugWindow.Log($"[Cache] Custom version imported: {versionName}");
+                    var versionName = await _componentService.ImportCustomOptiScalerVersionAsync(filePath);
+                    DebugWindow.Log($"[Cache] Custom version imported: {versionName}");
 
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender2) btnSender2.IsEnabled = true;
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
 
-                _currentOptiTab = "opti-custom";
-                ShowSection("opti");
-                UpdateSidebarSelection("opti");
-                UpdateCacheInfo();
+                    _currentOptiTab = "opti-custom";
+                    ShowSection("opti");
+                    UpdateSidebarSelection("opti");
+                    UpdateCacheInfo();
+                }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[Cache] Import custom version failed: {ex}");
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender) btnSender.IsEnabled = true;
+                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
+                        UserErrorFormatter.Format(Resource("TxtCacheImportCustomErrorFormat", "Failed to import custom version:\n{0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[Cache] Import custom version failed: {ex}");
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender) btnSender.IsEnabled = true;
-                var innerMsg = ex.InnerException != null ? $"\n{ex.InnerException.Message}" : "";
-                await new ConfirmDialog(this, "Import Error",
-                    $"Failed to import custom version:\n{ex.Message}{innerMsg}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportCustom_Click));
             }
         }
 
@@ -1748,34 +1790,41 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var addDialog = new AddFsr4DllWindow(this);
-                if (await addDialog.ShowDialog<bool>(this) != true || string.IsNullOrEmpty(addDialog.SelectedFilePath)) return;
+                try
+                {
+                    var addDialog = new AddFsr4DllWindow(this);
+                    if (await addDialog.ShowDialog<bool>(this) != true || string.IsNullOrEmpty(addDialog.SelectedFilePath)) return;
 
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = true;
-                if (sender is Button btnSender) btnSender.IsEnabled = false;
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = true;
+                    if (sender is Button btnSender) btnSender.IsEnabled = false;
 
-                var versionName = await _componentService.ImportCustomExtrasArchiveAsync(addDialog.SelectedFilePath, addDialog.SelectedVariant);
-                DebugWindow.Log($"[Cache] Custom FSR 4 {addDialog.SelectedVariant} version imported: {versionName}");
+                    var versionName = await _componentService.ImportCustomExtrasArchiveAsync(addDialog.SelectedFilePath, addDialog.SelectedVariant);
+                    DebugWindow.Log($"[Cache] Custom FSR 4 {addDialog.SelectedVariant} version imported: {versionName}");
 
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender2) btnSender2.IsEnabled = true;
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
 
-                _currentFsr4Tab = "fsr4-custom";
-                _currentFsr4Variant = addDialog.SelectedVariant == Fsr4DllVariant.Fp8 ? "fsr4-fp8" : "fsr4-int8";
-                ShowSection("fsr4");
-                UpdateSidebarSelection("fsr4");
-                UpdateCacheInfo();
+                    _currentFsr4Tab = "fsr4-custom";
+                    _currentFsr4Variant = addDialog.SelectedVariant == Fsr4DllVariant.Fp8 ? "fsr4-fp8" : "fsr4-int8";
+                    ShowSection("fsr4");
+                    UpdateSidebarSelection("fsr4");
+                    UpdateCacheInfo();
+                }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[Cache] Add FSR 4 DLL failed: {ex}");
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender) btnSender.IsEnabled = true;
+                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
+                        UserErrorFormatter.Format(Resource("TxtCacheImportFsr4ErrorFormat", "Failed to add FSR 4 DLL package:\n{0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[Cache] Add FSR 4 DLL failed: {ex}");
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender) btnSender.IsEnabled = true;
-                var innerMsg = ex.InnerException != null ? $"\n{ex.InnerException.Message}" : "";
-                await new ConfirmDialog(this, "Import Error",
-                    $"Failed to add FSR 4 DLL package:\n{ex.Message}{innerMsg}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportCustomExtras_Click));
             }
         }
 
@@ -1785,49 +1834,56 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                try
                 {
-                    Title = "Select NukemFG Archive",
-                    AllowMultiple = false,
-                    FileTypeFilter = new[]
+                    var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
-                        new FilePickerFileType("Archives (zip, 7z, rar)")
+                        Title = Resource("TxtCachePickNukemFGArchiveTitle", "Select NukemFG Archive"),
+                        AllowMultiple = false,
+                        FileTypeFilter = new[]
                         {
-                            Patterns = new[] { "*.zip", "*.7z", "*.rar" }
+                            new FilePickerFileType(Resource("TxtCacheArchiveFilterZip", "Archives (zip, 7z, rar)"))
+                            {
+                                Patterns = new[] { "*.zip", "*.7z", "*.rar" }
+                            }
                         }
-                    }
-                });
+                    });
 
-                if (files == null || files.Count == 0) return;
+                    if (files == null || files.Count == 0) return;
 
-                var filePath = files[0].Path.IsAbsoluteUri
-                    ? files[0].Path.LocalPath
-                    : files[0].TryGetLocalPath();
-                if (string.IsNullOrEmpty(filePath)) return;
+                    var filePath = files[0].Path.IsAbsoluteUri
+                        ? files[0].Path.LocalPath
+                        : files[0].TryGetLocalPath();
+                    if (string.IsNullOrEmpty(filePath)) return;
 
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = true;
-                if (sender is Button btnSender) btnSender.IsEnabled = false;
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = true;
+                    if (sender is Button btnSender) btnSender.IsEnabled = false;
 
-                var versionName = await _componentService.ImportNukemFGArchiveAsync(filePath);
-                DebugWindow.Log($"[Cache] NukemFG version imported: {versionName}");
+                    var versionName = await _componentService.ImportNukemFGArchiveAsync(filePath);
+                    DebugWindow.Log($"[Cache] NukemFG version imported: {versionName}");
 
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender2) btnSender2.IsEnabled = true;
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
 
-                ShowSection("nukemfg");
-                UpdateSidebarSelection("nukemfg");
-                UpdateCacheInfo();
+                    ShowSection("nukemfg");
+                    UpdateSidebarSelection("nukemfg");
+                    UpdateCacheInfo();
+                }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[Cache] Import NukemFG failed: {ex}");
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender) btnSender.IsEnabled = true;
+                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
+                        UserErrorFormatter.Format(Resource("TxtCacheImportNukemFGErrorFormat", "Failed to import NukemFG version:\n{0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[Cache] Import NukemFG failed: {ex}");
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender) btnSender.IsEnabled = true;
-                var innerMsg = ex.InnerException != null ? $"\n{ex.InnerException.Message}" : "";
-                await new ConfirmDialog(this, "Import Error",
-                    $"Failed to import NukemFG version:\n{ex.Message}{innerMsg}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportNukemFG_Click));
             }
         }
 
@@ -1837,40 +1893,47 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var addDialog = new AddDlssEnablerWindow(this);
-                if (await addDialog.ShowDialog<bool>(this) != true || string.IsNullOrEmpty(addDialog.SelectedFilePath) || string.IsNullOrEmpty(addDialog.SelectedName))
-                    return;
+                try
+                {
+                    var addDialog = new AddDlssEnablerWindow(this);
+                    if (await addDialog.ShowDialog<bool>(this) != true || string.IsNullOrEmpty(addDialog.SelectedFilePath) || string.IsNullOrEmpty(addDialog.SelectedName))
+                        return;
 
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = true;
-                if (sender is Button btnSender) btnSender.IsEnabled = false;
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = true;
+                    if (sender is Button btnSender) btnSender.IsEnabled = false;
 
-                var versionName = await _componentService.ImportDlssEnablerAsync(addDialog.SelectedFilePath, addDialog.SelectedName);
-                DebugWindow.Log($"[Cache] DLSS Enabler version imported: {versionName}");
+                    var versionName = await _componentService.ImportDlssEnablerAsync(addDialog.SelectedFilePath, addDialog.SelectedName);
+                    DebugWindow.Log($"[Cache] DLSS Enabler version imported: {versionName}");
 
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender2) btnSender2.IsEnabled = true;
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender2) btnSender2.IsEnabled = true;
 
-                _currentDlssTab = "dlss-custom";
-                ShowSection("dlss-enabler");
-                UpdateSidebarSelection("dlss-enabler");
-                UpdateCacheInfo();
+                    _currentDlssTab = "dlss-custom";
+                    ShowSection("dlss-enabler");
+                    UpdateSidebarSelection("dlss-enabler");
+                    UpdateCacheInfo();
+                }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[Cache] Import DLSS Enabler failed: {ex}");
+                    var overlay = this.FindControl<Grid>("OverlayImporting");
+                    if (overlay != null) overlay.IsVisible = false;
+                    if (sender is Button btnSender) btnSender.IsEnabled = true;
+                    await new ConfirmDialog(this, Resource("TxtImportError", "Import Error"),
+                        UserErrorFormatter.Format(Resource("TxtCacheImportDlssEnablerErrorFormat", "Failed to import DLSS Enabler version:\n{0}"), ex))
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[Cache] Import DLSS Enabler failed: {ex}");
-                var overlay = this.FindControl<Grid>("OverlayImporting");
-                if (overlay != null) overlay.IsVisible = false;
-                if (sender is Button btnSender) btnSender.IsEnabled = true;
-                var innerMsg = ex.InnerException != null ? $"\n{ex.InnerException.Message}" : "";
-                await new ConfirmDialog(this, "Import Error",
-                    $"Failed to import DLSS Enabler version:\n{ex.Message}{innerMsg}").ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnImportDlssEnabler_Click));
             }
         }
 
         // ── Close ──────────────────────────────────────────────────────────────
 
-        private void BtnClose_Click(object? sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnClose_Click(object? sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
         private async Task CloseAnimated()
         {

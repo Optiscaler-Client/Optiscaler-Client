@@ -132,11 +132,11 @@ public partial class BulkInstallWindow
         // "None" always comes first — lets the user do a batch DLL-only swap (see
         // RunBulkDllSwapAsync) without installing OptiScaler at all. Never auto-selected by the
         // logic below; only reached if the user picks it manually.
-        cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
+        cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtOptionNone", "None"), Tag = "none", Classes = { "SentinelOption" } });
 
         if (allVersions.Count == 0 && !_optiShowingCustom)
         {
-            cmb.Items.Add(new ComboBoxItem { Content = "No versions available", IsEnabled = false });
+            cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtNoVersionsAvailable", "No versions available"), IsEnabled = false });
             cmb.SelectedIndex = 0;
             cmb.IsEnabled = true;
             cmb.SelectionChanged += CmbOptiVersion_SelectionChanged;
@@ -154,7 +154,7 @@ public partial class BulkInstallWindow
 
         if (versionsToShow.Count == 0)
         {
-            cmb.Items.Add(new ComboBoxItem { Content = "No versions available", IsEnabled = false });
+            cmb.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtNoVersionsAvailable", "No versions available"), IsEnabled = false });
             cmb.SelectedIndex = 0;
             cmb.IsEnabled = true;
             cmb.SelectionChanged += CmbOptiVersion_SelectionChanged;
@@ -177,7 +177,7 @@ public partial class BulkInstallWindow
                     CornerRadius = new CornerRadius(4),
                     Background = new SolidColorBrush(Color.Parse(latestBadgeColor)),
                     Padding = new Thickness(5, 1),
-                    Child = new TextBlock { Text = "LATEST", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold }
+                    Child = new TextBlock { Text = Resource("TxtLatestBadge", "LATEST"), FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold }
                 });
                 cbi = new ComboBoxItem { Content = stack, Tag = ver };
             }
@@ -311,7 +311,7 @@ public partial class BulkInstallWindow
                 CornerRadius = new CornerRadius(4),
                 Background = new SolidColorBrush(Color.Parse("#D4A017")),
                 Padding = new Thickness(5, 1),
-                Child = new TextBlock { Text = "BETA", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold }
+                Child = new TextBlock { Text = Resource("TxtBadgeBeta", "BETA"), FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold }
             };
             stack.Children.Add(badge);
         }
@@ -323,7 +323,7 @@ public partial class BulkInstallWindow
                 CornerRadius = new CornerRadius(4),
                 Background = new SolidColorBrush(Color.Parse("#7C3AED")),
                 Padding = new Thickness(5, 1),
-                Child = new TextBlock { Text = "LATEST", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold }
+                Child = new TextBlock { Text = Resource("TxtLatestBadge", "LATEST"), FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold }
             };
             stack.Children.Add(badge);
         }

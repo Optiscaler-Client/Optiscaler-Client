@@ -43,7 +43,7 @@ public sealed class UiStateStore : IUiStateStore
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[UiStateStore] Failed to load {StateFilePath}: {ex.Message}");
+            AppLogger.Shared.Warn($"[UiStateStore] Failed to load {StateFilePath}: {ex.Message}");
             return null;
         }
     }
@@ -59,7 +59,7 @@ public sealed class UiStateStore : IUiStateStore
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[UiStateStore] Failed to save {StateFilePath}: {ex.Message}");
+            AppLogger.Shared.Warn($"[UiStateStore] Failed to save {StateFilePath}: {ex.Message}");
         }
     }
 }

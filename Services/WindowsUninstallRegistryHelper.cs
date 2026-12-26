@@ -48,7 +48,7 @@ public static class WindowsUninstallRegistryHelper
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[WindowsUninstallRegistry] Error scanning registry: {ex.Message}");
+            AppLogger.Shared.Warn($"[WindowsUninstallRegistry] Error scanning registry: {ex.Message}");
         }
 
         return entries;

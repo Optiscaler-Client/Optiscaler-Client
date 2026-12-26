@@ -1,0 +1,55 @@
+name: NuGet Audit
+
+on:
+  schedule:
+    # Weekly on Monday morning (UTC) so new advisories are noticed before release.
+    - cron: "23 5 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: NuGet audit (scheduled)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            OptiscalerClient.csproj
+            packages.lock.json
+            tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj
+            tests/Optiscaler-Client.Tests/packages.lock.json
+            tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj
+            tests/Optiscaler-Client.AppTests/packages.lock.json
+            tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj
+            tests/Optiscaler-Client.UiTests/packages.lock.json
+
+      # NuGetAudit is intentionally enabled here (never passed as false). With
+      # TreatWarningsAsErrors on the app project, vulnerable direct/transitive packages
+      # turn into NU190x failures and fail this scheduled run. NuGetAuditMode=all covers
+      # transitive dependencies as well.
+      - name: Restore with NuGet audit enabled
+        run: >-
+          dotnet restore OptiscalerClient.slnx
+          --locked-mode
+          -p:NuGetAudit=true
+          -p:NuGetAuditMode=all
+
+      - name: List vulnerable packages
+        if: always()
+        run: >-
+          dotnet list OptiscalerClient.slnx package
+          --vulnerable
+          --include-transitive

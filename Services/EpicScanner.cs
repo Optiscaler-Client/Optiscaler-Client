@@ -97,7 +97,7 @@ public class EpicScanner : GameScannerBase
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[Epic] Error parsing manifest '{file}': {ex.Message}");
+                AppLogger.Shared.Warn($"[Epic] Error parsing manifest '{file}': {ex.Message}");
             }
         }
 
@@ -128,7 +128,7 @@ public class EpicScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Epic] Error reading '{installationsFile}': {ex.Message}");
+            AppLogger.Shared.Warn($"[Epic] Error reading '{installationsFile}': {ex.Message}");
             return games;
         }
 
@@ -171,7 +171,7 @@ public class EpicScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Epic] Error reading library cache: {ex.Message}");
+            AppLogger.Shared.Warn($"[Epic] Error reading library cache: {ex.Message}");
         }
 
         try
@@ -185,7 +185,7 @@ public class EpicScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Epic] Error reading catalog cache: {ex.Message}");
+            AppLogger.Shared.Warn($"[Epic] Error reading catalog cache: {ex.Message}");
         }
 
         return titles;

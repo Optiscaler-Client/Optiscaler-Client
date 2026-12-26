@@ -19,12 +19,18 @@ using OptiscalerClient.Services;
 namespace OptiscalerClient.Views;
 
 /// <summary>
-/// Views-side adapter for <see cref="IDiagnosticSink"/>. It is the only production type that
-/// still talks to the static debug window, so services no longer depend on a specific UI.
+/// Legacy Views-side adapter retained for API compatibility. Both legacy static paths now
+/// forward to <see cref="AppLogger.Shared"/>; <see cref="DebugWindow"/> itself is just a sink.
 /// </summary>
 public sealed class DebugWindowDiagnosticSink : IDiagnosticSink
 {
-    public void Log(string message) => DebugWindow.Log(message);
+    public void Log(string message) => AppLogger.Shared.Info(message);
 
-    public void Log(Func<string> messageFactory) => DebugWindow.Log(messageFactory);
+    public void Log(Func<string> messageFactory) => AppLogger.Shared.Log(LogLevel.Info, messageFactory);
+
+    public void Log(LogLevel level, string message, string? context = null) =>
+        AppLogger.Shared.Log(level, message, context);
+
+    public void Log(LogLevel level, Func<string> messageFactory, string? context = null) =>
+        AppLogger.Shared.Log(level, messageFactory, context);
 }

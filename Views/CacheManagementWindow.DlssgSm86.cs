@@ -27,7 +27,7 @@ namespace OptiscalerClient.Views
     /// by the Manage Game window on install, and verified again before every use.</summary>
     public partial class CacheManagementWindow
     {
-        private readonly DlssgSm86PackageService _dlssgSm86Packages = new();
+        private DlssgSm86PackageService _dlssgSm86Packages => _viewServices.DlssgSm86Packages;
 
         /// <summary>Windows only (the mod is), and only with Experimental Features on, like the Manage
         /// Game section that downloads these.</summary>

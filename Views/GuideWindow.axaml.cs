@@ -68,7 +68,7 @@ namespace OptiscalerClient.Views
 
         private bool _isAnimatingClose = false;
 
-        private void BtnClose_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnClose_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
         private async Task CloseAnimated()
         {

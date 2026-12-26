@@ -16,7 +16,7 @@
         <!-- BoxShadow is applied to a ghost panel that doesn't clip content -->
         <Border CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 10 30 0 #A0000000">
+                BoxShadow="{StaticResource BrShadowDialog}">
             
             <Grid>
                 <!-- Separate layer for the subtle border so it NEVER gets clipped by child content -->
