@@ -1110,29 +1110,25 @@ namespace OptiscalerClient.Views
             // whole file-copy/hash install step below, which looks stuck.
             ShowToast(string.Format(GetResourceString("TxtExtractingFormat", "Extracting and installing v{0}..."), versionToInstall), showProgress: true, progressPercent: null);
 
-            string? resolvedGameDir = null;
-            await Task.Run(() =>
-            {
-                resolvedGameDir = installService.InstallOptiScaler(
-                    selectedGame,
-                    optiCacheDir,
-                    injectionMethod,
-                    installFakenvapi: installFakenvapi,
-                    fakenvapiCachePath: fakeCacheDir,
-                    installNukemFG: installNukemFG,
-                    nukemFGCachePath: nukemCacheDir,
-                    optiscalerVersion: versionToInstall,
-                    profile: defaultProfile,
-                    isRdna4: isRdna4, isRdna2: isRdna2,
-                    installStreamline: installStreamline,
-                    streamlineCachePath: streamlineCacheDir,
-                    ensureFakenvapiIfMissing: isNightlyChannel,
-                    installDlssEnabler: mfgWithEnabler,
-                    dlssEnablerCachePath: quickInstallDlssEnablerCacheDir,
-                    gpu: preferredGpuForFsr4,
-                    dxgiSpoofing: _componentService.Config.DefaultDxgiSpoofing ?? "auto"
-                );
-            });
+            var resolvedGameDir = await installService.InstallOptiScalerAsync(
+                selectedGame,
+                optiCacheDir,
+                injectionMethod,
+                installFakenvapi: installFakenvapi,
+                fakenvapiCachePath: fakeCacheDir,
+                installNukemFG: installNukemFG,
+                nukemFGCachePath: nukemCacheDir,
+                optiscalerVersion: versionToInstall,
+                profile: defaultProfile,
+                isRdna4: isRdna4, isRdna2: isRdna2,
+                installStreamline: installStreamline,
+                streamlineCachePath: streamlineCacheDir,
+                ensureFakenvapiIfMissing: isNightlyChannel,
+                installDlssEnabler: mfgWithEnabler,
+                dlssEnablerCachePath: quickInstallDlssEnablerCacheDir,
+                gpu: preferredGpuForFsr4,
+                dxgiSpoofing: _componentService.Config.DefaultDxgiSpoofing ?? "auto"
+            );
 
             return new QuickInstallResult
             {

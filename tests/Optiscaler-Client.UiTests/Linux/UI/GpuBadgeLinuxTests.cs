@@ -40,13 +40,20 @@ public class GpuBadgeLinuxTests
         // Act
         var window = new MainWindow(fakeService);
         window.Show();
-        var badge = await GpuBadgeTestHelper.WaitForGpuNameAsync(window, gpuName);
+        try
+        {
+            var badge = await GpuBadgeTestHelper.WaitForGpuNameAsync(window, gpuName);
 
-        // Assert
-        badge.Should().NotBeNull();
-        badge!.Text.Should().StartWith("🔴",
-            because: "AMD GPUs use the red circle icon on the badge on Linux too");
-        badge.Text.Should().Contain(gpuName);
+            // Assert
+            badge.Should().NotBeNull();
+            badge!.Text.Should().StartWith("🔴",
+                because: "AMD GPUs use the red circle icon on the badge on Linux too");
+            badge.Text.Should().Contain(gpuName);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>

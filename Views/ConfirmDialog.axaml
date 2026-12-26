@@ -157,6 +157,8 @@
                                 Content="{DynamicResource TxtCancel}"
                                 Classes="BtnBase"
                                 MinWidth="90"
+                                IsCancel="True"
+                                AutomationProperties.Name="{DynamicResource TxtCancel}"
                                 Click="BtnCancel_Click"/>
                         <!-- Optional third action (e.g. "Continue" for "I handled this myself") — hidden
                              unless a caller passes thirdButtonText; its label is supplied by the caller
@@ -170,6 +172,7 @@
                                 Content="{DynamicResource TxtBtnConfirm}"
                                 Classes="BtnPrimary"
                                 MinWidth="110"
+                                IsDefault="True"
                                 Click="BtnConfirm_Click"/>
                     </StackPanel>
                 </Border>

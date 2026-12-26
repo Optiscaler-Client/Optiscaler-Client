@@ -13,17 +13,22 @@ namespace OptiscalerClient.Services
     {
         private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
 
-        private HttpClient _httpClient => NetworkService.GetHttpClient();
+        private readonly Func<HttpClient> _getHttpClient;
+        private HttpClient _httpClient => _getHttpClient();
         private readonly ComponentManagementService _componentService;
 
         public string? LatestVersion { get; private set; }
         public string? ReleaseNotes { get; private set; }
         public bool IsError { get; private set; }
 
-        public AppUpdateService(ComponentManagementService componentService, IDiagnosticSink? diagnostics = null)
+        public AppUpdateService(
+            ComponentManagementService componentService,
+            IDiagnosticSink? diagnostics = null,
+            Func<HttpClient>? getHttpClient = null)
         {
             _componentService = componentService;
             _diagnostics = diagnostics ?? AppServices.Diagnostics;
+            _getHttpClient = getHttpClient ?? NetworkService.GetHttpClient;
         }
 
         /// <summary>

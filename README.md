@@ -156,7 +156,7 @@ Full interface translation in **15 languages**:
 
 ### Uninstalling
 
-- **Quick Uninstall** — Click the Quick Install button on any game that already has OptiScaler installed.
+- **Quick Uninstall** — Click the Quick Install/Uninstall toggle button on any game that already has OptiScaler installed.
 - **Manage → Uninstall** — Open the game management window and click **Uninstall**.
 - Both methods will restore original game files from backup and clean up all OptiScaler artifacts.
 
@@ -172,8 +172,8 @@ Full interface translation in **15 languages**:
 ### Instructions
 
 1. Download the latest release asset from [Releases](https://github.com/Optiscaler-Client/Optiscaler-Client/releases).
-2. Extract the package.
-3. Run `OptiscalerClient.exe`.
+2. On Windows, extract the zip and run `OptiscalerClient.exe`.
+3. On Linux, use the AppImage (`chmod +x` then run it), the portable `.tar.gz`, or the Flatpak bundle. See [`PACKAGING.md`](PACKAGING.md) for all packages and verification steps.
 
 ### Notes
 
@@ -195,14 +195,14 @@ Full interface translation in **15 languages**:
 git clone https://github.com/Optiscaler-Client/Optiscaler-Client.git
 cd Optiscaler-Client
 
-# Build the project
-dotnet build
+# Build the project (specify the project/solution when both are present at the repo root)
+dotnet build OptiscalerClient.csproj -c Release
 
-# Run the application (or run both together: dotnet build && dotnet run)
-dotnet run
+# Run the application
+dotnet run --project OptiscalerClient.csproj
 ```
 
-> **Note:** `dotnet run` automatically builds the project before starting if changes are detected, but running `dotnet build` beforehand is useful to verify compilation and catch errors without launching the UI.
+> **Note:** `dotnet run` automatically builds the project before starting if changes are detected, but running `dotnet build` beforehand is useful to verify compilation and catch errors without launching the UI. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full build and test commands.
 
 #### Standalone Publishing (Single-File)
 

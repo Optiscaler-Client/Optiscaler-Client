@@ -76,6 +76,52 @@ public static class SafeArchivePath
         return Resolve(destinationDir, normalized);
     }
 
+    /// <summary>
+    /// Rejects a destination whose existing path segments contain a symlink/reparse point under
+    /// <paramref name="destinationDir"/>. Archive entries can otherwise be redirected through a
+    /// pre-existing link even when their lexical path is inside the destination.
+    /// </summary>
+    public static void EnsureNoLinkSegments(string destinationDir, string fullPath)
+    {
+        var root = PathContainment.GetFullRoot(destinationDir);
+        var relative = Path.GetRelativePath(root, fullPath);
+        if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+            throw new InvalidOperationException("Extraction target escapes the destination directory.");
+
+        var current = root;
+        foreach (var segment in relative.Split(
+                     new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, segment);
+            // LinkTarget is read from the link itself, so it also detects a dangling symlink
+            // (whose Exists property is false). Any lookup failure fails closed.
+            string? linkTarget;
+            try
+            {
+                linkTarget = new FileInfo(current).LinkTarget ?? new DirectoryInfo(current).LinkTarget;
+                if (linkTarget == null && (File.Exists(current) || Directory.Exists(current)) &&
+                    (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                    linkTarget = "(reparse point)";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException(
+                    $"Could not verify extraction path '{relative}' for links.", ex);
+            }
+            if (linkTarget != null)
+                throw new InvalidOperationException(
+                    $"Extraction target '{relative}' traverses a symbolic link.");
+        }
+    }
+
+    /// <summary>True when a zip entry's Unix mode marks it as a symbolic link.</summary>
+    public static bool IsZipSymlink(int externalAttributes)
+    {
+        var unixMode = (externalAttributes >> 16) & 0xFFFF;
+        return (unixMode & 0xF000) == 0xA000;
+    }
+
     private static string Normalize(string entryPath)
     {
         if (string.IsNullOrWhiteSpace(entryPath))

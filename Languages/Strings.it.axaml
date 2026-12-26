@@ -1090,10 +1090,10 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
     <x:String x:Key="TxtViewIniSaveOverride">Override current profile</x:String>
-    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Cannot overwrite the standard profile</x:String>
+    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Impossibile sovrascrivere il profilo standard</x:String>
     <x:String x:Key="TxtViewIniSaveAsNew">As new profile</x:String>
     <x:String x:Key="TxtPromptNewProfileTitle">New Profile</x:String>
-    <x:String x:Key="TxtPromptNewProfileLabel">Enter a name for the new profile:</x:String>
+    <x:String x:Key="TxtPromptNewProfileLabel">Inserisci un nome per il nuovo profilo:</x:String>
     <!-- Anti-cheat warnings, FSR runtime version, OptiScaler.ini verification -->
     <x:String x:Key="TxtAntiCheatTitle">Anti-cheat rilevato</x:String>
     <x:String x:Key="TxtAntiCheatDesc">Questo gioco usa una protezione anti-cheat. Iniettare OptiScaler o sostituire le DLL può causare il ban del tuo account nelle modalità online. Usalo a tuo rischio.</x:String>

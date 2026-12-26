@@ -75,6 +75,32 @@ public static class AppPaths
         return Path.Combine(appData, "OptiscalerClient");
     }
 
+    /// <summary>
+    /// Creates a freshly minted, owner-only (0700 on Unix) directory under the system temp root for
+    /// staging/fallbacks. CreateTempSubdirectory creates the directory atomically with a random name
+    /// and 0700 permissions, avoiding predictable shared paths an attacker could pre-create.
+    /// </summary>
+    public static string GetPrivateTempDirectory(string childName)
+    {
+        if (string.IsNullOrWhiteSpace(childName) ||
+            childName.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }) >= 0 ||
+            childName is "." or "..")
+            throw new ArgumentException("Invalid private temp child directory name.", nameof(childName));
+
+        var root = Directory.CreateTempSubdirectory("OptiscalerClient-").FullName;
+        var dir = Path.Combine(root, childName);
+        Directory.CreateDirectory(dir);
+        if (!OperatingSystem.IsWindows())
+        {
+            // CreateTempSubdirectory creates the root at 0700; tighten the child to match and let
+            // any failure surface instead of silently accepting an insecure directory.
+            var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            File.SetUnixFileMode(root, mode);
+            File.SetUnixFileMode(dir, mode);
+        }
+        return dir;
+    }
+
     public static string GetAppDataRoot()
     {
         var cached = _cachedRoot;
@@ -100,9 +126,9 @@ public static class AppPaths
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Read-only/install-dir fallback must not crash startup; fall back to the temp dir.
-                dir = Path.Combine(Path.GetTempPath(), "OptiscalerClient");
-                Directory.CreateDirectory(dir);
+                // Read-only/install-dir fallback must not crash startup. Use a per-user,
+                // owner-only temp directory rather than a predictable shared /tmp path.
+                dir = GetPrivateTempDirectory("appdata");
             }
 
             _cachedRoot = dir;

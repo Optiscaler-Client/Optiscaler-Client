@@ -109,6 +109,36 @@ public sealed class Phase0DownloadIntegrityTests : IDisposable
     }
 
     [Fact]
+    public void FindAssetSha256_ReadsDigestForMatchingAsset()
+    {
+        var json = $$"""
+            {"assets":[
+              {"name":"OptiScaler.zip","browser_download_url":"{{AssetUrl}}","digest":"sha256:{{AbcHash}}"},
+              {"name":"other.zip","browser_download_url":"https://example.test/other.zip","digest":"sha256:{{new string('1', 64)}}"}
+            ]}
+            """;
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+
+        Assert.Equal(AbcHash, GitHubReleaseParser.FindAssetSha256(doc.RootElement, AssetUrl));
+        Assert.Null(GitHubReleaseParser.FindAssetSha256(doc.RootElement, "https://example.test/missing.zip"));
+    }
+
+    [Fact]
+    public void FindAssetSha256_ReturnsNullForNonSha256OrMissingDigest()
+    {
+        var json = """
+            {"assets":[
+              {"name":"a.zip","browser_download_url":"https://example.test/a.zip","digest":"sha512:abcd"},
+              {"name":"b.zip","browser_download_url":"https://example.test/b.zip"}
+            ]}
+            """;
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+
+        Assert.Null(GitHubReleaseParser.FindAssetSha256(doc.RootElement, "https://example.test/a.zip"));
+        Assert.Null(GitHubReleaseParser.FindAssetSha256(doc.RootElement, "https://example.test/b.zip"));
+    }
+
+    [Fact]
     public void FindChecksumSidecar_ReturnsNullWhenNothingPublished()
     {
         var json = $$"""{"assets":[{"name":"OptiScaler.zip","browser_download_url":"{{AssetUrl}}"}]}""";

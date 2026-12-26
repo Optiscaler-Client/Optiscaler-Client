@@ -38,10 +38,17 @@ public sealed class DownloadRequest
     public long EstimatedBytes { get; init; } = 20 * 1024 * 1024;
     public int MaxRetries { get; init; } = 3;
     public int TimeoutSeconds { get; init; } = 120;
+
+    /// <summary>
+    /// Opt-out for the rare plain-file source that publishes no checksum at all (for example the
+    /// RenoDX wiki snapshot). Every GitHub release asset must leave this false so verification
+    /// fails closed.
+    /// </summary>
+    public bool AllowUnverified { get; init; }
 }
 
-/// <summary>Streams and verifies downloads. Published checksums are fatal when they mismatch;
-/// missing checksum metadata keeps the original warn-and-continue behaviour.</summary>
+/// <summary>Streams and verifies downloads. Verification fails closed: a mismatch or missing
+/// checksum deletes the download and throws; only an explicit AllowUnverified request skips it.</summary>
 public interface IReleaseDownloader
 {
     Task DownloadAsync(DownloadRequest request);

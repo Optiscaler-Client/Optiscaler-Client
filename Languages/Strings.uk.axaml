@@ -1096,7 +1096,7 @@
     <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Неможливо перезаписати стандартний профіль</x:String>
     <x:String x:Key="TxtViewIniSaveAsNew">Як новий профіль</x:String>
     <x:String x:Key="TxtPromptNewProfileTitle">Новий профіль</x:String>
-    <x:String x:Key="TxtPromptNewProfileLabel">Введіть назву для нового профілю:</x:String>
+    <x:String x:Key="TxtPromptNewProfileLabel">Введіть назву нового профілю:</x:String>
     <!-- Anti-cheat warnings, FSR runtime version, OptiScaler.ini verification -->
     <x:String x:Key="TxtAntiCheatTitle">Виявлено античит</x:String>
     <x:String x:Key="TxtAntiCheatDesc">Ця гра використовує захист античитом. Впровадження OptiScaler або заміна DLL може призвести до бану облікового запису в онлайн-режимах. Використовуйте на свій ризик.</x:String>

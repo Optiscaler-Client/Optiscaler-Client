@@ -31,6 +31,15 @@ namespace OptiscalerClient.Helpers
     /// </summary>
     public static class HttpRetryHelper
     {
+        /// <summary>Rejects non-HTTPS and relative URLs before any request leaves the process.</summary>
+        internal static void EnsureHttpsUrl(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    $"Refusing to request non-HTTPS URL '{url}'.");
+        }
+
         /// <summary>
         /// Executes an HTTP GET with per-attempt timeout and exponential-backoff retries on
         /// transient network errors. Does NOT retry on HTTP error status codes (e.g. 404).
@@ -43,6 +52,7 @@ namespace OptiscalerClient.Helpers
             int maxRetries = 3, int timeoutSeconds = 30,
             CancellationToken cancellationToken = default)
         {
+            EnsureHttpsUrl(url);
             int[] backoff = { 1000, 3000, 7000 };
             Exception? lastEx = null;
             for (int attempt = 0; attempt <= maxRetries; attempt++)
@@ -96,6 +106,7 @@ namespace OptiscalerClient.Helpers
         {
             // A caller that has already cancelled must not reach the network at all.
             cancellationToken.ThrowIfCancellationRequested();
+            EnsureHttpsUrl(url);
 
             var tempPath = destPath + ".part";
             var parentDir = Path.GetDirectoryName(Path.GetFullPath(destPath));
@@ -119,6 +130,8 @@ namespace OptiscalerClient.Helpers
                         using var response = await getClient().GetAsync(
                             url, HttpCompletionOption.ResponseHeadersRead, cts.Token);
                         response.EnsureSuccessStatusCode();
+                        // Re-check after redirects so a downgrade to plain HTTP is rejected.
+                        EnsureHttpsUrl(response.RequestMessage?.RequestUri?.ToString() ?? url);
 
                         var totalBytes = response.Content.Headers.ContentLength ?? estimatedBytes;
                         long totalRead = 0;
@@ -178,6 +191,7 @@ namespace OptiscalerClient.Helpers
             int maxRetries = 3, int timeoutSeconds = 30,
             CancellationToken cancellationToken = default)
         {
+            EnsureHttpsUrl(url);
             int[] backoff = { 1000, 3000, 7000 };
             Exception? lastEx = null;
             for (int attempt = 0; attempt <= maxRetries; attempt++)

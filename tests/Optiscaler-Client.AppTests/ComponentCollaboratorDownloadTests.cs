@@ -137,7 +137,7 @@ public sealed class ComponentCollaboratorDownloadTests
     }
 
     [Fact]
-    public async Task DownloadOptiPatcher_WithoutPublishedChecksum_StillCachesFile()
+    public async Task DownloadOptiPatcher_WithoutPublishedChecksum_RefusesUnverifiedFile()
     {
         var root = NewRoot();
         try
@@ -151,12 +151,11 @@ public sealed class ComponentCollaboratorDownloadTests
             }));
             var service = CreateService(root, client, sink);
 
-            var path = await service.DownloadOptiPatcherAsync("1.2.3");
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.DownloadOptiPatcherAsync("1.2.3"));
 
-            Assert.True(File.Exists(path));
-            Assert.Equal(payload, File.ReadAllBytes(path));
+            Assert.False(service.IsOptiPatcherCached("1.2.3"));
             Assert.True(sink.Contains("No published checksum"));
-            Assert.Null(service.LastError);
         }
         finally { Directory.Delete(root, recursive: true); }
     }

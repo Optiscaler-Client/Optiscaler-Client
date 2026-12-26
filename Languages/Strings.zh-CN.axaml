@@ -1085,10 +1085,10 @@
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
     <x:String x:Key="TxtViewIniSaveOverride">Override current profile</x:String>
-    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Cannot overwrite the standard profile</x:String>
+    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">无法覆盖标准配置文件</x:String>
     <x:String x:Key="TxtViewIniSaveAsNew">As new profile</x:String>
     <x:String x:Key="TxtPromptNewProfileTitle">New Profile</x:String>
-    <x:String x:Key="TxtPromptNewProfileLabel">Enter a name for the new profile:</x:String>
+    <x:String x:Key="TxtPromptNewProfileLabel">请输入新配置文件的名称：</x:String>
     <!-- Anti-cheat warnings, FSR runtime version, OptiScaler.ini verification -->
     <x:String x:Key="TxtAntiCheatTitle">检测到反作弊</x:String>
     <x:String x:Key="TxtAntiCheatDesc">此游戏使用反作弊保护。注入 OptiScaler 或替换 DLL 可能导致你的账号在在线模式中被封禁。风险自负。</x:String>

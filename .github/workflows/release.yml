@@ -24,6 +24,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The reusable Tests workflow must be green before any publish/package job runs.
+  tests:
+    uses: ./.github/workflows/test.yml
+    with:
+      full_matrix: true
+
   prepare:
     runs-on: ubuntu-latest
     outputs:
@@ -57,11 +63,20 @@ jobs:
           TAG="OptiscalerClient-$VERSION$SUFFIX"
           LATEST_TAG="$(git tag -l "OptiscalerClient-*$SUFFIX" | grep -E "^OptiscalerClient-[0-9]+(\.[0-9]+)*${SUFFIX}$" | sort -V | tail -n1)"
 
+          PREV_VERSION=""
+          if [ -n "$LATEST_TAG" ]; then
+            PREV_VERSION="${LATEST_TAG#OptiscalerClient-}"
+            PREV_VERSION="${PREV_VERSION%$SUFFIX}"
+          fi
+
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "prev_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
           if [ "$TAG" = "$LATEST_TAG" ]; then
             echo "No version bump ($TAG already tagged) — skipping release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PREV_VERSION" ] && [ "$VERSION" != "$(printf '%s\n%s\n' "$PREV_VERSION" "$VERSION" | sort -V | tail -n1)" ]; then
+            echo "Version $VERSION is not newer than latest tag version $PREV_VERSION — refusing to release."
             echo "should_release=false" >> "$GITHUB_OUTPUT"
           else
             echo "Version bump detected: ${LATEST_TAG:-<none>} -> $TAG"
@@ -115,9 +130,10 @@ jobs:
   # One matrix leg per RID so the three self-contained publishes overlap instead of
   # running back-to-back on a single runner.
   publish:
-    needs: prepare
+    needs: [prepare, tests]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: true
       matrix:
@@ -154,6 +170,7 @@ jobs:
     needs: [prepare, publish]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -212,9 +229,10 @@ jobs:
           path: SHA256SUMS
 
   nix-build:
-    needs: prepare
+    needs: [prepare, tests]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       # The flake supplies its own .NET SDK and nix-deps.json is committed, so a
@@ -237,6 +255,7 @@ jobs:
     needs: [prepare, publish]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -287,9 +306,15 @@ jobs:
     needs: [prepare, package, nix-build, flatpak-build]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Protected environment: configure required reviewers on this environment in GitHub
+    # so a green release pipeline still needs explicit human approval before publishing.
+    environment: release
     # Only this job pushes the tag and publishes the release; every other job stays read-only.
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
 
@@ -311,6 +336,12 @@ jobs:
         with:
           name: checksums
           path: dist
+
+      # Keyless Sigstore provenance for every published artifact (verifiable with
+      # `gh attestation verify <file> --repo Optiscaler-Client/Optiscaler-Client`).
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*"
 
       - name: Tag and publish release
         env:

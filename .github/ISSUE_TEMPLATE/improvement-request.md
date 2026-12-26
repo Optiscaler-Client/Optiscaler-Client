@@ -1,6 +1,6 @@
 ---
 name: Improvement request
-about: Suggest animprovement for a component of the project
+about: Suggest an improvement for a component of the project
 title: ''
 labels: improvement
 assignees: ''

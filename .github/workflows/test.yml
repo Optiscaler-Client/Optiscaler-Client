@@ -16,6 +16,12 @@ on:
       - LICENSE
       - .gitattributes
   workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      full_matrix:
+        description: "Run both Linux and Windows even for non-PR callers (used by the release gate)."
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -35,9 +41,22 @@ jobs:
         # PRs validate both OSes; pushes to main/pre-release only run the fast Linux gate
         # (Windows was already validated by the PR that produced the merge, and the Windows
         # runner roughly doubles the wall time of every push). workflow_dispatch keeps both.
-        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
+        os: ${{ (github.event_name == 'push' && !inputs.full_matrix) && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
     steps:
       - uses: actions/checkout@v7
+
+      # Offline dependency locks must match the csproj or the Nix/Flatpak release jobs fail.
+      - name: Verify package lockfiles
+        shell: bash
+        run: bash scripts/check-package-lock.sh
+
+      - name: Check version drift (warnings only)
+        shell: bash
+        run: bash scripts/check-version-drift.sh
+
+      - name: Check localization files
+        shell: bash
+        run: python3 scripts/check-localization.py
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -73,13 +92,18 @@ jobs:
 
       # Exercises the real application assembly (including services the linked-source suite
       # cannot reference) so integration-level regressions are visible in CI as well.
+      - name: Test application services (with coverage on Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet test tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj --no-build --no-restore -c Release --logger "trx;LogFileName=apptests.trx" --collect:"XPlat Code Coverage"
+
       - name: Test application services
+        if: matrix.os != 'ubuntu-latest'
         run: dotnet test tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj --no-build --no-restore -c Release --logger "trx;LogFileName=apptests.trx"
 
       # Headless Avalonia UI tests (deterministic, self-contained tests only).
       - name: Test headless UI (Linux)
         if: matrix.os == 'ubuntu-latest'
-        run: dotnet test tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj --no-build --no-restore -c Release --filter "OS=Linux|OS=Shared" --logger "trx;LogFileName=uitests.trx"
+        run: dotnet test tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj --no-build --no-restore -c Release --filter "OS=Linux|OS=Shared" --logger "trx;LogFileName=uitests.trx" --collect:"XPlat Code Coverage"
 
       - name: Test headless UI (Windows)
         if: matrix.os == 'windows-latest'
@@ -104,17 +128,21 @@ jobs:
         if: always() && matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          REPORT="$(find tests/Optiscaler-Client.Tests/TestResults -name coverage.cobertura.xml -print -quit)"
-          if [ -n "$REPORT" ]; then
-            python3 -c "import sys,xml.etree.ElementTree as ET; r=ET.parse(sys.argv[1]).getroot(); print('Coverage: line %.1f%%, branch %.1f%%' % (float(r.get('line-rate',0))*100, float(r.get('branch-rate',0))*100))" "$REPORT"
-          fi
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in sorted(glob.glob('tests/*/TestResults/**/coverage.cobertura.xml', recursive=True)):
+              root = ET.parse(path).getroot()
+              suite = path.split('/')[1]
+              print('%s coverage: line %.1f%%, branch %.1f%%' % (
+                  suite, float(root.get('line-rate', 0)) * 100, float(root.get('branch-rate', 0)) * 100))
+          PY
 
       - name: Upload coverage report
         if: always() && matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: tests/Optiscaler-Client.Tests/TestResults/**/coverage.cobertura.xml
+          path: tests/*/TestResults/**/coverage.cobertura.xml
           retention-days: 7
           if-no-files-found: warn
 

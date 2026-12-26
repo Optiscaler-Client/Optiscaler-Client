@@ -66,7 +66,7 @@ public class TransactionJournal : ITransactionJournal
         _diagnostics = diagnostics ?? AppServices.Diagnostics;
         _gameDir = Path.GetFullPath(gameDir)
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        _stagingDir = Path.Combine(Path.GetTempPath(), "OptiscalerClient", "install-transactions", Guid.NewGuid().ToString("N"));
+        _stagingDir = Path.Combine(AppPaths.GetPrivateTempDirectory("install-transactions"), Guid.NewGuid().ToString("N"));
     }
 
     public string GameDir => _gameDir;

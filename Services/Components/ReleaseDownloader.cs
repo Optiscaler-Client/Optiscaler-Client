@@ -73,12 +73,17 @@ public sealed class ReleaseDownloader : IReleaseDownloader
             _getClient, request.Url, request.DestinationPath,
             request.Progress, request.EstimatedBytes, request.MaxRetries, request.TimeoutSeconds);
 
+        if (request.AllowUnverified)
+        {
+            _diagnostics.Log($"[{request.Label}] No checksum available for {Path.GetFileName(request.Url)} — allowed by request.");
+            return;
+        }
         await VerifyAsync(request.DestinationPath, request.ReleaseJson, request.Url, request.Label);
     }
 
     /// <summary>
-    /// Verifies against checksum metadata published with the release. Missing metadata only warns
-    /// (never fail closed); a published checksum that fails is fatal and the temp file is deleted.
+    /// Verifies against checksum metadata published with the release. Fails closed when no
+    /// checksum can be resolved or the published checksum does not match; rejected files are deleted.
     /// </summary>
     public async Task VerifyAsync(
         string filePath, string? releaseJson, string downloadUrl, string label)
@@ -96,7 +101,7 @@ public sealed class ReleaseDownloader : IReleaseDownloader
                 {
                     using var client = _networkClients.CreateClient(
                         TimeSpan.FromSeconds(15), "OptiscalerClient/1.0");
-                    using var resp = await GetWithRetryAsync(() => client, sidecar.Value.Url,
+                    using var resp = await GetWithRetryNoRateLimitAsync(() => client, sidecar.Value.Url,
                         maxRetries: 1, timeoutSeconds: 15);
                     if (resp.IsSuccessStatusCode)
                     {
@@ -123,8 +128,10 @@ public sealed class ReleaseDownloader : IReleaseDownloader
         var fileName = Path.GetFileName(downloadUrl);
         if (string.IsNullOrEmpty(hash))
         {
-            _diagnostics.Log($"[{label}] No published checksum for {fileName} — skipped verification.");
-            return;
+            try { if (File.Exists(filePath)) File.Delete(filePath); } catch { /* best effort */ }
+            _diagnostics.Log($"[{label}] No published checksum for {fileName} — rejecting unverified download.");
+            throw new InvalidOperationException(
+                $"No published SHA-256 checksum is available for {fileName}; refusing to use an unverified download.");
         }
 
         var result = size.HasValue

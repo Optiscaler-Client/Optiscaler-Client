@@ -100,8 +100,8 @@ Every PR run also collects a Cobertura coverage report on the Ubuntu job (see
 `tests/Optiscaler-Client.Tests/coverage.runsettings`) and uploads it as an artifact. The settings
 instrument the test assembly because production sources are linked into it, and exclude the test
 sources themselves so the reported percentage describes shipped code only. There is no coverage
-threshold — the report is informational. Collecting coverage locally is optional. Current baseline
-is ~94% line / ~91% branch.
+threshold — the report is informational and covers only the linked-source suite (see the CI
+artifact for the current baseline). Collecting coverage locally is optional.
 
 ## Localization
 

@@ -723,25 +723,22 @@ public sealed class ManageGamePresenter
                 string? resolvedGameDir = null;
                 try
                 {
-                    await Task.Run(() =>
-                    {
-                        resolvedGameDir = installService.InstallOptiScaler(Host.Game, optiCacheDir, injectionMethod,
-                                                        installFakenvapi, fakeCacheDir,
-                                                        installNukemFG, nukemCacheDir,
-                                                        optiscalerVersion: optiscalerVersion,
-                                                        overrideGameDir: overrideGameDir,
-                                                        profile: selectedProfile,
-                                                        isRdna4: isRdna4, isRdna2: isRdna2,
-                                                        installStreamline: installStreamline,
-                                                        streamlineCachePath: streamlineCacheDir,
-                                                        ensureFakenvapiIfMissing: isNightlyChannel,
-                                                        installDlssEnabler: mfgWithEnabler,
-                                                        dlssEnablerCachePath: dlssEnablerCacheDir,
-                                                        installRenodx: installRenodx,
-                                                        renodxAddonCachePath: renodxAddonPath ?? "",
-                                                        gpu: preferredGpuForFsr4,
-                                                        dxgiSpoofing: selectedSpoofing);
-                    });
+                    resolvedGameDir = await installService.InstallOptiScalerAsync(Host.Game, optiCacheDir, injectionMethod,
+                                                    installFakenvapi, fakeCacheDir,
+                                                    installNukemFG, nukemCacheDir,
+                                                    optiscalerVersion: optiscalerVersion,
+                                                    overrideGameDir: overrideGameDir,
+                                                    profile: selectedProfile,
+                                                    isRdna4: isRdna4, isRdna2: isRdna2,
+                                                    installStreamline: installStreamline,
+                                                    streamlineCachePath: streamlineCacheDir,
+                                                    ensureFakenvapiIfMissing: isNightlyChannel,
+                                                    installDlssEnabler: mfgWithEnabler,
+                                                    dlssEnablerCachePath: dlssEnablerCacheDir,
+                                                    installRenodx: installRenodx,
+                                                    renodxAddonCachePath: renodxAddonPath ?? "",
+                                                    gpu: preferredGpuForFsr4,
+                                                    dxgiSpoofing: selectedSpoofing);
                 }
                 catch (Exception instEx) when ((instEx.Message.Contains("corrupt or incomplete") || instEx.Message.Contains("not found in the downloaded package")) && !retryDone &&
                     // A custom-imported OptiScaler version has no remote source to redownload from —

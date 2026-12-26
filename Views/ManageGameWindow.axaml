@@ -178,7 +178,10 @@
                                                    FontSize="{StaticResource FontSizeBody}"/>
                                     </StackPanel>
                                 </Border>
-                                <Button Name="BtnEditImage" Classes="InvisibleBtn" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Click="BtnEditImage_Click"/>
+                                <Button Name="BtnEditImage" Classes="InvisibleBtn" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        AutomationProperties.Name="{DynamicResource TxtEditImage}"
+                                        ToolTip.Tip="{DynamicResource TxtEditImage}"
+                                        Click="BtnEditImage_Click"/>
                             </Grid>
                         </Border>
 
@@ -308,6 +311,8 @@
                                 </Button>
                                 <Button Name="BtnClose"
                                         Classes="IconBtn"
+                                        AutomationProperties.Name="{DynamicResource TxtClose}"
+                                        ToolTip.Tip="{DynamicResource TxtClose}"
                                         Click="BtnClose_Click">
                                     <Panel>
                                         <PathIcon Name="TxtCloseIconX"

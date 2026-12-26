@@ -126,17 +126,16 @@ public sealed class ReleaseDownloader : IReleaseDownloader
 
             var expectedSha256 = release.Sha256 ?? await _policy.ResolveChecksumAsync(
                 release,
-                (url, maxRetries, timeoutSeconds) => GetWithRetryAsync(_httpClient, url, maxRetries, timeoutSeconds),
+                (url, maxRetries, timeoutSeconds) => GetWithRetryNoRateLimitAsync(_httpClient, url, maxRetries, timeoutSeconds),
                 _log);
-            if (!string.IsNullOrEmpty(expectedSha256))
+            if (string.IsNullOrEmpty(expectedSha256))
             {
-                VerifyChecksum(tempPath, expectedSha256, release.AssetName);
-                _log.Log($"[{_policy.Label}] SHA256 verified for {release.AssetName}");
+                _log.Log($"[{_policy.Label}] No published checksum for {release.AssetName} — rejecting unverified download.");
+                throw new InvalidOperationException(
+                    $"No published SHA-256 checksum is available for {release.AssetName}; refusing to cache an unverified download.");
             }
-            else
-            {
-                _log.Log($"[{_policy.Label}] No published checksum for {release.AssetName} — skipped verification.");
-            }
+            VerifyChecksum(tempPath, expectedSha256, release.AssetName);
+            _log.Log($"[{_policy.Label}] SHA256 verified for {release.AssetName}");
 
             return await _policy.FinishDownloadAsync(tempPath, destDir, release);
         }

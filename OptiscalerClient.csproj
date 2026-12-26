@@ -10,6 +10,7 @@
     <AssemblyVersion>1.1.0</AssemblyVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationIcon>assets\icon.ico</ApplicationIcon>
 
     <!-- Build Optimizations: publish-only settings scoped to Release so Debug builds keep PDBs
@@ -73,6 +74,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <EmbeddedResource Include="assets\OptiScaler_example.ini" />
+    <EmbeddedResource Include="config.json" LogicalName="config.json" />
     <AvaloniaResource Include="assets\**" />
     <AvaloniaResource Include="Languages\**" />
   </ItemGroup>
@@ -107,10 +109,14 @@
     filesystem mtime, which repackaging (Flatpak/OSTree in particular, which zeroes all
     timestamps for content-addressed storage) can't be trusted to preserve.
   -->
+  <PropertyGroup>
+    <BuildDateValue Condition="'$(SOURCE_DATE_EPOCH)' != ''">$([System.DateTimeOffset]::FromUnixTimeSeconds($(SOURCE_DATE_EPOCH)).UtcDateTime.ToString("yyyy-MM-dd"))</BuildDateValue>
+    <BuildDateValue Condition="'$(BuildDateValue)' == ''">$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd"))</BuildDateValue>
+  </PropertyGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>BuildDate</_Parameter1>
-      <_Parameter2>$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd"))</_Parameter2>
+      <_Parameter2>$(BuildDateValue)</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

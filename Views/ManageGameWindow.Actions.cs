@@ -419,7 +419,8 @@ namespace OptiscalerClient.Views
             if (addException)
             {
 #pragma warning disable CA1416 // Reached only when IPlatformCapabilities reports Windows.
-                _game.DlssNrDefenderExclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(gameDir, _dlssNrService.CacheRootPath);
+                _game.DlssNrDefenderExclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(
+                    System.IO.Path.Combine(gameDir, Services.DlssNrOnAmdService.StagedExeFileName), _dlssNrService.CacheRootPath);
 #pragma warning restore CA1416
                 _game.DlssNrDefenderExclusionVerified = _game.DlssNrDefenderExclusionAdded;
                 return true;
@@ -485,7 +486,8 @@ namespace OptiscalerClient.Views
                         if (addException)
                         {
 #pragma warning disable CA1416 // Reached only when IPlatformCapabilities reports Windows.
-                            exclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(gameDir, _dlssNrService.CacheRootPath);
+                            exclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(
+                                System.IO.Path.Combine(gameDir, Services.DlssNrOnAmdService.StagedExeFileName), _dlssNrService.CacheRootPath);
 #pragma warning restore CA1416
                             _game.DlssNrDefenderExclusionAdded = exclusionAdded;
                             _game.DlssNrDefenderExclusionVerified = exclusionAdded;

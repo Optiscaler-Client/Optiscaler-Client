@@ -30,14 +30,41 @@ namespace OptiscalerClient.Services.Components;
 /// </summary>
 public sealed class SafeArchiveExtractor : ISafeArchiveExtractor
 {
+    // Zip-bomb / resource-exhaustion bounds shared by every extraction path.
+    internal const int MaxEntries = 100_000;
+    internal const long MaxTotalBytes = 4L * 1024 * 1024 * 1024;
+
+    private sealed class ExtractionBudget
+    {
+        public int Entries;
+        public long Bytes;
+
+        public void CountEntry()
+        {
+            if (++Entries > MaxEntries)
+                throw new InvalidDataException($"Archive contains more than {MaxEntries} entries.");
+        }
+
+        public void AddBytes(long count)
+        {
+            Bytes += count;
+            if (Bytes > MaxTotalBytes)
+                throw new InvalidDataException("Archive exceeds the maximum extracted size.");
+        }
+    }
+
     public int ExtractAll(string archivePath, string destinationDir)
     {
         Directory.CreateDirectory(destinationDir);
         var count = 0;
+        var budget = new ExtractionBudget();
         using var archive = ArchiveFactory.OpenArchive(archivePath);
         foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
         {
-            WriteEntry(entry.Key ?? string.Empty, destinationDir, entry.OpenEntryStream);
+            if (!string.IsNullOrEmpty(entry.LinkTarget))
+                throw new InvalidDataException($"Archive link entry '{entry.Key}' is not allowed.");
+            budget.CountEntry();
+            WriteEntry(entry.Key ?? string.Empty, destinationDir, entry.OpenEntryStream, budget);
             count++;
         }
         return count;
@@ -47,12 +74,16 @@ public sealed class SafeArchiveExtractor : ISafeArchiveExtractor
     {
         Directory.CreateDirectory(destinationDir);
         var count = 0;
+        var budget = new ExtractionBudget();
         using var archive = ArchiveFactory.OpenArchive(archivePath);
         foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
         {
             var relative = relativePath(entry.Key ?? string.Empty);
             if (relative == null) continue;
-            WriteEntry(relative, destinationDir, entry.OpenEntryStream);
+            if (!string.IsNullOrEmpty(entry.LinkTarget))
+                throw new InvalidDataException($"Archive link entry '{entry.Key}' is not allowed.");
+            budget.CountEntry();
+            WriteEntry(relative, destinationDir, entry.OpenEntryStream, budget);
             count++;
         }
         return count;
@@ -62,14 +93,21 @@ public sealed class SafeArchiveExtractor : ISafeArchiveExtractor
     {
         Directory.CreateDirectory(destinationDir);
         var count = 0;
+        var budget = new ExtractionBudget();
         using var archive = ZipFile.OpenRead(zipPath);
         foreach (var entry in archive.Entries)
         {
             if (string.IsNullOrEmpty(entry.Name)) continue; // directory marker
+            if (SafeArchivePath.IsZipSymlink(entry.ExternalAttributes))
+                throw new InvalidDataException($"Zip symlink entry '{entry.FullName}' is not allowed.");
+            budget.CountEntry();
             var destPath = SafeArchivePath.Resolve(destinationDir, entry.FullName);
+            SafeArchivePath.EnsureNoLinkSegments(destinationDir, destPath);
             var parent = Path.GetDirectoryName(destPath);
             if (parent != null && !Directory.Exists(parent)) Directory.CreateDirectory(parent);
-            entry.ExtractToFile(destPath, overwrite: true);
+            using var entryStream = entry.Open();
+            using var fileStream = File.Create(destPath);
+            CopyBounded(entryStream, fileStream, budget);
             count++;
         }
         return count;
@@ -79,19 +117,24 @@ public sealed class SafeArchiveExtractor : ISafeArchiveExtractor
     {
         Directory.CreateDirectory(destinationDir);
         var count = 0;
+        var budget = new ExtractionBudget();
         using var stream = File.OpenRead(archivePath);
         using var archive = ArchiveFactory.OpenArchive(stream);
         var fileEntries = archive.Entries.Where(e => !e.IsDirectory).ToList();
         var commonPrefix = FindCommonArchivePrefix(fileEntries.Select(e => e.Key).ToList());
         foreach (var entry in fileEntries)
         {
+            if (!string.IsNullOrEmpty(entry.LinkTarget))
+                throw new InvalidDataException($"Archive link entry '{entry.Key}' is not allowed.");
+            budget.CountEntry();
             using var entryStream = entry.OpenEntryStream();
             var destPath = SafeArchivePath.ResolveWithCommonPrefix(
                 destinationDir, entry.Key ?? string.Empty, commonPrefix);
+            SafeArchivePath.EnsureNoLinkSegments(destinationDir, destPath);
             var destDir = Path.GetDirectoryName(destPath);
             if (!string.IsNullOrEmpty(destDir)) Directory.CreateDirectory(destDir);
             using var fileStream = File.Create(destPath);
-            entryStream.CopyTo(fileStream, 81920);
+            CopyBounded(entryStream, fileStream, budget);
             count++;
         }
         return count;
@@ -109,13 +152,25 @@ public sealed class SafeArchiveExtractor : ISafeArchiveExtractor
         return "";
     }
 
-    private static void WriteEntry(string key, string destinationDir, Func<Stream> openEntryStream)
+    private static void WriteEntry(string key, string destinationDir, Func<Stream> openEntryStream, ExtractionBudget budget)
     {
         var destPath = SafeArchivePath.Resolve(destinationDir, key);
+        SafeArchivePath.EnsureNoLinkSegments(destinationDir, destPath);
         var destDir = Path.GetDirectoryName(destPath);
         if (!string.IsNullOrEmpty(destDir)) Directory.CreateDirectory(destDir);
         using var entryStream = openEntryStream();
         using var fileStream = File.Create(destPath);
-        entryStream.CopyTo(fileStream, 81920);
+        CopyBounded(entryStream, fileStream, budget);
+    }
+
+    private static void CopyBounded(Stream input, Stream output, ExtractionBudget budget)
+    {
+        var buffer = new byte[81920];
+        int read;
+        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            budget.AddBytes(read);
+            output.Write(buffer, 0, read);
+        }
     }
 }

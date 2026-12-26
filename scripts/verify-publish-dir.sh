@@ -42,4 +42,15 @@ if [[ "$actual_version" != "$expected_version" ]]; then
   exit 1
 fi
 
+if command -v file >/dev/null 2>&1; then
+  binary_info="$(file -b "$binary")"
+  case "$binary_info" in
+    *ELF*|*"PE32"*|*Mach-O*) ;;
+    *)
+      echo "error: '$binary_name' is not a recognized executable binary ($binary_info)" >&2
+      exit 1
+      ;;
+  esac
+fi
+
 echo "==> Verified $binary is version $expected_version"

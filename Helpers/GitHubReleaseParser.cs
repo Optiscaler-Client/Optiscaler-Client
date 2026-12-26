@@ -80,6 +80,38 @@ public static class GitHubReleaseParser
         }
     }
 
+    /// <summary>
+    /// Reads GitHub's per-asset "digest" field ("sha256:&lt;hex&gt;") for the asset whose
+    /// browser_download_url matches <paramref name="assetUrl"/>. Returns null when the publisher
+    /// did not provide a SHA-256 digest.
+    /// </summary>
+    public static string? FindAssetSha256(JsonElement release, string assetUrl)
+    {
+        if (release.ValueKind != JsonValueKind.Object ||
+            !release.TryGetProperty("assets", out var assets) ||
+            assets.ValueKind != JsonValueKind.Array)
+            return null;
+
+        foreach (var asset in assets.EnumerateArray())
+        {
+            if (asset.ValueKind != JsonValueKind.Object) continue;
+            if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
+                urlProp.ValueKind != JsonValueKind.String ||
+                !string.Equals(urlProp.GetString(), assetUrl, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!asset.TryGetProperty("digest", out var digestProp) ||
+                digestProp.ValueKind != JsonValueKind.String)
+                return null;
+            var digest = digestProp.GetString();
+            const string prefix = "sha256:";
+            return !string.IsNullOrEmpty(digest) &&
+                   digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                ? digest[prefix.Length..]
+                : null;
+        }
+        return null;
+    }
+
     /// <summary>Returns the first asset accepted by <paramref name="predicate"/>.</summary>
     public static string? SelectAssetUrl(JsonElement release, Func<string, string, bool> predicate)
     {

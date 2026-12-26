@@ -296,7 +296,8 @@ namespace OptiscalerClient.Services
             Func<JsonElement, string?> assetSelector,
             string label)
         {
-            if (!string.IsNullOrEmpty(cachedUrl)) return (cachedUrl, null);
+            // Always prefer fresh API metadata so the asset digest is available for fail-closed
+            // verification; the cached URL is only an offline fallback and cannot carry a checksum.
             foreach (var config in configs)
             {
                 if (string.IsNullOrWhiteSpace(config.RepoOwner) ||
@@ -305,6 +306,11 @@ namespace OptiscalerClient.Services
                 var resolved = await _source.ResolveReleaseAssetAsync(
                     config, version, new[] { "v", "" }, assetSelector, label);
                 if (!string.IsNullOrEmpty(resolved.Url)) return resolved;
+            }
+            if (!string.IsNullOrEmpty(cachedUrl))
+            {
+                Log($"[{label}] API lookup failed — falling back to cached URL; verification will fail closed.");
+                return (cachedUrl, null);
             }
             return (null, null);
         }
@@ -2088,7 +2094,11 @@ namespace OptiscalerClient.Services
             {
                 Log($"[RenodxDownload] Downloading {snapshotUrl}");
                 await _downloader.DownloadAsync(
-                    new DownloadRequest(snapshotUrl, tempFile, "RenodxDownload") { Progress = progress });
+                    new DownloadRequest(snapshotUrl, tempFile, "RenodxDownload")
+                    {
+                        Progress = progress,
+                        AllowUnverified = true, // wiki snapshot is a plain file with no published checksum
+                    });
 
                 if (!LooksLikeValidAddon(tempFile))
                     throw new InvalidOperationException("The downloaded RenoDX addon looks corrupted or incomplete.");
@@ -2134,16 +2144,12 @@ namespace OptiscalerClient.Services
                 Log($"[HelixSRDownload] v{version} already cached at {cacheDir}");
                 return cacheDir;
             }
-            string? downloadUrl = _helixSRCache.Releases.FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))?.DownloadUrl;
-            string? releaseJson = null;
-            if (string.IsNullOrEmpty(downloadUrl))
-            {
-                var resolved = await _source.ResolveReleaseAssetAsync(
-                    _session.Config.HelixSR, version, new[] { "v", "" },
-                    ReleaseAssetSelector.HelixZip, "HelixSRDownload");
-                downloadUrl = resolved.Url;
-                releaseJson = resolved.Json;
-            }
+            var cachedUrl = _helixSRCache.Releases.FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))?.DownloadUrl;
+            var resolved = await _source.ResolveReleaseAssetAsync(
+                _session.Config.HelixSR, version, new[] { "v", "" },
+                ReleaseAssetSelector.HelixZip, "HelixSRDownload");
+            var downloadUrl = !string.IsNullOrEmpty(resolved.Url) ? resolved.Url : cachedUrl;
+            var releaseJson = resolved.Json;
             if (string.IsNullOrEmpty(downloadUrl)) throw new VersionUnavailableException(version, "Could not find HelixSR download URL for this version.");
             Directory.CreateDirectory(cacheDir);
             var tempFile = Path.Combine(Path.GetTempPath(), $"helixsr_{SanitizeCacheSegment(version)}_{Guid.NewGuid():N}.zip");

@@ -44,7 +44,7 @@ internal static class GpuBadgeTestHelper
             badge = window.FindControl<TextBlock>("TxtGpuInfo");
             if (badge?.Text is { Length: > 0 } text && isReady(text))
                 return badge;
-            await Task.Delay(50);
+            await Task.Delay(10);
         }
         var actual = badge?.Text ?? "<missing>";
         throw new TimeoutException($"GPU badge did not reach the expected state within 10s (last text: '{actual}').");

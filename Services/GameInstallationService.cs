@@ -129,9 +129,56 @@ namespace OptiscalerClient.Services
                 DxgiSpoofing = dxgiSpoofing
             };
 
-            // The orchestrator is async so a test can drive the ordered steps with a cancellation
-            // token; the View-facing API stays synchronous and propagates the original exception.
+            // Synchronous compatibility shim for existing tests/callers. UI code must await
+            // InstallOptiScalerAsync so a long install never blocks the dispatcher thread.
             return _orchestrator.InstallAsync(plan).GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Async variant of <see cref="InstallOptiScaler"/> for UI callers. Prefer this from
+        /// event handlers/presenters so the dispatcher thread is not blocked during file work.
+        /// </summary>
+        public Task<string> InstallOptiScalerAsync(Game game, string cachePath, string injectionDllName = "dxgi.dll",
+                                     bool installFakenvapi = false, string fakenvapiCachePath = "",
+                                     bool installNukemFG = false, string nukemFGCachePath = "",
+                                     string? optiscalerVersion = null,
+                                     string? overrideGameDir = null,
+                                     OptiScalerProfile? profile = null,
+                                     bool isRdna4 = false, bool isRdna2 = false,
+                                     bool installStreamline = false, string streamlineCachePath = "",
+                                     bool ensureFakenvapiIfMissing = false,
+                                     bool installDlssEnabler = false, string dlssEnablerCachePath = "",
+                                     bool installRenodx = false, string renodxAddonCachePath = "",
+                                     GpuInfo? gpu = null, string dxgiSpoofing = "auto")
+        {
+            var plan = new InstallationPlan
+            {
+                Game = game,
+                CachePath = cachePath,
+                InjectionDllName = injectionDllName,
+                InstallFakenvapi = installFakenvapi,
+                FakenvapiCachePath = fakenvapiCachePath,
+                InstallNukemFG = installNukemFG,
+                NukemFGCachePath = nukemFGCachePath,
+                OptiscalerVersion = optiscalerVersion,
+                OverrideGameDir = overrideGameDir,
+                Profile = profile,
+                IsRdna4 = isRdna4,
+                IsRdna2 = isRdna2,
+                InstallStreamline = installStreamline,
+                StreamlineCachePath = streamlineCachePath,
+                EnsureFakenvapiIfMissing = ensureFakenvapiIfMissing,
+                InstallDlssEnabler = installDlssEnabler,
+                DlssEnablerCachePath = dlssEnablerCachePath,
+                InstallRenodx = installRenodx,
+                RenodxAddonCachePath = renodxAddonCachePath,
+                Gpu = gpu,
+                DxgiSpoofing = dxgiSpoofing
+            };
+
+            // The orchestrator's steps still perform synchronous file/hash work inline, so run the
+            // whole plan off the dispatcher thread; awaiting the returned task keeps the UI responsive.
+            return Task.Run(() => _orchestrator.InstallAsync(plan));
         }
 
         /// <summary>

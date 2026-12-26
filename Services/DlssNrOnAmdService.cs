@@ -615,7 +615,8 @@ namespace OptiscalerClient.Services
                 }
                 else if (answer.Confirmed)
                 {
-                    game.DlssNrDefenderExclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(gameDir, CacheRootPath);
+                    game.DlssNrDefenderExclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(
+                        Path.Combine(gameDir, StagedExeFileName), CacheRootPath);
                     game.DlssNrDefenderExclusionVerified = game.DlssNrDefenderExclusionAdded;
                 }
                 else

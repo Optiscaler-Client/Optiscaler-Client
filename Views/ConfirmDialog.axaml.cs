@@ -322,6 +322,27 @@ namespace OptiscalerClient.Views
             catch (Exception ex) { DebugWindow.Log($"[ConfirmDialog] Failed to open link '{_linkUrl}': {ex.Message}"); }
         }
 
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                _ = CloseAnimated(false);
+                return;
+            }
+            if (e.Key == Key.Enter)
+            {
+                var confirm = this.FindControl<Button>("BtnConfirm");
+                if (confirm is { IsVisible: true, IsEnabled: true })
+                {
+                    e.Handled = true;
+                    _ = CloseAnimated(true);
+                    return;
+                }
+            }
+            base.OnKeyDown(e);
+        }
+
         private void BtnCancel_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated(false);
         private void BtnConfirm_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated(true);
         private void BtnThird_Click(object sender, RoutedEventArgs e)

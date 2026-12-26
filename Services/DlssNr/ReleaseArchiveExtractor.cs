@@ -121,14 +121,31 @@ public static class ReleaseArchiveExtractor
             .Where(e => e.Key.Length > 0 && !e.Key.EndsWith('/'))
             .ToList();
 
+        if (entries.Count > 100_000)
+            throw new InvalidDataException("Archive contains too many entries.");
+
         var firstSegments = entries.Select(e => e.Key.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var stripPrefix = firstSegments.Count == 1 && entries.All(e => e.Key.Contains('/')) ? firstSegments[0] + "/" : "";
 
+        long totalBytes = 0;
         foreach (var (entry, key) in entries)
         {
+            if (SafeArchivePath.IsZipSymlink(entry.ExternalAttributes))
+                throw new InvalidDataException($"Zip symlink entry '{entry.FullName}' is not allowed.");
             var destPath = SafeArchivePath.ResolveWithCommonPrefix(destDir, key, stripPrefix);
+            SafeArchivePath.EnsureNoLinkSegments(destDir, destPath);
             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-            entry.ExtractToFile(destPath, overwrite: true);
+            using var entryStream = entry.Open();
+            using var fileStream = File.Create(destPath);
+            var buffer = new byte[81920];
+            int read;
+            while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                totalBytes += read;
+                if (totalBytes > 4L * 1024 * 1024 * 1024)
+                    throw new InvalidDataException("Archive exceeds the maximum extracted size.");
+                fileStream.Write(buffer, 0, read);
+            }
         }
     }
 }

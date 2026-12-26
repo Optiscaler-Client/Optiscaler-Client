@@ -1086,10 +1086,10 @@
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
     <x:String x:Key="TxtViewIniSaveOverride">Override current profile</x:String>
-    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Cannot overwrite the standard profile</x:String>
+    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">표준 프로필을 덮어쓸 수 없습니다</x:String>
     <x:String x:Key="TxtViewIniSaveAsNew">As new profile</x:String>
     <x:String x:Key="TxtPromptNewProfileTitle">New Profile</x:String>
-    <x:String x:Key="TxtPromptNewProfileLabel">Enter a name for the new profile:</x:String>
+    <x:String x:Key="TxtPromptNewProfileLabel">새 프로필의 이름을 입력하세요:</x:String>
     <!-- Anti-cheat warnings, FSR runtime version, OptiScaler.ini verification -->
     <x:String x:Key="TxtAntiCheatTitle">안티치트 감지됨</x:String>
     <x:String x:Key="TxtAntiCheatDesc">이 게임은 안티치트 보호를 사용합니다. OptiScaler를 주입하거나 DLL을 교체하면 온라인 모드에서 계정이 정지될 수 있습니다. 본인 책임하에 사용하세요.</x:String>

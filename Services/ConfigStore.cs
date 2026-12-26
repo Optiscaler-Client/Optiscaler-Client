@@ -87,11 +87,24 @@ public sealed class ConfigStore : IConfigStore
                     config = new AppConfiguration();
                     MergeFromTemplate(config);
 
-                    // First run only: normalize and persist the seeded config to AppData.
+                    // First run only: normalize and persist the seeded config to AppData atomically.
                     try
                     {
-                        File.WriteAllText(ConfigFilePath,
-                            JsonSerializer.Serialize(config, OptimizerContext.Default.AppConfiguration));
+                        var directory = Path.GetDirectoryName(ConfigFilePath) ?? ".";
+                        Directory.CreateDirectory(directory);
+                        var initialTemp = Path.Combine(directory,
+                            $".{Path.GetFileName(ConfigFilePath)}.{Guid.NewGuid():N}.tmp");
+                        try
+                        {
+                            File.WriteAllText(initialTemp,
+                                JsonSerializer.Serialize(config, OptimizerContext.Default.AppConfiguration));
+                            RestrictToCurrentUser(initialTemp);
+                            File.Move(initialTemp, ConfigFilePath, overwrite: true);
+                        }
+                        finally
+                        {
+                            try { if (File.Exists(initialTemp)) File.Delete(initialTemp); } catch { /* best effort */ }
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -112,9 +125,8 @@ public sealed class ConfigStore : IConfigStore
                 {
                     if (File.Exists(ConfigFilePath))
                     {
-                        var corruptPath = ConfigFilePath + ".corrupt";
-                        if (!File.Exists(corruptPath))
-                            File.Copy(ConfigFilePath, corruptPath, overwrite: false);
+                        var corruptPath = $"{ConfigFilePath}.corrupt-{DateTime.UtcNow:yyyyMMddHHmmss}";
+                        File.Copy(ConfigFilePath, corruptPath, overwrite: true);
                     }
                 }
                 catch (Exception backupEx)
@@ -144,6 +156,7 @@ public sealed class ConfigStore : IConfigStore
                 try
                 {
                     File.WriteAllText(tempPath, json);
+                    RestrictToCurrentUser(tempPath);
                     File.Move(tempPath, ConfigFilePath, overwrite: true);
                 }
                 finally
@@ -160,6 +173,20 @@ public sealed class ConfigStore : IConfigStore
         {
             _diagnostics.Log($"[Config] Save error: {ex.Message}");
             System.Diagnostics.Debug.WriteLine($"[Config] Save error: {ex.Message}");
+        }
+    }
+
+    /// <summary>Config may contain a proxy password or API key; keep it owner-only on Unix.</summary>
+    private static void RestrictToCurrentUser(string path)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        try
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Config] Could not restrict config permissions: {ex.Message}");
         }
     }
 
@@ -201,15 +228,16 @@ public sealed class ConfigStore : IConfigStore
     {
         try
         {
-            // Only trust the shipped template beside the installed executable. Reading it from
-            // the current working directory let an attacker-controlled folder (e.g. a game
-            // install dir the app was launched from) redirect downloads to their repositories.
-            var baseDirConfig = Path.Combine(AppContext.BaseDirectory, "config.json");
-            var templatePath = File.Exists(baseDirConfig) ? baseDirConfig : null;
-
-            if (templatePath == null) return;
-
-            var json = File.ReadAllText(templatePath);
+            // Read the repository template from the assembly's embedded resource, never from a
+            // file beside the executable or in the working directory: a writable install folder
+            // could otherwise redirect every download to attacker-controlled repositories.
+            string? json;
+            using (var resource = typeof(ConfigStore).Assembly.GetManifestResourceStream("config.json"))
+            {
+                if (resource == null) return;
+                using var reader = new StreamReader(resource);
+                json = reader.ReadToEnd();
+            }
             var template = JsonSerializer.Deserialize(json, OptimizerContext.Default.AppConfiguration);
             if (template == null) return;
 

@@ -52,16 +52,22 @@ public class GpuBadgeSharedTests
         // Act
         var window = new MainWindow(fakeService);
         window.Show();
+        try
+        {
+            // Wait for LoadGpuInfoAsync + Dispatcher.UIThread.Post to complete
+            var badge = await GpuBadgeTestHelper.WaitForGpuNameAsync(window, gpuName);
 
-        // Wait for LoadGpuInfoAsync + Dispatcher.UIThread.Post to complete
-        var badge = await GpuBadgeTestHelper.WaitForGpuNameAsync(window, gpuName);
-
-        // Assert
-        badge.Should().NotBeNull("the TxtGpuInfo control must exist in MainWindow");
-        badge!.Text.Should().Contain(gpuName,
-            because: "when a GPU is detected, its name must appear in the badge");
-        badge.Text.Should().NotContainAny(KnownFallbackTexts(),
-            because: "fallback strings must not be shown when a GPU was successfully detected");
+            // Assert
+            badge.Should().NotBeNull("the TxtGpuInfo control must exist in MainWindow");
+            badge!.Text.Should().Contain(gpuName,
+                because: "when a GPU is detected, its name must appear in the badge");
+            badge.Text.Should().NotContainAny(KnownFallbackTexts(),
+                because: "fallback strings must not be shown when a GPU was successfully detected");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>

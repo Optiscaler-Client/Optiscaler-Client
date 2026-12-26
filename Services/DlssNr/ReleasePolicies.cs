@@ -57,9 +57,10 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
         }
         if (exeUrl == null || exeName == null) return false;
 
-        // The checksum is deliberately not part of the listing: it is fetched at download time
-        // for the one version actually being installed.
-        release = new DlssNrOnAmdRelease(version, exeUrl, exeName, null);
+        // Prefer GitHub's asset digest; older/cached listings without one fall back to the
+        // checksums file fetched at download time by ResolveChecksumAsync.
+        var digest = GitHubReleaseParser.FindAssetSha256(releaseElement, exeUrl);
+        release = new DlssNrOnAmdRelease(version, exeUrl, exeName, digest);
         return true;
     }
 
@@ -79,7 +80,10 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
                 using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
                 foreach (var (name, assetUrl) in GitHubReleaseParser.GetAssets(doc.RootElement))
                 {
-                    if (!name.Contains("sha256", StringComparison.OrdinalIgnoreCase) ||
+                    var isChecksumsFile =
+                        name.Contains("sha256", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(name, "checksums.txt", StringComparison.OrdinalIgnoreCase);
+                    if (!isChecksumsFile ||
                         !(name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) || !name.Contains('.')))
                         continue;
 
@@ -139,7 +143,8 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
         }
         if (tarUrl == null) return false;
 
-        release = new DlssNrOnAmdRelease(version, tarUrl, AssetName, null);
+        release = new DlssNrOnAmdRelease(version, tarUrl, AssetName,
+            GitHubReleaseParser.FindAssetSha256(releaseElement, tarUrl));
         return true;
     }
 
@@ -223,7 +228,9 @@ public sealed class AmdNrBridgeReleasePolicy : IReleaseAssetPolicy
         if (zipUrl == null || zipName == null) return false;
 
         var body = releaseElement.TryGetProperty("body", out var bodyProp) ? bodyProp.GetString() : null;
-        release = new DlssNrOnAmdRelease(version, zipUrl, zipName, ExtractSha256FromBody(body, zipName));
+        var digest = GitHubReleaseParser.FindAssetSha256(releaseElement, zipUrl);
+        release = new DlssNrOnAmdRelease(version, zipUrl, zipName,
+            digest ?? ExtractSha256FromBody(body, zipName));
         return true;
     }
 

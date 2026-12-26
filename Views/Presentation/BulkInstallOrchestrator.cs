@@ -566,30 +566,27 @@ public sealed class BulkInstallOrchestrator
         }
 
         s.resolvedGameDir = null;
-        await Task.Run(() =>
-        {
-            s.resolvedGameDir = Host.Installations.InstallOptiScaler(
-                gameItem.Game,
-                s.optiCacheDir,
-                s.injectionMethodForGame,
-                s.installFakenvapiForGame,
-                s.fakeCacheDir,
-                s.installNukemFG,
-                s.nukemCacheDir,
-                optiscalerVersion: s.versionForGame,
-                profile: s.selectedProfile,
-                isRdna4: s.isRdna4ForFsr4, isRdna2: s.isRdna2ForFsr4,
-                installStreamline: s.installStreamlineForGame,
-                streamlineCachePath: s.streamlineCacheDir,
-                ensureFakenvapiIfMissing: s.isNightlyChannel,
-                installDlssEnabler: s.mfgWithEnabler,
-                dlssEnablerCachePath: s.dlssEnablerCacheDir,
-                installRenodx: s.installRenodxForGame,
-                renodxAddonCachePath: s.renodxAddonPath ?? "",
-                gpu: s.preferredGpuForFsr4,
-                dxgiSpoofing: s.selectedSpoofing
-            );
-        });
+        s.resolvedGameDir = await Host.Installations.InstallOptiScalerAsync(
+            gameItem.Game,
+            s.optiCacheDir,
+            s.injectionMethodForGame,
+            s.installFakenvapiForGame,
+            s.fakeCacheDir,
+            s.installNukemFG,
+            s.nukemCacheDir,
+            optiscalerVersion: s.versionForGame,
+            profile: s.selectedProfile,
+            isRdna4: s.isRdna4ForFsr4, isRdna2: s.isRdna2ForFsr4,
+            installStreamline: s.installStreamlineForGame,
+            streamlineCachePath: s.streamlineCacheDir,
+            ensureFakenvapiIfMissing: s.isNightlyChannel,
+            installDlssEnabler: s.mfgWithEnabler,
+            dlssEnablerCachePath: s.dlssEnablerCacheDir,
+            installRenodx: s.installRenodxForGame,
+            renodxAddonCachePath: s.renodxAddonPath ?? "",
+            gpu: s.preferredGpuForFsr4,
+            dxgiSpoofing: s.selectedSpoofing
+        );
 
     }
 

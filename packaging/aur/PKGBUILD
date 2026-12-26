@@ -27,12 +27,10 @@ source=(
     "optiscaler-client.png::https://raw.githubusercontent.com/Optiscaler-Client/Optiscaler-Client/OptiscalerClient-${pkgver}/assets/icon.png"
     "optiscaler-client.desktop"
 )
-# Placeholder until the OptiscalerClient-1.1.0 GitHub release exists - run `updpkgsums`
-# once it's published to fill in the real hashes for the tarball and icon.
 sha256sums=(
-    'SKIP'
-    'SKIP'
-    'SKIP'
+    '85bdd00e3d9126561921a177dfdbe03a8f3e5977ad9d23ce4d622f1b23578174'
+    '6cbd9f7a125322895f5d2081c274a24580ea4c499e96e7c0624174b41f5abe06'
+    'd6a68daed2c0b4ce81f63508339fefedf69adbd8bf04b3cbc3fbdf7669b93ff1'
 )
 
 package() {
