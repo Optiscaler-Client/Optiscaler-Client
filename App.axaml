@@ -14,13 +14,9 @@
 
             <!-- Shared value converters: registered once for every view instead of
                  redeclared in each Window/UserControl's Resources. -->
-            <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
             <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-            <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" Invert="True"/>
             <converters:BitmapValueConverter      x:Key="BitmapValueConverter"/>
             <converters:MultiplyConverter         x:Key="MultiplyConverter"/>
-            <converters:WidthToColumnSpanConverter x:Key="WidthToColumnSpanConverter"/>
-            <converters:WidthToCardWidthConverter  x:Key="WidthToCardWidthConverter"/>
 
             <Color x:Key="BgDeepColor">#0E0E1A</Color>
             <Color x:Key="BgBaseColor">#13131F</Color>
@@ -33,7 +29,6 @@
             <Color x:Key="AccentPrimaryHoverColor">#9D88FF</Color>
             <Color x:Key="AccentPrimaryPressedColor">#7560E0</Color>
             <Color x:Key="AccentWarmColor">#F0834A</Color>
-            <Color x:Key="AccentWarmHoverColor">#F59560</Color>
             <Color x:Key="TextPrimaryColor">#E4E4EF</Color>
             <Color x:Key="TextSecondaryColor">#8A8AAA</Color>
             <Color x:Key="TextDisabledColor">#4A4A65</Color>
@@ -56,7 +51,6 @@
             <SolidColorBrush x:Key="BrAccentHover"     Color="{StaticResource AccentPrimaryHoverColor}"/>
             <SolidColorBrush x:Key="BrAccentPressed"   Color="{StaticResource AccentPrimaryPressedColor}"/>
             <SolidColorBrush x:Key="BrAccentWarm"      Color="{StaticResource AccentWarmColor}"/>
-            <SolidColorBrush x:Key="BrAccentWarmHover" Color="{StaticResource AccentWarmHoverColor}"/>
             <SolidColorBrush x:Key="BrTextPrimary"   Color="{StaticResource TextPrimaryColor}"/>
             <SolidColorBrush x:Key="BrTextSecondary" Color="{StaticResource TextSecondaryColor}"/>
             <SolidColorBrush x:Key="BrTextDisabled"  Color="{StaticResource TextDisabledColor}"/>
@@ -66,20 +60,10 @@
             <SolidColorBrush x:Key="BrExperimental" Color="{StaticResource ExperimentalColor}"/>
 
             <!-- Modern Design System & Ambient Tokens -->
-            <SolidColorBrush x:Key="BrHover"        Color="#0DFFFFFF"/>
-            <SolidColorBrush x:Key="BrAccentSoft"   Color="#248B73F8"/>
-            <SolidColorBrush x:Key="BrSuccessSoft"  Color="#245CB87E"/>
-            <SolidColorBrush x:Key="BrErrorSoft"    Color="#24E06060"/>
-            <SolidColorBrush x:Key="BrWarningSoft"  Color="#24D4A04A"/>
-
             <RadialGradientBrush x:Key="BrAmbientGlow" Center="95%,0%" GradientOrigin="95%,0%" RadiusX="70%" RadiusY="70%">
                 <GradientStop Color="#208B73F8" Offset="0"/>
                 <GradientStop Color="#008B73F8" Offset="1"/>
             </RadialGradientBrush>
-            <LinearGradientBrush x:Key="BrHeroGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Color="#308B73F8" Offset="0"/>
-                <GradientStop Color="#001E1E30" Offset="0.75"/>
-            </LinearGradientBrush>
 
 
             <!-- Extended UI palette tokens (migrated from Views). Each Color has a matching
@@ -232,17 +216,14 @@
 
             <FontFamily x:Key="FontPrimary">Segoe UI Variable, Segoe UI, sans-serif</FontFamily>
             <FontFamily x:Key="FontIcons">avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular, Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
-            <FontFamily x:Key="FontIconsFilled">avares://OptiscalerClient/assets/FluentSystemIcons-Filled.ttf#FluentSystemIcons-Filled</FontFamily>
             <x:Double x:Key="FontSizeCaption">11</x:Double>
             <x:Double x:Key="FontSizeBody">13</x:Double>
             <x:Double x:Key="FontSizeBodyLarge">15</x:Double>
             <x:Double x:Key="FontSizeSubtitle">18</x:Double>
-            <x:Double x:Key="FontSizeTitle">22</x:Double>
 
             <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
             <CornerRadius x:Key="RadiusMedium">8</CornerRadius>
             <CornerRadius x:Key="RadiusLarge">12</CornerRadius>
-            <CornerRadius x:Key="RadiusXL">16</CornerRadius>
             <CornerRadius x:Key="RadiusPill">50</CornerRadius>
 
 
@@ -380,18 +361,6 @@
             <Setter Property="Background" Value="#224D34"/>
             <Setter Property="Foreground" Value="{StaticResource BrSuccess}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BrSuccess}"/>
-        </Style>
-
-        <!-- Warm/Orange button (NukemFG update) -->
-        <Style Selector="Button.BtnWarm">
-            <Setter Property="Background"  Value="#3D2410"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccentWarm}"/>
-            <Setter Property="Foreground"  Value="{StaticResource BrAccentWarm}"/>
-        </Style>
-        <Style Selector="Button.BtnWarm:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#4D2D14"/>
-            <Setter Property="Foreground" Value="{StaticResource BrAccentWarm}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccentWarm}"/>
         </Style>
 
         <!-- Success ComboBox — mirrors Button.BtnSuccess: dark-green tinted background, green
@@ -565,85 +534,6 @@
             <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
             <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
             <Setter Property="BoxShadow" Value="0 12 28 -6 #70000000, 0 0 12 0 #188B73F8"/>
-        </Style>
-
-        <Style Selector="Border.SubCard">
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
-            <Setter Property="Padding" Value="14,10"/>
-        </Style>
-
-        <!-- Callouts (informational banners with 3px accent stroke) -->
-        <Style Selector="Border.Callout">
-            <Setter Property="Background" Value="#148B73F8"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-            <Setter Property="BorderThickness" Value="3,0,0,0"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Padding" Value="10,6"/>
-        </Style>
-        <Style Selector="Border.Callout.Warning">
-            <Setter Property="Background" Value="{StaticResource BrWarningSoft}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrWarning}"/>
-        </Style>
-        <Style Selector="Border.Callout.Danger">
-            <Setter Property="Background" Value="{StaticResource BrErrorSoft}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrError}"/>
-        </Style>
-        <Style Selector="Border.Callout.Success">
-            <Setter Property="Background" Value="{StaticResource BrSuccessSoft}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrSuccess}"/>
-        </Style>
-
-        <!-- Icon Tile -->
-        <Style Selector="Border.IconTile">
-            <Setter Property="Width" Value="38"/>
-            <Setter Property="Height" Value="38"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Background" Value="{StaticResource BrAccentSoft}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style Selector="Border.IconTile > PathIcon">
-            <Setter Property="Width" Value="18"/>
-            <Setter Property="Height" Value="18"/>
-            <Setter Property="Foreground" Value="{StaticResource BrAccent}"/>
-        </Style>
-        <Style Selector="Border.IconTile.Small">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="CornerRadius" Value="8"/>
-        </Style>
-        <Style Selector="Border.IconTile.Small > PathIcon">
-            <Setter Property="Width" Value="14"/>
-            <Setter Property="Height" Value="14"/>
-        </Style>
-        <Style Selector="Border.IconTile.Large">
-            <Setter Property="Width" Value="48"/>
-            <Setter Property="Height" Value="48"/>
-            <Setter Property="CornerRadius" Value="12"/>
-        </Style>
-        <Style Selector="Border.IconTile.Large > PathIcon">
-            <Setter Property="Width" Value="22"/>
-            <Setter Property="Height" Value="22"/>
-        </Style>
-        <Style Selector="Border.IconTile.Success">
-            <Setter Property="Background" Value="{StaticResource BrSuccessSoft}"/>
-        </Style>
-        <Style Selector="Border.IconTile.Success > PathIcon">
-            <Setter Property="Foreground" Value="{StaticResource BrSuccess}"/>
-        </Style>
-        <Style Selector="Border.IconTile.Warning">
-            <Setter Property="Background" Value="{StaticResource BrWarningSoft}"/>
-        </Style>
-        <Style Selector="Border.IconTile.Warning > PathIcon">
-            <Setter Property="Foreground" Value="{StaticResource BrWarning}"/>
-        </Style>
-        <Style Selector="Border.IconTile.Danger">
-            <Setter Property="Background" Value="{StaticResource BrErrorSoft}"/>
-        </Style>
-        <Style Selector="Border.IconTile.Danger > PathIcon">
-            <Setter Property="Foreground" Value="{StaticResource BrError}"/>
         </Style>
 
         <!-- Standard PathIcon dimensions -->

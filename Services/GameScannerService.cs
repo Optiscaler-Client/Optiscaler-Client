@@ -56,18 +56,18 @@ public class GameScannerService
         _registrations = registrations;
         _scanners = registrations.Select(registration => registration.Scanner).ToArray();
 
-        // The install-dir config.json is only the shipped template. The effective exclusion
-        // list lives in the AppData config the user actually edits (see ComponentManagementService).
-        // Fall back to the template on a fresh install, and also when an older AppData config
-        // has no ScanExclusions key: ComponentManagementService merges the template rules into
-        // its in-memory config, but ExclusionService would otherwise use only five hard-coded
+        // The shipped template is embedded in the assembly (config.json manifest resource),
+        // never a loose file beside the executable. The effective exclusion list lives in the
+        // AppData config the user actually edits (see ComponentManagementService). Fall back to
+        // the embedded template on a fresh install, and also when an older AppData config has no
+        // ScanExclusions key: ComponentManagementService merges the template rules into its
+        // in-memory config, but ExclusionService would otherwise use only five hard-coded
         // defaults here. An explicitly empty array is a real user choice and is left alone.
         var appDataConfig = Path.Combine(AppPaths.GetAppDataRoot(), "config.json");
-        var templateConfig = Path.Combine(AppContext.BaseDirectory, "config.json");
-        var configPath = File.Exists(appDataConfig) && HasScanExclusions(appDataConfig)
-            ? appDataConfig
-            : templateConfig;
-        _exclusions = exclusions ?? AppServices.CreateExclusions(configPath);
+        _exclusions = exclusions
+            ?? (File.Exists(appDataConfig) && HasScanExclusions(appDataConfig)
+                ? AppServices.CreateExclusions(appDataConfig)
+                : new ExclusionService(ConfigStore.LoadTemplateExclusions()));
     }
 
     private static bool HasScanExclusions(string configPath)

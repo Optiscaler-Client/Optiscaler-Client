@@ -34,7 +34,7 @@ modules:
     buildsystem: simple
     build-commands:
       - dotnet publish OptiscalerClient.csproj -c Release -r linux-x64 --self-contained true
-        -p:PublishSingleFile=true -p:PublishReadyToRun=true --source ./nuget-sources -o /app/bin
+        -p:PublishSingleFile=true --source ./nuget-sources -o /app/bin
       - install -Dm644 io.github.optiscaler_client.Optiscaler_Client.desktop -t /app/share/applications
       - install -Dm644 io.github.optiscaler_client.Optiscaler_Client.metainfo.xml -t /app/share/metainfo
       - install -Dm644 io.github.optiscaler_client.Optiscaler_Client.png -t /app/share/icons/hicolor/256x256/apps

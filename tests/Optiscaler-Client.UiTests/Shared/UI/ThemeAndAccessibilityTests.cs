@@ -42,9 +42,7 @@ public class ThemeAndAccessibilityTests
 
         foreach (var key in new[]
                  {
-                     "NullToVisibilityConverter",
                      "BoolToVisibilityConverter",
-                     "InverseBoolToVisibilityConverter",
                      "BitmapValueConverter",
                      "MultiplyConverter",
                  })
@@ -57,11 +55,6 @@ public class ThemeAndAccessibilityTests
         var boolConverter = (IValueConverter)boolRes!;
         boolConverter.Convert(true, typeof(bool), null, CultureInfo.InvariantCulture).Should().Be(true);
         boolConverter.Convert(false, typeof(bool), null, CultureInfo.InvariantCulture).Should().Be(false);
-
-        application.TryFindResource("InverseBoolToVisibilityConverter", out var inverseRes).Should().BeTrue();
-        var inverseConverter = (IValueConverter)inverseRes!;
-        inverseConverter.Convert(true, typeof(bool), null, CultureInfo.InvariantCulture).Should().Be(false);
-        inverseConverter.Convert(false, typeof(bool), null, CultureInfo.InvariantCulture).Should().Be(true);
     }
 
     [AvaloniaFact]

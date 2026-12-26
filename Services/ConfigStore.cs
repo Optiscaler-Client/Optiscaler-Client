@@ -397,27 +397,67 @@ public sealed class ConfigStore : IConfigStore
             if (!File.Exists(ConfigFilePath)) return ScanExclusionDefaults.CreateDefaultList();
 
             using var doc = JsonDocument.Parse(File.ReadAllText(ConfigFilePath));
-            if (!doc.RootElement.TryGetProperty("ScanExclusions", out var arr) ||
-                arr.ValueKind != JsonValueKind.Array)
-                return ScanExclusionDefaults.CreateDefaultList();
-
-            var list = new List<ScanExclusion>();
-            foreach (var item in arr.EnumerateArray())
-            {
-                list.Add(new ScanExclusion
-                {
-                    Name = item.TryGetProperty("Name", out var n) ? n.GetString() ?? "" : "",
-                    PathSegment = item.TryGetProperty("PathSegment", out var p) ? p.GetString() ?? "" : "",
-                    PathRegex = item.TryGetProperty("PathRegex", out var r) ? r.GetString() ?? "" : ""
-                });
-            }
-            return list;
+            return ParseExclusions(doc.RootElement);
         }
         catch (Exception ex)
         {
             _diagnostics.Warn($"Failed to load exclusions: {ex.Message}", "Config");
             return ScanExclusionDefaults.CreateDefaultList();
         }
+    }
+
+    /// <summary>
+    /// Loads the exclusion list from the embedded shipped config.json template. Used by the
+    /// scanner when AppData has no exclusions yet, so the template never needs a loose file
+    /// beside the executable.
+    /// </summary>
+    public static IReadOnlyList<ScanExclusion> LoadTemplateExclusions()
+    {
+        try
+        {
+            var json = ReadEmbeddedTemplateJson();
+            if (json == null) return ScanExclusionDefaults.CreateDefaultList();
+
+            using var doc = JsonDocument.Parse(json);
+            return ParseExclusions(doc.RootElement);
+        }
+        catch (Exception ex)
+        {
+            AppServices.Diagnostics.Warn($"Failed to load template exclusions: {ex.Message}", "Config");
+            return ScanExclusionDefaults.CreateDefaultList();
+        }
+    }
+
+    private static IReadOnlyList<ScanExclusion> ParseExclusions(JsonElement root)
+    {
+        if (!root.TryGetProperty("ScanExclusions", out var arr) ||
+            arr.ValueKind != JsonValueKind.Array)
+            return ScanExclusionDefaults.CreateDefaultList();
+
+        var list = new List<ScanExclusion>();
+        foreach (var item in arr.EnumerateArray())
+        {
+            list.Add(new ScanExclusion
+            {
+                Name = item.TryGetProperty("Name", out var n) ? n.GetString() ?? "" : "",
+                PathSegment = item.TryGetProperty("PathSegment", out var p) ? p.GetString() ?? "" : "",
+                PathRegex = item.TryGetProperty("PathRegex", out var r) ? r.GetString() ?? "" : ""
+            });
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Reads the repository template from the assembly's embedded resource, never from a
+    /// file beside the executable or in the working directory: a writable install folder
+    /// could otherwise redirect every download to attacker-controlled repositories.
+    /// </summary>
+    private static string? ReadEmbeddedTemplateJson()
+    {
+        using var resource = typeof(ConfigStore).Assembly.GetManifestResourceStream("config.json");
+        if (resource == null) return null;
+        using var reader = new StreamReader(resource);
+        return reader.ReadToEnd();
     }
 
     /// <summary>
@@ -428,16 +468,8 @@ public sealed class ConfigStore : IConfigStore
     {
         try
         {
-            // Read the repository template from the assembly's embedded resource, never from a
-            // file beside the executable or in the working directory: a writable install folder
-            // could otherwise redirect every download to attacker-controlled repositories.
-            string? json;
-            using (var resource = typeof(ConfigStore).Assembly.GetManifestResourceStream("config.json"))
-            {
-                if (resource == null) return;
-                using var reader = new StreamReader(resource);
-                json = reader.ReadToEnd();
-            }
+            var json = ReadEmbeddedTemplateJson();
+            if (json == null) return;
             var template = JsonSerializer.Deserialize(json, OptimizerContext.Default.AppConfiguration);
             if (template == null) return;
 

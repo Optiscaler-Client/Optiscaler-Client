@@ -30,28 +30,44 @@ public interface IAssetConfigLoader
 }
 
 /// <summary>
-/// BCL-only asset loader used by the main window and the help page service, which previously
-/// each built their own path and called File.ReadAllText. The file-name argument is always a
-/// single name (no directories or traversal), and any IO/decoding failure is swallowed so a
-/// missing or corrupt bundled asset can never crash the UI.
+/// BCL-only asset loader used by the main window, help pages and version maps. The shipped
+/// JSON configs are compiled as Avalonia resources (there are no loose copies next to the
+/// executable), so the app injects a resource reader at startup. Tests can keep injecting a
+/// directory instead. The file-name argument is always a single name (no directories or
+/// traversal), and any IO/decoding failure is swallowed so a missing or corrupt bundled asset
+/// can never crash the UI.
 /// </summary>
 public sealed class AssetConfigLoader : IAssetConfigLoader
 {
     private readonly string _configsDirectory;
     private readonly Func<string, bool> _fileExists;
     private readonly Func<string, string> _readAllText;
+    private volatile Func<string, string?>? _readResource;
 
-    /// <summary>Loader rooted at the running application's base directory.</summary>
+    /// <summary>Loader shared by the running application.</summary>
     public static AssetConfigLoader Instance { get; } = new();
 
     public AssetConfigLoader(
         string? baseDirectory = null,
         Func<string, bool>? fileExists = null,
-        Func<string, string>? readAllText = null)
+        Func<string, string>? readAllText = null,
+        Func<string, string?>? readResource = null)
     {
         _configsDirectory = Path.Combine(baseDirectory ?? AppContext.BaseDirectory, "assets", "configs");
         _fileExists = fileExists ?? File.Exists;
         _readAllText = readAllText ?? File.ReadAllText;
+        _readResource = readResource;
+    }
+
+    /// <summary>
+    /// Replaces the loose-file lookup with the supplied resource reader (used by the Avalonia
+    /// app to open <c>avares://OptiscalerClient/assets/configs/&lt;name&gt;</c>). The reader
+    /// returns null or throws when the asset is absent; callers still get the same safe false.
+    /// </summary>
+    public void UseResourceReader(Func<string, string?> readResource)
+    {
+        ArgumentNullException.ThrowIfNull(readResource);
+        _readResource = readResource;
     }
 
     public bool TryRead(string fileName, out string content)
@@ -65,10 +81,18 @@ public sealed class AssetConfigLoader : IAssetConfigLoader
             var name = Path.GetFileName(fileName.Replace('\\', '/'));
             if (string.IsNullOrEmpty(name) || name != fileName) return false;
 
-            var path = Path.Combine(_configsDirectory, name);
-            if (!_fileExists(path)) return false;
-
-            var text = _readAllText(path);
+            var readResource = _readResource;
+            string? text;
+            if (readResource != null)
+            {
+                text = readResource(name);
+            }
+            else
+            {
+                var path = Path.Combine(_configsDirectory, name);
+                if (!_fileExists(path)) return false;
+                text = _readAllText(path);
+            }
             if (text == null) return false;
 
             content = text;

@@ -75,19 +75,16 @@ namespace OptiscalerClient.Services
 
         private static DlssgSm86PackageManifest? LoadManifest()
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "assets", "configs", ManifestFileName);
             try
             {
-                Stream stream = File.Exists(path)
-                    ? File.OpenRead(path)
-                    : Avalonia.Platform.AssetLoader.Open(new Uri($"avares://OptiscalerClient/assets/configs/{ManifestFileName}"));
-                using (stream)
-                {
-                    var manifest = JsonSerializer.Deserialize(stream, DlssgSm86JsonContext.Default.DlssgSm86PackageManifest);
-                    if (manifest == null || manifest.Builds.Count == 0 || string.IsNullOrEmpty(manifest.Commit))
-                        return null;
-                    return manifest;
-                }
+                // Trust only the compiled Avalonia resource, never a loose file beside the
+                // executable that a writable install folder could replace.
+                using var stream = Avalonia.Platform.AssetLoader.Open(
+                    new Uri($"avares://OptiscalerClient/assets/configs/{ManifestFileName}"));
+                var manifest = JsonSerializer.Deserialize(stream, DlssgSm86JsonContext.Default.DlssgSm86PackageManifest);
+                if (manifest == null || manifest.Builds.Count == 0 || string.IsNullOrEmpty(manifest.Commit))
+                    return null;
+                return manifest;
             }
             catch (Exception ex)
             {

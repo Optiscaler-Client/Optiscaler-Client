@@ -7,19 +7,6 @@ using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Converters;
 
-public class NullToVisibilityConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return value != null && !(value is string s && string.IsNullOrEmpty(s));
-    }
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
-}
-
 public class BoolToVisibilityConverter : IValueConverter
 {
     public bool Invert { get; set; }
@@ -80,68 +67,5 @@ public class MultiplyConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotImplementedException();
-}
-
-public class WidthToColumnSpanConverter : IValueConverter
-{
-    public double Threshold { get; set; } = 760.0;
-
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value == null) return 1;
-
-        double width;
-        try
-        {
-            width = System.Convert.ToDouble(value, CultureInfo.InvariantCulture);
-        }
-        catch
-        {
-            return 1;
-        }
-
-        return width < Threshold ? 2 : 1;
-    }
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
-}
-
-public class WidthToCardWidthConverter : IValueConverter
-{
-    public double Threshold { get; set; } = 760.0;
-    // total horizontal padding between cards (approx): window padding + margins
-    public double HorizontalGutter { get; set; } = 48.0;
-
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value == null) return double.NaN;
-
-        double width;
-        try
-        {
-            width = System.Convert.ToDouble(value, CultureInfo.InvariantCulture);
-        }
-        catch
-        {
-            return double.NaN;
-        }
-
-        if (width < Threshold)
-        {
-            // single column: full available width minus margins (never negative)
-            return Math.Max(0, width - HorizontalGutter);
-        }
-
-        // two columns: half available width minus gutter/2
-        return Math.Max(320.0, (width - HorizontalGutter) / 2.0);
-    }
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
 }
 

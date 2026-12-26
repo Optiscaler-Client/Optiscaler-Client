@@ -5,18 +5,14 @@
     <x:String x:Key="TxtSettingsTitle">设置</x:String>
     <x:String x:Key="TxtGamepadConnected">手柄已连接</x:String>
     <x:String x:Key="TxtGamepadDisconnected">手柄已断开</x:String>
-    <x:String x:Key="TxtSettingsDesc">管理应用程序首选项</x:String>
     <x:String x:Key="TxtAppPrefs">应用首选项</x:String>
     <x:String x:Key="TxtCacheMgmt">管理本地版本</x:String>
     <x:String x:Key="TxtCacheDesc">查看、导入和删除已下载的组件版本，并释放本地存储空间。</x:String>
-    <x:String x:Key="TxtManage">&#xE8B7;  管理</x:String>
     <x:String x:Key="TxtLanguage">应用程序语言</x:String>
     <x:String x:Key="TxtLanguageDesc">更改用户界面语言</x:String>
     <x:String x:Key="TxtClose">关闭</x:String>
     <x:String x:Key="TxtGotIt">确定</x:String>
     <x:String x:Key="TxtCopy">复制</x:String>
-    <x:String x:Key="TxtAppRepoTitle">应用仓库</x:String>
-    <x:String x:Key="TxtAppRepoDesc">用于更新和反馈的目标 GitHub 仓库（所有者/仓库名）。</x:String>
     <!-- Guide Window -->
     <x:String x:Key="TxtGuideTitle">指南</x:String>
     <x:String x:Key="TxtGuideHeader">如何使用 Optiscaler Client</x:String>
@@ -38,10 +34,6 @@
     <x:String x:Key="TxtWindowClose">关闭</x:String>
     <x:String x:Key="TxtBtnScan">扫描游戏</x:String>
     <x:String x:Key="TxtBtnAddManual">手动添加</x:String>
-    <x:String x:Key="TxtTipSettings">设置</x:String>
-    <x:String x:Key="TxtTipComponent">组件版本</x:String>
-    <x:String x:Key="TxtUpdateNukem">↑  更新 NukemFG</x:String>
-    <x:String x:Key="TxtTipUpdateNukem">新的 NukemFG 版本可用，点击选择更新的 DLL。</x:String>
     <x:String x:Key="TxtDefaultGpu">检测 GPU 中…</x:String>
     <x:String x:Key="TxtManageGame">管理</x:String>
     <x:String x:Key="TxtQuickInstall">✦ 快速安装</x:String>
@@ -65,34 +57,21 @@
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">管理本地版本</x:String>
-    <x:String x:Key="TxtLocalVersions">本地版本</x:String>
     <x:String x:Key="TxtManageCacheDesc">管理已下载的 OptiScaler 缓存</x:String>
-    <x:String x:Key="TxtDownloadedVersions">已下载的 OptiScaler 版本：</x:String>
-    <x:String x:Key="TxtDeleteIcon">🗑️ 删除</x:String>
     <x:String x:Key="TxtNoVersions">当前没有下载的版本</x:String>
     <x:String x:Key="TxtToastSuccess">成功</x:String>
-    <x:String x:Key="TxtConfirmDelTitle">确认删除</x:String>
-    <x:String x:Key="TxtCustomVersions">自定义 OptiScaler 版本</x:String>
     <x:String x:Key="TxtImportArchive">导入归档</x:String>
     <x:String x:Key="TxtNoCustomVersions">尚未导入自定义版本</x:String>
     <x:String x:Key="TxtNoModdedVersions">没有缓存的 modded 版本。</x:String>
     <x:String x:Key="TxtCustomVersionWarning">⚠ 请将自定义 OptiScaler 构建导入为 7z、zip 或 rar 归档文件。如果归档包含应用无法跟踪的文件，安装/卸载可能失败。请仅包含 OptiScaler 发布文件。</x:String>
     <x:String x:Key="TxtImporting">正在导入...</x:String>
-    <x:String x:Key="TxtConfirmDelMsg">确定要删除此版本吗？</x:String>
     <x:String x:Key="TxtCancel">取消</x:String>
     <x:String x:Key="TxtDeletePlain">删除</x:String>
-    <x:String x:Key="TxtConfirmDelFormat">确定要从本地存储中删除 OptiScaler v{0} 吗？</x:String>
-    <x:String x:Key="TxtDeletedSuccessFormat">OptiScaler v{0} 删除成功</x:String>
-    <x:String x:Key="TxtFailedDeleteFormat">删除版本失败：{0}</x:String>
     <x:String x:Key="TxtError">错误</x:String>
-    <x:String x:Key="TxtCurrentSelection">当前选择</x:String>
-    <x:String x:Key="TxtVersionStored">1 个本地存储版本</x:String>
-    <x:String x:Key="TxtVersionsStored">{0} 个本地存储版本</x:String>
     <x:String x:Key="TxtDlssEnabler">DLSS Enabler</x:String>
     <x:String x:Key="TxtStreamline">Streamline</x:String>
     <x:String x:Key="TxtDlssEnablerImportBanner">DLSS Enabler 版本通过 .dll 文件或包含 version.dll 或 dlss-enabler-headless.dll 的 .zip/.7z/.rar 压缩包导入。</x:String>
     <x:String x:Key="TxtNoDlssEnablerVersions">尚未缓存任何 DLSS Enabler 版本。</x:String>
-    <x:String x:Key="TxtDlssEnablerMirrorSectionLbl">从镜像下载</x:String>
     <x:String x:Key="TxtDlssEnablerNoMirrorVersions">缓存中没有 DLSS Enabler 镜像版本。</x:String>
     <x:String x:Key="TxtTabMirror">镜像</x:String>
     <x:String x:Key="TxtTabCustom">自定义</x:String>
@@ -107,11 +86,8 @@
     <x:String x:Key="TxtDeleteStreamlineMsgFormat">确定要从缓存中删除 Streamline '{0}' 吗？</x:String>
 
     <!-- ComponentInfoWindow -->
-    <x:String x:Key="TxtComponentTitle">组件版本</x:String>
-    <x:String x:Key="TxtComponentDesc">已安装的 OptiScaler 工具包版本</x:String>
     <x:String x:Key="TxtBtnGuide">📖 指南</x:String>
     <x:String x:Key="TxtUpdateAvail">更新可用</x:String>
-    <x:String x:Key="TxtAppVersionLbl">应用版本</x:String>
 
     <!-- ManageGameWindow -->
     <x:String x:Key="TxtManageGameWindow">管理游戏</x:String>
@@ -134,7 +110,6 @@
     <x:String x:Key="TxtCorruptInstallMsg">在此游戏的文件夹中发现了 OptiScaler 文件，但该游戏未被标记为已安装。这通常意味着之前的安装未被正确卸载。&#x0a;&#x0a;强烈建议在安装前清理文件夹以避免冲突。可以立即清理、不清理继续，或取消安装。</x:String>
     <x:String x:Key="TxtCorruptInstallClean">🗁 清理后安装</x:String>
     <x:String x:Key="TxtCorruptInstallContinue">继续安装</x:String>
-    <x:String x:Key="TxtVersionLbl">版本：</x:String>
     <x:String x:Key="TxtInjectionLbl">注入：</x:String>
     <x:String x:Key="TxtInstallOpti">✦ 自动安装</x:String>
     <x:String x:Key="TxtBtnManualInstall">✦ 手动安装</x:String>
@@ -174,10 +149,6 @@
     <x:String x:Key="TxtFsr4SwappedTip">直接交换，未安装 OptiScaler</x:String>
     <x:String x:Key="TxtRestoreDllResidueTitle">已还原原始 DLL</x:String>
     <x:String x:Key="TxtRestoreDllResidueMsg">已还原原始 DLL，但出于谨慎保留了 {0} 个可能属于游戏的文件：&#x0a;&#x0a;{1}&#x0a;&#x0a;如果你确定游戏没有附带这些文件，请使用"文件夹清理"将其移除。</x:String>
-    <x:String x:Key="TxtFakenvapiTip">AMD/Intel GPU 启用 DLSS FG 与 Nukem 模组所需</x:String>
-    <x:String x:Key="TxtNukemTip">Nukem 的 DLSSG-to-FSR3 模组用于帧生成</x:String>
-    <x:String x:Key="TxtFakenvapiHelpTip">欺骗游戏检测 NVIDIA 显卡，允许绕过硬件限制并在 AMD 或 Intel GPU 上启用 DLSS。</x:String>
-    <x:String x:Key="TxtNukemHelpTip">Nukem 的模组，用 AMD FSR 3 帧生成替换原生 DLSS 帧生成，在任何兼容的 GPU 上启用帧生成。</x:String>
 
     <x:String x:Key="TxtTooltipOptiScalerVersion">选择要为此游戏安装的特定 OptiScaler 版本。</x:String>
     <x:String x:Key="TxtTooltipInjectionMethod">决定 OptiScaler 的加载方式，常见选择是 dxgi.dll 或 version.dll，具体取决于游戏兼容性。</x:String>
@@ -186,7 +157,6 @@
     <x:String x:Key="TxtOptiInstalled">OptiScaler 已安装</x:String>
     <x:String x:Key="TxtOptiNotInstalled">未安装</x:String>
     <x:String x:Key="TxtNoOptiDetected">未检测到版本</x:String>
-    <x:String x:Key="TxtOptiLatest"> （最新）</x:String>
     <x:String x:Key="TxtInstallingFormat">下载 OptiScaler v{0}... {1}%</x:String>
     <x:String x:Key="TxtExtractingFormat">提取并安装 v{0}...</x:String>
     <x:String x:Key="TxtInstallSuccessFormat">{0} 安装成功！</x:String>
@@ -198,7 +168,6 @@
     <x:String x:Key="TxtOptiUninstallResidueMsg">已卸载 OptiScaler，但出于谨慎保留了 {0} 个可能属于游戏本身的文件:&#x0a;&#x0a;{1}&#x0a;&#x0a;如果确定游戏本身没有这些文件，可以使用“文件夹清理”将其移除。</x:String>
     <x:String x:Key="TxtOptiUninstallFail">卸载失败：{0}</x:String>
     <x:String x:Key="TxtSetupNrReuseWeightsCacheFailedFormat">无法重复使用已缓存的权重：{0}&#10;&#10;游戏当前正在运行吗？请关闭游戏后重试。</x:String>
-    <x:String x:Key="TxtInstallSuccessTitle">安装成功</x:String>
 
     <!-- ManageGameWindow: Recommended Config sidebar (Compatibility List) -->
     <x:String x:Key="TxtCompatSidebarTitle">推荐配置</x:String>
@@ -225,15 +194,10 @@
     <x:String x:Key="TxtCompatSidebarWikiKnownIssues">⚠ 报告了 {0} 个已知问题 — 详情请查看 wiki 页面。</x:String>
 
     <!-- ManualDownloadDialog -->
-    <x:String x:Key="TxtManualTitle">需要手动文件</x:String>
-    <x:String x:Key="TxtDownloadFrom">下载自：</x:String>
-    <x:String x:Key="TxtReqFileLbl">所需文件：</x:String>
     <x:String x:Key="TxtBrowse">浏览…</x:String>
-    <x:String x:Key="TxtConfirmBtn">✓ 确认</x:String>
 
     <x:String x:Key="TxtManualUpdateTitle">🔄 手动更新可用</x:String>
     <x:String x:Key="TxtManualUpdateInst">NukemFG 的新版本在 Nexus Mods 上可用。&#x0a;请从下面的链接下载更新的文件并选择 DLL（或 ZIP）：</x:String>
-    <x:String x:Key="TxtManualUpdateHint">点击「浏览」选择带有更新文件的 DLL、ZIP 或文件夹。</x:String>
     <x:String x:Key="TxtBtnUpdate">更新</x:String>
     <x:String x:Key="TxtBtnLater">稍后</x:String>
 
@@ -247,24 +211,17 @@
 
     <x:String x:Key="TxtManualReqTitle">⚠️ 需要手动文件</x:String>
     <x:String x:Key="TxtManualReqInst">NukemFG 无法自动下载。&#x0a;请从 Nexus Mods 下载文件并在下面选择 DLL（或 ZIP）：</x:String>
-    <x:String x:Key="TxtManualReqHint">点击「浏览」直接选择 DLL、ZIP 或提取的文件夹。</x:String>
     <x:String x:Key="TxtBtnConfirm">确认</x:String>
     <x:String x:Key="TxtBtnSkip">跳过</x:String>
 
     <!-- CodeBehind additions -->
     <x:String x:Key="TxtCheckingUpdates">检查更新中…</x:String>
-    <x:String x:Key="TxtNukemUpdateSuccess">NukemFG 更新成功</x:String>
-    <x:String x:Key="TxtActualizacionTitle">更新</x:String>
     <x:String x:Key="TxtFetchingCoversFormat">正在获取封面：{0}/{1}...</x:String>
     <x:String x:Key="TxtSelectExe">选择游戏可执行文件</x:String>
-    <x:String x:Key="TxtGameDuplicate">此游戏已在列表中</x:String>
-    <x:String x:Key="TxtDuplicateTitle">重复游戏</x:String>
     <x:String x:Key="TxtNoGpu">⚠️ 未检测到 GPU</x:String>
     <x:String x:Key="TxtNoGpuTip">此系统上未检测到 GPU</x:String>
     <x:String x:Key="TxtGpuFail">⚠️ GPU 检测失败</x:String>
     <x:String x:Key="TxtGpuFailTipFormat">GPU 检测错误：{0}</x:String>
-    <x:String x:Key="TxtAutoScan">启动时自动扫描</x:String>
-    <x:String x:Key="TxtAutoScanDesc">启动时如果列表为空则自动扫描游戏</x:String>
     <x:String x:Key="TxtAnimations">启用动画</x:String>
     <x:String x:Key="TxtAnimationsDesc">在整个界面中启用平滑过渡和动画</x:String>
     <x:String x:Key="TxtSettingsShowExperimental">显示实验性/附加组件功能</x:String>
@@ -274,8 +231,6 @@
     <x:String x:Key="TxtRenderingModeAutoNotice">⚠ 由于启动时反复崩溃，已自动切换到软件渲染。</x:String>
     <x:String x:Key="TxtRenderingModeHardware">硬件（推荐）</x:String>
     <x:String x:Key="TxtRenderingModeSoftware">软件</x:String>
-    <x:String x:Key="TxtBetaVersions">默认优先使用最新测试版</x:String>
-    <x:String x:Key="TxtBetaVersionsDesc">启用后，自动选择最新测试版而非稳定版。</x:String>
 
     <!-- Scan Sources -->
     <x:String x:Key="TxtManageScanSources">管理扫描源</x:String>
@@ -292,7 +247,6 @@
     <x:String x:Key="TxtFilterSkipTitle">跳过没有超分辨率的游戏</x:String>
     <x:String x:Key="TxtFilterSkipDesc">仅包含检测到 DLSS、FSR 或 XeSS DLL 的游戏</x:String>
     <x:String x:Key="TxtFilterSkipWarning">部分游戏支持超分辨率，但其 DLL 未暴露在可检测路径中，这些游戏将不会出现在列表中。</x:String>
-    <x:String x:Key="TxtShowNonGameApps">显示没有超分辨率的游戏（DLSS/FSR/XeSS）</x:String>
     <x:String x:Key="TxtRemove">移除</x:String>
     <x:String x:Key="TxtSave">保存</x:String>
     <x:String x:Key="TxtScanSources">扫描源</x:String>
@@ -316,9 +270,6 @@
     <x:String x:Key="TxtInstalled">已安装</x:String>
     <x:String x:Key="TxtInstallationSettings">安装设置</x:String>
     <x:String x:Key="TxtVersion">版本</x:String>
-    <x:String x:Key="TxtInstallFakenvapi">Fakenvapi</x:String>
-    <x:String x:Key="TxtInstallNukemFG">NukemFG</x:String>
-    <x:String x:Key="TxtCreateBackup">创建备份</x:String>
     <x:String x:Key="TxtInstallSelected">安装所选项目</x:String>
     <x:String x:Key="TxtNoGames">无游戏</x:String>
     <x:String x:Key="TxtNoGamesFound">未找到游戏，请先扫描游戏。</x:String>
@@ -330,11 +281,9 @@
     <x:String x:Key="TxtSteamGridGuideStep1Title">1. 打开 SteamGridDB API 页面</x:String>
     <x:String x:Key="TxtSteamGridApiKeyDesc">用于提高封面匹配准确性。可选，但建议填写。</x:String>
     <x:String x:Key="TxtSteamGridGuideStep2Title">2. 生成 API 密钥</x:String>
-    <x:String x:Key="TxtSteamGridGuideStep1Desc">访问 https://www.steamgriddb.com/profile/preferences/api 并登录。</x:String>
     <x:String x:Key="TxtSteamGridGuideStep4Desc">保存密钥后运行新的扫描，以便更准确地刷新封面。</x:String>
     <x:String x:Key="TxtSteamGridGetApiKey">获取 API 密钥</x:String>
     <x:String x:Key="TxtSteamGridGuideStep2Desc">在该页面创建新的 API 密钥并复制它。</x:String>
-    <x:String x:Key="TxtSteamGridGuideOpenPage">打开页面</x:String>
     <x:String x:Key="TxtSteamGridGuideStep4Title">4. 重新扫描游戏</x:String>
     <x:String x:Key="TxtSteamGridGuideHeader">获取 SteamGridDB API 密钥</x:String>
     <x:String x:Key="TxtSteamGridGuideTitle">SteamGridDB API 密钥</x:String>
@@ -369,7 +318,6 @@
 
 此版本不可下载。请检查网络连接并稍后重试。</x:String>
     <x:String x:Key="TxtAppInfoTitle">应用</x:String>
-    <x:String x:Key="TxtExternalResourcesTitle">外部资源</x:String>
     <x:String x:Key="TxtFeedbackBugs">🐛 错误报告：请使用包含重现步骤的「Bug or Error report」模板</x:String>
     <x:String x:Key="TxtFeedbackFeatures">✨ 功能请求：使用「Feature request」模板建议新功能</x:String>
     <x:String x:Key="TxtFeedbackImprovements">🔧 改进：对现有功能的改进请使用「Improvement request」模板</x:String>
@@ -378,25 +326,17 @@
     <x:String x:Key="TxtDonateDesc">OptiScaler Client 是免费的，由我利用业余时间开发。如果它为你节省了时间，欢迎在 Ko-fi 上支持它的开发。这完全是自愿的，绝不是使用本应用的必要条件。</x:String>
     <x:String x:Key="TxtDonateKofiBtn">在 Ko-fi 上支持</x:String>
     <x:String x:Key="TxtNothingToInstallInfo">请选择 Optiscaler 版本或 FSR 4 DLL（交换）其中之一。</x:String>
-    <x:String x:Key="TxtFsr4Int8DefaultTitle">默认 FSR 4 Swap</x:String>
-    <x:String x:Key="TxtFsr4Int8DefaultDesc">打开游戏时预选的默认 FSR 4 Swap 模组版本。RDNA 4 GPU（RX 9000 系列）会自动使用「无」选项。</x:String>
-    <x:String x:Key="TxtCustomExtrasImportInfo">导入包含 amd_fidelityfx_upscaler_dx12.dll、amdxcffx64.dll 和/或 amdxc64.dll 的 .zip/.7z/.rar 包（或单个 .dll），以测试尚未发布的版本。</x:String>
     <x:String x:Key="TxtDefaultGpuTitle">默认 GPU</x:String>
     <x:String x:Key="TxtDefaultGpuDesc">用于默认值和 GPU 特定建议</x:String>
-    <x:String x:Key="TxtDefaultOptiVersionTitle">默认 OptiScaler 版本</x:String>
     <x:String x:Key="TxtDefaultOptiVersionDesc">打开「管理」窗口或使用快速安装时预选的版本，「自动」将选择最新推荐版本。</x:String>
     <x:String x:Key="TxtDefaultVersionsTitle">默认版本与快速安装设置管理</x:String>
     <x:String x:Key="TxtDefaultVersionsDesc">管理默认组件版本、快速设置，以及打开游戏管理或使用快速安装时预先选择的内容。</x:String>
     <x:String x:Key="TxtManageDefaultVersions">默认版本与快速安装设置</x:String>
     <x:String x:Key="TxtManageDefaultVersionsDesc">配置打开游戏管理窗口或使用快速安装时预选的组件版本</x:String>
-    <x:String x:Key="TxtOptiPatcherDefaultTitle">默认 OptiPatcher 版本</x:String>
-    <x:String x:Key="TxtOptiPatcherDefaultDesc">打开「管理」窗口或使用快速安装时预选的 OptiPatcher 版本，选择「无」跳过安装。</x:String>
-    <x:String x:Key="TxtOptiPatcherSupportLinkText">查看兼容游戏列表</x:String>
     <x:String x:Key="TxtDefaultVersionsCompatInfo">有关这些设置的更多信息，请查看兼容性列表：</x:String>
     <x:String x:Key="TxtDefaultFakenvapiDesc">打开管理或使用快速安装时预先选择的默认 Fakenvapi 版本。选择"无"可跳过安装。</x:String>
     <x:String x:Key="TxtDefaultNukemFGDesc">打开管理或使用快速安装时预先选择的默认 NukemFG 版本。选择"无"可跳过安装。</x:String>
     <x:String x:Key="TxtDefaultInjectionMethodDesc">打开管理时预先选择的默认注入 DLL。选择"自动"将根据兼容性列表按游戏自动解析。</x:String>
-    <x:String x:Key="TxtDefaultProfileDesc">为尚无自己配置的游戏打开管理时预先选择的默认配置文件。</x:String>
     <x:String x:Key="TxtDefaultFrameGenerationDesc">为尚无自己设置的游戏打开管理时预先选择的默认帧生成配置。</x:String>
     <x:String x:Key="TxtClearAppCacheTitle">应用缓存</x:String>
     <x:String x:Key="TxtClearAppCacheDesc">删除已扫描的游戏、封面图片和缓存的版本数据。应用将在下次启动时重新扫描并重新获取版本信息。</x:String>
@@ -521,10 +461,6 @@
     <x:String x:Key="TxtHelpGMOptiPatcherText">可选的 ASI 插件，可在受支持的游戏中不进行欺骗即可公开 DLSS/DLSS-FG 输入。帮助 AMD 和 Intel 用户避免 D3D12 错误，并防止因 DXGI 欺骗导致的开销或崩溃。</x:String>
     <x:String x:Key="TxtHelpGMInjectionLabel">注入方法 🚀</x:String>
     <x:String x:Key="TxtHelpGMInjectionText">选择 OptiScaler 注入游戏进程的方式。大多数情况下默认选项 (dxgi.dll) 即可。</x:String>
-    <x:String x:Key="TxtHelpGMFsr4Label">FSR 4 Swap ⚡</x:String>
-    <x:String x:Key="TxtHelpGMFsr4Text">允许为早于 RDNA 3 的 GPU 注入 FSR 4 Swap 版本的选择器。RDNA 3 和 RDNA 4 GPU 已通过 AMD 官方驱动原生获得 FSR 4 Swap，因此无需为它们使用此选项。</x:String>
-    <x:String x:Key="TxtHelpGMDllSwapLabel">DLL 替换（FSR 4 Swap）🔁</x:String>
-    <x:String x:Key="TxtHelpGMDllSwapText">将 OptiScaler 版本设为“None”，同时保持选择 FSR 4 Swap 版本，即可仅替换游戏文件夹中的 FSR 4 Swap DLL，而不安装 OptiScaler。自动替换 DLL 会自动查找并替换现有的 DLL；手动替换 DLL 则允许你在找不到时自行选择。原始文件会被备份，因此“卸载”按钮会变成“还原原始 DLL”以便还原。DLL 替换与安装 OptiScaler 完全兼容，无论先后顺序如何。也可在批量安装中同时对多个游戏使用此功能。</x:String>
     <x:String x:Key="TxtHelpGMComponentsLabel">已安装的组件 🧩</x:String>
     <x:String x:Key="TxtHelpGMComponentsText">列出在游戏文件夹中检测到的放大器。实心徽章表示该放大器是游戏原生的；较暗且带描边的徽章表示它是由 OptiScaler 添加的。琥珀色徽章（仅限 FSR）表示 FSR 4 Swap DLL 已直接被替换，而未安装 OptiScaler。将鼠标悬停在任意条目上查看详情。</x:String>
     <x:String x:Key="TxtHelpGMRenodxLabel">RenoDX（实验性） 🧪</x:String>
@@ -568,12 +504,8 @@
     <x:String x:Key="TxtHelpSetScanText">管理点击「扫描」时扫描哪些来源，包括 Steam、Epic 等平台以及自定义文件夹和其他位置。</x:String>
     <x:String x:Key="TxtHelpSetDefaultVersionsLabel">默认版本与快速安装设置</x:String>
     <x:String x:Key="TxtHelpSetDefaultVersionsText">允许您管理在使用快速安装（Quick Install）或首次管理游戏时使用的默认版本和设置。您可以选择默认的 OptiScaler 版本、FSR INT8 版本等。</x:String>
-    <x:String x:Key="TxtHelpSetFsr4Label">FSR INT8 默认</x:String>
-    <x:String x:Key="TxtHelpSetFsr4Text">为注入部分选择默认 FSR INT8 版本，AMD 7000 系列或 9000 系列显卡用户建议设置为「无」。</x:String>
     <x:String x:Key="TxtHelpSetGpuLabel">默认 GPU 选择</x:String>
     <x:String x:Key="TxtHelpSetGpuText">当系统中检测到多个 GPU 时，选择使用哪个 GPU。</x:String>
-    <x:String x:Key="TxtHelpSetAutoscanLabel">启动时自动扫描</x:String>
-    <x:String x:Key="TxtHelpSetAutoscanText">应用程序启动时自动扫描游戏</x:String>
     <x:String x:Key="TxtHelpSetAnimLabel">启用动画</x:String>
     <x:String x:Key="TxtHelpSetAnimText">启用后，OptiScaler 客户端将显示动画和过渡效果，提供更精致的用户体验。</x:String>
     <x:String x:Key="TxtHelpSetSteamGridLabel">SteamGridDB API 密钥</x:String>
@@ -696,8 +628,6 @@
     <x:String x:Key="TxtEditorSave">保存配置文件</x:String>
 
     <!-- Games View - Scan & Organize -->
-    <x:String x:Key="TxtSkipNoDllsTitle">跳过无超分辨率 DLL 的游戏</x:String>
-    <x:String x:Key="TxtSkipNoDllsDesc">忽略未检测到 DLSS、FSR 或 XeSS 库的游戏，只会添加与 OptiScaler 兼容的游戏。</x:String>
     <x:String x:Key="TxtRefreshCoversTitle">仅刷新缺失封面</x:String>
     <x:String x:Key="TxtRefreshCoversDesc">跳过完整扫描，仅重试之前无法获取封面的游戏。在设置 SteamGridDB API 密钥后很有用。</x:String>
     <x:String x:Key="TxtOrganizeGamesTooltip">整理游戏</x:String>
@@ -717,7 +647,6 @@
     <x:String x:Key="TxtFilterHideNoUpscaler">隐藏不支持超分辨率的游戏</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">仅显示已安装 OptiScaler</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">仅显示收藏</x:String>
-    <x:String x:Key="TxtCoverRefreshDoneFmt">封面刷新完成 - 找到 {0}/{1} 张缺失封面</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">封面刷新完成 - 找到 {0}/{1} 张封面</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">所有封面均已就绪。</x:String>
 
@@ -756,14 +685,7 @@
     <x:String x:Key="TxtHelixSRNoNetworkMsg">此 HelixSR 包不包含 HLX DLSS：HelixSR 会在你的电脑上根据 NVIDIA 的 DLSS 文件生成它，而本应用无法执行这一步。&#x0a;&#x0a;如果现在安装，HelixSR Scaler 和 HLX FSR 4 可以正常工作，但游戏的 DLSS 选项不会使用 HLX DLSS。要使用 HLX DLSS，请改用 HelixSR Desktop 为此游戏安装 HelixSR。&#x0a;&#x0a;仍要安装吗？</x:String>
     <x:String x:Key="TxtVersionMgmtInfoTitle">版本管理</x:String>
     <x:String x:Key="TxtVersionMgmtInfoDesc">OptiScaler、OptiPatcher、FSR 4 Swap、Fakenvapi 和 NukemFG 的版本可以在设置中的本地缓存和默认版本管理部分进行管理。</x:String>
-    <x:String x:Key="TxtSetDefault">设为默认</x:String>
-    <x:String x:Key="TxtClearDefault">清除</x:String>
     <x:String x:Key="TxtDefaultBadge">默认</x:String>
-    <x:String x:Key="TxtCurrentDefaultFormat">当前默认: {0}</x:String>
-    <x:String x:Key="TxtNoDefaultSet">未设置默认版本</x:String>
-    <x:String x:Key="TxtAutoLatestOptiDefault">默认始终使用最新可用版本</x:String>
-    <x:String x:Key="TxtAutoLatestCurrentFormat">自动：最新可用版本 (v{0})</x:String>
-    <x:String x:Key="TxtAutoLatestManagedNote">由"管理本地版本"自动管理 — 请在该处关闭此选项以选择特定版本。</x:String>
     <!-- Network / Proxy Settings -->
     <x:String x:Key="TxtNetworkTitle">网络 &amp; 代理</x:String>
     <x:String x:Key="TxtNetworkDesc">为 GitHub API 和下载连接配置 HTTP(S) 代理</x:String>
@@ -777,7 +699,6 @@
     <x:String x:Key="TxtNetworkProxyPort">端口</x:String>
     <x:String x:Key="TxtNetworkProxyPortPlaceholder">3128</x:String>
     <x:String x:Key="TxtNetworkRequiresAuth">代理需要身份验证</x:String>
-    <x:String x:Key="TxtNetworkCredentials">凭据</x:String>
     <x:String x:Key="TxtNetworkUsername">用户名</x:String>
     <x:String x:Key="TxtNetworkUsernamePlaceholder">可选</x:String>
     <x:String x:Key="TxtNetworkPassword">密码</x:String>
@@ -824,12 +745,9 @@
     <x:String x:Key="TxtSetupNrModeDanielAndOptiSuffix">(+ OptiScaler)</x:String>
     <x:String x:Key="TxtDlssNrOnAmdTooltip">使用 danielblnc 的非官方模组在 AMD GPU 上运行 DLSS Neural Rendering。仅限 AMD。&#10;&#10;• 仅 danielblnc 模组：只安装模组。&#10;• Mod + OptiScaler：通过 AMD-NR-bridge 与所选的官方 OptiScaler 版本结合。&#10;&#10;实验性功能，不受支持，与 OptiScaler 自身的超分无关；使用风险自负。</x:String>
     <x:String x:Key="TxtOptiScalerVersionTooltip">要安装的 OptiScaler 版本。&#10;&#10;• Stable：经过测试的版本，推荐大多数游戏使用。&#10;• Beta：包含较新功能和修复的预发布版本。&#10;• Nightly：自动构建的开发版本，可能不稳定。&#10;&#10;选择“无 — 仅替换 FSR 4”可只替换 FSR 4 DLL 而不安装 OptiScaler。默认选中的版本可在设置中更改。</x:String>
-    <x:String x:Key="TxtSetupNrAlreadyInstalledMsg">此游戏已安装适用于 AMD 的 DLSS Neural Rendering 模组。</x:String>
-    <x:String x:Key="TxtSetupNrAlreadyInstalledHint">卸载将重新运行 danielblnc 的安装程序 — 出现提示时请选择移除选项。</x:String>
     <x:String x:Key="TxtSetupNrNvngxHint">首先需要你自己合法获得的 nvngx_dlssnr.dll —— 出于法律原因我们无法自行提供该文件。你可以从任何支持 DLSS 5 的游戏中获取它。只询问一次，之后的安装会重复使用；之后可以在 设置 → 管理本地版本 中更新它。</x:String>
     <x:String x:Key="TxtSetupNrPickNvngxBtn">选择 nvngx_dlssnr.dll...</x:String>
     <x:String x:Key="TxtSetupNrUpdateNvngxBtn">更新 nvngx_dlssnr.dll...</x:String>
-    <x:String x:Key="TxtSetupNrNvngxCachedStatus">nvngx_dlssnr.dll 已缓存，可以使用。</x:String>
     <x:String x:Key="TxtSetupNrNvngxMissingStatus">尚未添加 nvngx_dlssnr.dll。</x:String>
     <x:String x:Key="TxtSetupNrNvngxPageLbl">nvngx_dlssnr.dll</x:String>
     <x:String x:Key="TxtSetupNrNvngxVersionFormat">版本 {0}</x:String>
@@ -839,8 +757,6 @@
     <x:String x:Key="TxtSetupNrWeightsCachedStatus">已缓存（{0} MB）— 之后的"Mod + OptiScaler"安装将跳过 danielblnc 的安装程序。</x:String>
     <x:String x:Key="TxtSetupNrDeleteWeightsTitle">删除已缓存的权重</x:String>
     <x:String x:Key="TxtSetupNrDeleteWeightsMsg">确定要删除已缓存的权重吗？下一次"Mod + OptiScaler"安装（任何游戏）都会重新运行 danielblnc 的安装程序以重新生成它们。</x:String>
-    <x:String x:Key="TxtSetupNrModeDanielOnly">仅安装 danielblnc 的模组（不含 OptiScaler）</x:String>
-    <x:String x:Key="TxtSetupNrModeDanielAndOpti">模组 + OptiScaler（非官方 wrapper）</x:String>
     <x:String x:Key="TxtSetupNrBridgeInfo">在所选的官方 OptiScaler 版本之上使用 GoldenNights 的 AMD-NR-bridge（第三方，未经我们审核）。它会将超分设置为 FSR，且帧生成仅支持 OptiScaler 自身的 FSR FG 输出。安装风险自负。</x:String>
     <x:String x:Key="TxtSetupNrLegacyWrapperInfo">此游戏仍在使用已停止维护的 MatheusGViana OptiScaler 构建。重新安装即可迁移到所选的官方 OptiScaler 版本 + AMD-NR-bridge。</x:String>
     <x:String x:Key="TxtSetupNrBridgeVersionLbl">AMD-NR-bridge 版本</x:String>
@@ -885,8 +801,6 @@
     <x:String x:Key="TxtSetupNrSteamCloseContinueBtn">Steam 已关闭，继续</x:String>
     <x:String x:Key="TxtSetupNrSteamCloseAddMsg">该模组通过一个启动脚本运行，需要把它添加到此游戏的 Steam 启动选项中。请完全关闭 Steam 以便自动添加（会保留你现有的启动选项），或者复制下面这一行自行添加。</x:String>
     <x:String x:Key="TxtSetupNrSteamCloseRemoveMsg">需要从此游戏的 Steam 启动选项中移除该模组的启动脚本。请完全关闭 Steam 以便自动移除（会保留你的其他启动选项）。</x:String>
-    <x:String x:Key="TxtSetupNrSteamLaunchOptionsApplied">已在 Steam 中添加启动选项。</x:String>
-    <x:String x:Key="TxtSetupNrSteamLaunchOptionsRemoved">已从 Steam 中移除启动选项。</x:String>
     <x:String x:Key="TxtSetupNrLinuxModLbl">Neural Rendering (AMD) — danielblnc 模组</x:String>
     <x:String x:Key="TxtSetupNrLinuxModTooltip">danielblnc 的 AMD GPU 版 DLSS Neural Rendering 模组，通过 bulacha3 的 Linux 分支安装。选择一个版本即可与上方所选的 OptiScaler 版本一起安装；若只想安装模组，请将 OptiScaler 设为“无”。在此处选择“无”会移除模组。</x:String>
     <x:String x:Key="TxtSetupNrWindowsModTooltip">danielblnc 为 AMD GPU 制作的 DLSS Neural Rendering 模组。选择一个版本即可安装；由于在 Windows 上两者冲突，选中时 OptiScaler 的选项会保持锁定。在此选择“无”会移除模组。</x:String>
@@ -894,28 +808,14 @@
     <x:String x:Key="TxtSetupNrLinuxModOnlyInfo">OptiScaler 已设为“无”：只会安装模组。</x:String>
     <x:String x:Key="TxtSetupNrLinuxBulkWithOptiInfo">在 Linux 上模组与 OptiScaler 可以同时使用：每个游戏都会与本批次所选的 OptiScaler 版本一起安装模组。</x:String>
     <x:String x:Key="TxtSetupNrLinuxDefaultWithOptiInfo">在 Linux 上模组与 OptiScaler 可以同时使用：Quick Install 和 Bulk Install 会将其与默认 OptiScaler 版本一起安装。</x:String>
-    <x:String x:Key="TxtSetupNrWrapperVersionLbl">OptiScaler wrapper 版本（社区，非官方）</x:String>
     <x:String x:Key="TxtSetupNrOpenFolderBtn">运行安装程序</x:String>
-    <x:String x:Key="TxtSetupNrLaunchBtn">下载并准备</x:String>
-    <x:String x:Key="TxtSetupNrFinishedBtn">我已完成</x:String>
-    <x:String x:Key="TxtSetupNrUninstallBtn">卸载</x:String>
-    <x:String x:Key="TxtSetupNrInstallBtn">✦ 安装</x:String>
-    <x:String x:Key="TxtSetupNrLoadingVersions">正在查找可用版本...</x:String>
-    <x:String x:Key="TxtSetupNrListVersionsError">无法列出 danielblnc/DLSS-NR-on-AMD 的版本（离线？）。</x:String>
-    <x:String x:Key="TxtSetupNrListVersionsErrorDetail">列出版本时出错：{0}</x:String>
     <x:String x:Key="TxtSetupNrPickNvngxTitle">选择 nvngx_dlssnr.dll</x:String>
     <x:String x:Key="TxtSetupNrCacheNvngxError">无法缓存该文件：{0}</x:String>
-    <x:String x:Key="TxtSetupNrNeedNvngxFirst">请先选择上面的 nvngx_dlssnr.dll。</x:String>
-    <x:String x:Key="TxtSetupNrPickDanielVersion">请选择 danielblnc 模组的版本。</x:String>
     <x:String x:Key="TxtSetupNrDownloadingFormat">正在下载 {0} v{1}...{2}</x:String>
-    <x:String x:Key="TxtSetupNrPickWrapperVersion">请选择 OptiScaler wrapper 的版本。</x:String>
-    <x:String x:Key="TxtSetupNrDownloadError">下载出错：{0}</x:String>
     <x:String x:Key="TxtSetupNrInstructionsModeB">danielblnc 的模组已成功下载,但需要手动安装:&#10;1) 点击"运行安装程序"。&#10;2) 按照终端中显示的步骤操作。重要:当询问使用哪个代理 DLL 时,选择一个与 dxgi.dll 不同的(例如 dbghelp.dll)——之后 OptiScaler 会作为 dxgi.dll 安装,两者需要各自独立的位置。&#10;&#10;检测到安装程序结束后,此窗口会自动关闭并安装 OptiScaler wrapper。</x:String>
     <x:String x:Key="TxtSetupNrInstructionsModeA">danielblnc 的模组已成功下载,但需要手动安装:&#10;1) 点击"运行安装程序"。&#10;2) 按照终端中显示的步骤操作(它提供的任何代理 DLL 都可以)。&#10;&#10;检测到安装程序结束后,此窗口会自动关闭。</x:String>
     <x:String x:Key="TxtSetupNrGuiInstallerInfo">从 v0.3.3 起，danielblnc 的模组自带安装程序。安装时会打开该程序，请在其中完成安装。</x:String>
     <x:String x:Key="TxtSetupNrGuiInstallerInfoModeB">从 v0.3.3 起，danielblnc 的模组自带安装程序。安装时会打开该程序，请在其中完成安装。重要：代理 DLL 请选择与 dxgi.dll 不同的（例如 dbghelp.dll）——之后 OptiScaler 会以 dxgi.dll 安装。</x:String>
-    <x:String x:Key="TxtWineOverrideTitle">需要 Wine DLL 覆盖</x:String>
-    <x:String x:Key="TxtWineOverrideReminderFormat">在 Linux/Proton 上,可能需要设置 Wine DLL 覆盖 {0} 才能真正生效 — 否则 Wine 可能会继续使用该文件名的内置版本,而不是刚安装的版本。如果你使用 Steam,请将此内容添加到游戏的启动选项:</x:String>
     <x:String x:Key="TxtSetupNrCannotResolveDir">无法确定游戏文件夹。</x:String>
     <x:String x:Key="TxtSetupNrLaunchError">无法启动安装程序：{0}</x:String>
     <x:String x:Key="TxtSetupNrSmartScreenBlockedTitle">Windows Defender 阻止了此文件</x:String>
@@ -927,13 +827,7 @@
     <x:String x:Key="TxtSetupNrDefenderExclusionContinueBtn">继续</x:String>
     <x:String x:Key="TxtSetupNrSmartScreenBlocked">Windows Defender 将 {0} 标记为威胁并将其删除——这在未签名的小型工具中很常见。如果您信任 danielblnc 在 GitHub 上的官方发行版，请打开"Windows 安全中心"→"病毒和威胁防护"→"防护历史记录"将其还原，然后为游戏文件夹和"{1}"添加排除项以防止再次被删除，再重试。</x:String>
     <x:String x:Key="TxtSetupNrUninstalledDone">模组已卸载。</x:String>
-    <x:String x:Key="TxtSetupNrWeightsNotFound">尚未检测到 dlssnr_on_amd_weights.bin — 请先完成安装程序再继续。</x:String>
     <x:String x:Key="TxtSetupNrDanielInstalledDone">danielblnc 的模组已成功安装。</x:String>
-    <x:String x:Key="TxtSetupNrResumeBtn">↻ 恢复 Setup NR 安装</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedBtn">✕ 取消 Setup NR 安装</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedConfirmTitle">取消 Setup NR 安装吗?</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedConfirmMsg">这会从游戏文件夹中删除 danielblnc 的安装程序(以及 nvngx_dlssnr.dll,如果存在)并取消这次待处理的 Setup NR 运行。不会影响其他任何内容。</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedSuccess">Setup NR 安装已取消。</x:String>
     <x:String x:Key="TxtSetupNrAutomationFailedTitle">需要手动安装</x:String>
     <x:String x:Key="TxtSetupNrAutomationFailedMsg">我们无法完成自动安装。请改用 Manual Install。</x:String>
     <x:String x:Key="TxtSetupNrAutomationNeedsAdminMsg">这个游戏的文件夹需要管理员权限，因此 Auto Install 无法静默运行安装程序。请改用 Manual Install —— Windows 会请求你确认。</x:String>
@@ -943,16 +837,11 @@
     <x:String x:Key="TxtSetupNrUninstallModConfirmBtn">✕ 卸载模组</x:String>
     <x:String x:Key="TxtSetupNrDanielModInstalled">DLSS Neural Rendering(模组)已安装</x:String>
     <x:String x:Key="TxtSetupNrUninstallModBtn">卸载模组</x:String>
-    <x:String x:Key="TxtSetupNrInstallingWrapper">正在安装 OptiScaler（非官方 wrapper）...</x:String>
-    <x:String x:Key="TxtSetupNrBothInstalledDone">模组 + OptiScaler（wrapper）已成功安装。</x:String>
-    <x:String x:Key="TxtSetupNrWrapperInstallError">安装 OptiScaler wrapper 时出错：{0}</x:String>
     <x:String x:Key="TxtSetupNrOverOptiTitle">OptiScaler 已安装</x:String>
     <x:String x:Key="TxtSetupNrOverOptiMsg">该游戏已安装 OptiScaler。在其之上再添加独立模组是已知有问题的组合：两者都会独立挂钩 Direct3D 12，游戏通常在打开前就会崩溃。&#10;&#10;若要同时使用两者，请改选“Mod + OptiScaler”——它会安装集成了神经渲染的版本，这是受支持的方式。&#10;&#10;仍然安装独立模组吗？</x:String>
     <x:String x:Key="TxtSetupNrOverOptiConfirmBtn">仍然安装</x:String>
-    <x:String x:Key="TxtSetupNrNoCachedVersion">没有已缓存的 danielblnc 版本 — 请在游戏文件夹中手动运行 dlssnr_on_amd_setup.exe 并选择移除。</x:String>
     <x:String x:Key="TxtDlssNrBadge">DLSS Neural Rendering（AMD，实验性）</x:String>
     <x:String x:Key="TxtDlssNrBadgeTooltip">danielblnc/DLSS-NR-on-AMD，通过 "Setup NR" 安装 — 非官方、实验性，风险自负</x:String>
-    <x:String x:Key="TxtSetupNrDownloadBtn">下载</x:String>
     <x:String x:Key="TxtRenodxTooltip">针对单个游戏的 HDR/色调映射插件。“Auto”会从 RenoDX Wiki 查找并下载适合此游戏的插件。&#10;&#10;需要游戏文件夹中已安装 ReShade（支持插件的版本），且无法自动下载。如果 ReShade 与 OptiScaler 使用相同的 DLL 名称，将保留现有安装。</x:String>
     <x:String x:Key="TxtExperimentalZoneLbl">实验性</x:String>
     <x:String x:Key="TxtAddRenodxTitle">添加 RenoDX 附加组件</x:String>
@@ -987,7 +876,6 @@
     <x:String x:Key="TxtFgAdvancedRoutes">高级路径</x:String>
     <x:String x:Key="TxtFgAdvancedRoutesTooltip">显示手动和实验性路径。除非游戏需要特定路径，否则请保持关闭。</x:String>
     <x:String x:Key="TxtFgAdvancedOptions">高级选项</x:String>
-    <x:String x:Key="TxtApplyFgConfiguration">应用 FG 配置</x:String>
     <x:String x:Key="TxtFgRouteAuto">Auto</x:String>
     <x:String x:Key="TxtFgRouteDisabled">已禁用</x:String>
     <x:String x:Key="TxtFgRouteDlssStreamline">通过 Streamline 使用 DLSS-G</x:String>
@@ -1058,12 +946,10 @@
     <x:String x:Key="TxtInputResolution">输入</x:String>
     <x:String x:Key="TxtOutputResolution">输出</x:String>
     <x:String x:Key="TxtResolutionEstimateNote">基于当前屏幕分辨率的估算值。游戏实际使用的输出分辨率可能不同。</x:String>
-    <x:String x:Key="TxtUpscalingQualityApplyError">无法应用超分辨率质量配置：</x:String>
     <x:String x:Key="TxtOutputUpscaler">输出放大器</x:String>
     <x:String x:Key="TxtOutputUpscalerTooltip">无论游戏菜单中选择了哪个，OptiScaler 实际用于渲染画面的超分辨率技术（FSR 2/3/4、XeSS 或 DLSS）。部分取决于你的 GPU，例如 DLSS 需要 Nvidia RTX。&#10;&#10;“默认”保留所选配置文件中的选择。</x:String>
     <x:String x:Key="TxtDefaultDlssNrOnAmdDesc">为每个从未配置过的游戏预先选择，并通过快速安装/批量安装自动安装的默认"Setup NR"模式。仅在上方的默认 GPU 为 AMD 时显示。</x:String>
     <x:String x:Key="TxtOutputUpscalerDefault">默认</x:String>
-    <x:String x:Key="TxtOutputUpscalerApplyError">无法应用输出放大器配置：</x:String>
     <x:String x:Key="TxtHelpGMDlssNrDllText">该模组需要你自己合法获取的 NVIDIA nvngx_dlssnr.dll 文件，可从任意支持 DLSS 5 的游戏中提取。出于法律原因，我们无法自行提供此文件。只会询问一次，并缓存供以后安装使用。</x:String>
     <x:String x:Key="TxtHelpGMDlssNrDllTitle">nvngx_dlssnr.dll</x:String>
     <x:String x:Key="TxtHelpGMDlssNrLabel">AMD 上的 DLSS Neural Rendering（实验性）🧪</x:String>

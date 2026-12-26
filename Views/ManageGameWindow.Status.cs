@@ -404,10 +404,8 @@ namespace OptiscalerClient.Views
             if (_fsrVersionMap != null) return _fsrVersionMap;
             try
             {
-                var path = System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "configs", "fsr_version_map.json");
-                if (File.Exists(path))
+                if (AssetConfigLoader.Instance.TryRead("fsr_version_map.json", out var json))
                 {
-                    var json = File.ReadAllText(path);
                     _fsrVersionMap = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)
                                      ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 }
@@ -424,10 +422,8 @@ namespace OptiscalerClient.Views
             if (_dlssVersionMap != null) return _dlssVersionMap;
             try
             {
-                var path = System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "configs", "dlss_version_map.json");
-                if (File.Exists(path))
+                if (AssetConfigLoader.Instance.TryRead("dlss_version_map.json", out var json))
                 {
-                    var json = File.ReadAllText(path);
                     _dlssVersionMap = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)
                                       ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 }
@@ -444,10 +440,8 @@ namespace OptiscalerClient.Views
             if (_xessVersionMap != null) return _xessVersionMap;
             try
             {
-                var path = System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "configs", "xess_version_map.json");
-                if (File.Exists(path))
+                if (AssetConfigLoader.Instance.TryRead("xess_version_map.json", out var json))
                 {
-                    var json = File.ReadAllText(path);
                     _xessVersionMap = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)
                                       ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 }

@@ -42,6 +42,29 @@ public class AssetConfigLoaderTests
         Assert.Equal(string.Empty, content);
     }
 
+    [Fact]
+    public void TryRead_UsesInjectedResourceReaderWithoutLooseFiles()
+    {
+        using var fixture = new TempDirectoryFixture("assets");
+        var loader = new AssetConfigLoader(
+            fixture.Root,
+            readResource: name => name == "help-pages.json" ? "{\"pages\":[]}" : null);
+
+        Assert.True(loader.TryRead("help-pages.json", out var content));
+        Assert.Equal("{\"pages\":[]}", content);
+        Assert.Null(loader.Read("missing.json"));
+    }
+
+    [Fact]
+    public void TryRead_RejectsTraversalBeforeCallingResourceReader()
+    {
+        var called = false;
+        var loader = new AssetConfigLoader(readResource: _ => { called = true; return "{}"; });
+
+        Assert.False(loader.TryRead("../help-pages.json", out _));
+        Assert.False(called);
+    }
+
     [Theory]
     [InlineData("sub/../help-pages.json")]
     [InlineData("..\\help-pages.json")]

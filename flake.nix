@@ -54,7 +54,6 @@
           inherit dotnet-sdk dotnet-runtime;
           projectFile = "OptiscalerClient.csproj";
           nugetDeps = ./nix-deps.json;
-          dotnetInstallFlags = "-p:EnableCompressionInSingleFile=false";
 
           postFixup = ''
             mkdir -p $out/share/icons/hicolor/256x256/apps/

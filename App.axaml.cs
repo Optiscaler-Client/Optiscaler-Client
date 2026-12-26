@@ -30,6 +30,16 @@ namespace OptiscalerClient
         {
             AvaloniaXamlLoader.Load(this);
 
+            // The shipped JSON configs exist only as embedded Avalonia resources, never as loose
+            // files beside the executable. Point the shared BCL-only loader at the compiled assets.
+            Helpers.AssetConfigLoader.Instance.UseResourceReader(fileName =>
+            {
+                using var stream = Avalonia.Platform.AssetLoader.Open(
+                    new Uri($"avares://OptiscalerClient/assets/configs/{fileName}"));
+                using var reader = new System.IO.StreamReader(stream);
+                return reader.ReadToEnd();
+            });
+
             // Composition root: wire the unified logger once, before any window (and therefore
             // any service) is constructed. Services log through this seam.
             Services.AppServices.UseDiagnostics(Services.AppLogger.Shared);
