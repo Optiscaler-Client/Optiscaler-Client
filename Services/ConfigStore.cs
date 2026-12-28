@@ -31,6 +31,10 @@ public sealed class ConfigStore : IConfigStore
     {
         internal readonly object Sync = new();
         internal readonly Dictionary<string, AppConfiguration> Shared = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Last secret values read from or written to the store, so that saves triggered by
+        /// unrelated settings (e.g. every window move) do not touch the OS keyring.</summary>
+        internal readonly Dictionary<(string Path, string Key), string> SyncedSecrets = new();
     }
 
     public ConfigStore()
@@ -267,6 +271,7 @@ public sealed class ConfigStore : IConfigStore
                     apply(legacyValue);
                     return false;
                 }
+                MarkSecretSynced(key, legacyValue);
                 apply(legacyValue);
                 return true;
             }
@@ -282,9 +287,14 @@ public sealed class ConfigStore : IConfigStore
         {
             _diagnostics.Warn($"[Config] Failed to read secret '{key}': {ex.Message}", "Config");
         }
+        // Also after a failed read: an unreadable secret must not be deleted by the next save.
+        MarkSecretSynced(key, stored);
         apply(stored);
         return true;
     }
+
+    private void MarkSecretSynced(string key, string? value) =>
+        Cache.SyncedSecrets[(ConfigFilePath, key)] = value ?? string.Empty;
 
     private void PersistSecrets(AppConfiguration config)
     {
@@ -295,11 +305,16 @@ public sealed class ConfigStore : IConfigStore
 
     private void PersistSecret(string key, string? value)
     {
+        if (Cache.SyncedSecrets.TryGetValue((ConfigFilePath, key), out var synced) &&
+            string.Equals(synced, value ?? string.Empty, StringComparison.Ordinal))
+            return;
+
         if (!string.IsNullOrEmpty(value))
         {
             try
             {
                 _secretStore.Set(key, value);
+                MarkSecretSynced(key, value);
             }
             catch (Exception ex)
             {
@@ -317,6 +332,7 @@ public sealed class ConfigStore : IConfigStore
             try
             {
                 _secretStore.Delete(key);
+                MarkSecretSynced(key, null);
                 return;
             }
             catch (Exception ex)

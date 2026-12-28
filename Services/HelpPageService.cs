@@ -25,7 +25,7 @@ namespace OptiscalerClient.Services
 
                 if (_config?.Pages != null)
                 {
-                    AppLogger.Shared.Warn($"[HelpPageService] Loaded {_config.Pages.Count} pages from JSON");
+                    AppLogger.Shared.Info($"[HelpPageService] Loaded {_config.Pages.Count} pages from JSON");
                 }
 
                 return _config?.Pages ?? GetDefaultPages();

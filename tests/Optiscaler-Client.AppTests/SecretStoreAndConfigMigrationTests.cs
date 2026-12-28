@@ -240,6 +240,142 @@ public sealed class SecretStoreAndConfigMigrationTests
         Assert.Equal("old-key", secrets.Get(SecretKeys.SteamGridDBApiKey));
     }
 
+    [Fact]
+    public void Save_OnlyTouchesSecretStoreWhenASecretChanged()
+    {
+        using var fixture = new TempDirectoryFixture("secrets-unchanged");
+        var secrets = new ToggleSecretStore();
+        secrets.Inner.Set(SecretKeys.SteamGridDBApiKey, "key");
+        var store = CreateStore(fixture, secrets);
+        var config = store.Load();
+        secrets.Calls = 0;
+
+        config.WindowMaximized = !config.WindowMaximized;
+        store.Save(config);
+        store.Save(config);
+        Assert.Equal(0, secrets.Calls);
+
+        config.SteamGridDBApiKey = "new-key";
+        store.Save(config);
+        store.Save(config);
+        Assert.Equal(1, secrets.Calls);
+        Assert.Equal("new-key", secrets.Inner.Get(SecretKeys.SteamGridDBApiKey));
+
+        config.SteamGridDBApiKey = string.Empty;
+        store.Save(config);
+        store.Save(config);
+        Assert.Equal(2, secrets.Calls);
+        Assert.Null(secrets.Inner.Get(SecretKeys.SteamGridDBApiKey));
+    }
+
+    [Fact]
+    public void Save_RetriesASecretThatCouldNotBeStored()
+    {
+        using var fixture = new TempDirectoryFixture("secrets-retry");
+        var secrets = new ToggleSecretStore();
+        var store = CreateStore(fixture, secrets);
+        var config = store.Load();
+        config.SteamGridDBApiKey = "key";
+
+        secrets.Fail = true;
+        store.Save(config);
+        secrets.Fail = false;
+        store.Save(config);
+
+        Assert.Equal("key", secrets.Inner.Get(SecretKeys.SteamGridDBApiKey));
+    }
+
+    [Fact]
+    public void Save_AfterFailedRead_DoesNotDeleteTheStoredSecret()
+    {
+        using var fixture = new TempDirectoryFixture("secrets-unreadable");
+        var secrets = new ToggleSecretStore { Fail = true };
+        secrets.Inner.Set(SecretKeys.SteamGridDBApiKey, "key");
+        var store = CreateStore(fixture, secrets);
+        var config = store.Load();
+
+        secrets.Fail = false;
+        store.Save(config);
+
+        Assert.Equal("key", secrets.Inner.Get(SecretKeys.SteamGridDBApiKey));
+    }
+
+    [Fact]
+    public void FallbackSecretStore_ValueSavedWhilePrimaryFailed_ReplacesTheOldOneAfterRecovery()
+    {
+        var primary = new ToggleSecretStore();
+        var fallback = new InMemorySecretStore();
+        primary.Inner.Set("key", "old");
+        primary.Fail = true;
+        new FallbackSecretStore(primary, fallback).Set("key", "new");
+
+        primary.Fail = false;
+        Assert.Equal("new", new FallbackSecretStore(primary, fallback).Get("key"));
+
+        Assert.Equal("new", primary.Inner.Get("key"));
+        Assert.Null(fallback.Get("key"));
+    }
+
+    [Fact]
+    public void FallbackSecretStore_SecretDeletedWhilePrimaryFailed_DoesNotReappearAfterRecovery()
+    {
+        var primary = new ToggleSecretStore();
+        var fallback = new InMemorySecretStore();
+        primary.Inner.Set("key", "old");
+        primary.Fail = true;
+        new FallbackSecretStore(primary, fallback).Delete("key");
+        Assert.Null(new FallbackSecretStore(primary, fallback).Get("key"));
+
+        primary.Fail = false;
+        Assert.Null(new FallbackSecretStore(primary, fallback).Get("key"));
+        Assert.Null(primary.Inner.Get("key"));
+    }
+
+    [Fact]
+    public void FallbackSecretStore_ValueSetAfterPendingDelete_SurvivesRecovery()
+    {
+        var primary = new ToggleSecretStore { Fail = true };
+        var fallback = new InMemorySecretStore();
+        var store = new FallbackSecretStore(primary, fallback);
+        store.Delete("key");
+        store.Set("key", "new");
+
+        primary.Fail = false;
+        Assert.Equal("new", new FallbackSecretStore(primary, fallback).Get("key"));
+        Assert.Equal("new", new FallbackSecretStore(primary, fallback).Get("key"));
+    }
+
+    private sealed class ToggleSecretStore : ISecretStore
+    {
+        public InMemorySecretStore Inner { get; } = new();
+        public bool Fail { get; set; }
+        public int Calls { get; set; }
+
+        public string? Get(string key)
+        {
+            Touch();
+            return Inner.Get(key);
+        }
+
+        public void Set(string key, string? value)
+        {
+            Touch();
+            Inner.Set(key, value);
+        }
+
+        public void Delete(string key)
+        {
+            Touch();
+            Inner.Delete(key);
+        }
+
+        private void Touch()
+        {
+            Calls++;
+            if (Fail) throw new InvalidOperationException("Secret store unavailable.");
+        }
+    }
+
     private sealed class FailingDeleteSecretStore : ISecretStore
     {
         private readonly InMemorySecretStore _inner = new();
