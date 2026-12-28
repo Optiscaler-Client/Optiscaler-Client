@@ -316,7 +316,7 @@ namespace OptiscalerClient.Views
 
             // Handle window state changes
             this.PropertyChanged += MainWindow_PropertyChanged;
-            this.PositionChanged += (s, e) => SaveWindowState();
+            this.PositionChanged += (s, e) => ScheduleWindowStateSave();
             this.SizeChanged += MainWindow_SizeChanged;
             this.KeyDown += HandleEditorKeyCapture;
             this.AddHandler(InputElement.PointerMovedEvent, MainWindow_PointerMoved, handledEventsToo: true);
@@ -332,8 +332,7 @@ namespace OptiscalerClient.Views
             // Save final window state before closing, unless the user cleared app settings
             // in this session (clearing deletes config.json/ui-state.json and closes the app;
             // writing them back here would silently undo that reset).
-            if (!_suppressConfigSaveOnClose)
-                SaveWindowState();
+            SaveWindowState();
 
             _viewServices.CompatibilityList.RefreshStarted -= CompatibilityListService_RefreshStarted;
             _viewServices.CompatibilityList.RefreshCompleted -= CompatibilityListService_RefreshCompleted;

@@ -35,6 +35,8 @@ ALLOW_SAME_AS_EN = {
     # Frame-generation output labels made only of product/acronym tokens.
     "TxtFgOutputFsrFg", "TxtFgOutputXeFg", "TxtFgOutputNukem",
     "TxtFgOutputDlssG", "TxtFgOutputDlssGWithNvngx",
+    # Language-neutral: a value plus the VRAM acronym, and the release-channel tag.
+    "TxtHelpSystemVramFormat", "TxtBadgeBeta",
 }
 
 def parse(path):

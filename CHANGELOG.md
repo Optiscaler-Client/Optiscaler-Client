@@ -1,3 +1,35 @@
+#### [1.2.0] ####
+
+# What’s Changed
+
+This update adds **itch.io** game detection, stores API keys and proxy credentials in the **system keyring**, and completes the translation of the newest interface texts in all **15 languages**. It also shrinks the app's bundled assets and stops the client from rewriting its configuration on every window movement.
+
+# Changelog
+
+## Added
+
+- **itch.io Games**
+  - Games installed through the itch.io app are now detected automatically, with their own toggle in the scan sources (by @pepe-god, #144).
+
+## Improvements
+
+- **Credential Storage**
+  - Saved secrets are now kept in Windows Credential Manager or the Linux keyring, with a private file as fallback when no keyring is available (by @pepe-god, #144).
+- **Localization**
+  - Error messages, dialogs, and version management texts that were still in English are now translatable (by @pepe-god, #144) and translated into every supported language.
+- **Performance & Size**
+  - Reduced the size of bundled fonts, assets, and release packages (by @pepe-god, #144).
+  - Moving or resizing the window now saves its position once it settles instead of continuously.
+- **Downloads & Releases**
+  - Further hardened downloads and the release pipeline, and reduced CI work (by @pepe-god, #144).
+
+## Fixes
+
+- **Language Switching**
+  - Fixed texts not updating when changing the language while the app is running (by @pepe-god, #144).
+- **Saved Credentials**
+  - Fixed replaced or deleted credentials reappearing, or being lost, when the keyring is temporarily unavailable.
+
 #### [1.1.0] ####
 
 # What’s Changed

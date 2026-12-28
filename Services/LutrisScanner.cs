@@ -31,18 +31,6 @@ public class LutrisScanner : GameScannerBase
 
     private static readonly Regex TrailingIdRegex = new(@"-\d+$");
 
-    private static readonly string[] ConfigDirectories = CreateConfigDirectories();
-
-    private static string[] CreateConfigDirectories()
-    {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return new[]
-        {
-            Path.Combine(home, ".local", "share", "lutris"),
-            Path.Combine(home, ".var", "app", "net.lutris.Lutris", "data", "lutris"),
-        };
-    }
-
     protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
@@ -114,6 +102,11 @@ public class LutrisScanner : GameScannerBase
 
     internal static IEnumerable<string> GetLutrisConfigDirectories()
     {
-        return ConfigDirectories;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return new[]
+        {
+            Path.Combine(home, ".local", "share", "lutris"),
+            Path.Combine(home, ".var", "app", "net.lutris.Lutris", "data", "lutris"),
+        };
     }
 }
