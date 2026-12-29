@@ -14,21 +14,20 @@ This update adds **itch.io** game detection, stores API keys and proxy credentia
 ## Improvements
 
 - **Credential Storage**
-  - Saved secrets are now kept in Windows Credential Manager or the Linux keyring, with a private file as fallback when no keyring is available (by @pepe-god, #144).
+  - Saved secrets are now kept in Windows Credential Manager or the Linux keyring, with a private file as fallback when no keyring is available. Existing ones are migrated automatically (by @pepe-god, #144).
 - **Localization**
   - Error messages, dialogs, and version management texts that were still in English are now translatable (by @pepe-god, #144) and translated into every supported language.
 - **Performance & Size**
   - Reduced the size of bundled fonts, assets, and release packages (by @pepe-god, #144).
-  - Moving or resizing the window now saves its position once it settles instead of continuously.
 - **Downloads & Releases**
   - Further hardened downloads and the release pipeline, and reduced CI work (by @pepe-god, #144).
 
 ## Fixes
 
-- **Language Switching**
-  - Fixed texts not updating when changing the language while the app is running (by @pepe-god, #144).
-- **Saved Credentials**
-  - Fixed replaced or deleted credentials reappearing, or being lost, when the keyring is temporarily unavailable.
+- **Window & Configuration**
+  - Fixed the configuration file being rewritten hundreds of times while moving or resizing the window; the position is now saved once the window settles, and on close.
+- **Anti-Cheat Detection**
+  - Fixed games being reported as free of anti-cheat when some of their files could not be read (by @pepe-god, #144).
 
 #### [1.1.0] ####
 
