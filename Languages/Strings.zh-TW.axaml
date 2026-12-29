@@ -712,11 +712,11 @@
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">更新日誌</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：支援烏克蘭語（Українська），完整介面在地化現已涵蓋 15 種語言。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 改進：穩定性、安全性與架構大幅重構——更安全的壓縮檔解壓、雜湊驗證、原子化寫入 Steam 設定以及更可靠的復原保護。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 改進：獨立 Flatpak 執行階段升級至 Freedesktop 26.08，並支援可重現打包與 SHA-256 校驗碼。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 修復：在手動安裝的 OptiScaler DLL（例如 version.dll）上覆蓋或切換版本時，不再將其誤判為 ReShade 並導致雙 OptiScaler 當機。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• ……以及更多代理、設定與介面修復。請在 GitHub 查看完整更新日誌。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：現在可自動偵測透過 itch.io 應用程式安裝的遊戲，並在掃描來源中提供獨立的開關。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 改進：API 金鑰和代理伺服器密碼現在儲存於系統金鑰圈，既有的會自動移轉。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 改進：錯誤訊息和對話方塊現已翻譯為全部 15 種語言，應用程式占用的空間也更小。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正：移動視窗或調整其大小時，不再持續重寫設定檔案。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …以及下載、穩定性和反作弊偵測方面的更多改進。完整更新日誌請查看 GitHub。</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">此版本的完整變更和新功能列表可在 GitHub 上查看。</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; 在 GitHub 上查看更新日誌</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">快速入門</x:String>

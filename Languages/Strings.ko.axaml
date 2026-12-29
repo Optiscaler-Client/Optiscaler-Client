@@ -963,11 +963,11 @@
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">렌더링 모드 변경됨</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">출력 해상도로부터 내부 입력 해상도를 계산할 때 사용할 배율을 선택하세요.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">사용자 지정 업스케일링 품질</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 신규: 우크라이나어(Українська) 지원을 추가하여 총 15개 언어로 전체 UI를 제공합니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 개선: 안정성, 보안 및 아키텍처 대폭 개편 — 안전한 압축 해제, 해시 검증, 원자적 Steam 설정 저장 및 롤백 보호 강화.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 개선: 독립형 Flatpak 런타임을 Freedesktop 26.08로 업데이트하고 재현 가능한 패키징 및 SHA-256 체크섬을 추가했습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: 수동 설치된 OptiScaler DLL(예: version.dll) 위에 설치·변경 시 ReShade로 오인해 ReShade64.dll을 만들고 이중 로드 충돌이 발생하던 문제를 수정했습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 외 프록시, 설정 및 UI 관련 다수의 수정 사항이 포함되었습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 신규: itch.io 앱으로 설치한 게임을 이제 자동으로 감지하며, 스캔 소스에 전용 토글이 추가되었습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 개선: API 키와 프록시 비밀번호를 이제 시스템 키링에 저장합니다. 기존 항목은 자동으로 이전됩니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 개선: 오류 메시지와 대화 상자가 이제 15개 언어 모두로 번역되었으며, 앱 용량이 줄었습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: 창을 이동하거나 크기를 조정할 때 구성 파일이 계속 다시 기록되던 문제를 수정했습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 밖에 다운로드, 안정성, 안티치트 감지를 개선했습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

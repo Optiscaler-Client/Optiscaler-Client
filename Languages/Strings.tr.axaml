@@ -962,11 +962,11 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">İşleme Modu Değişti</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Çıkış çözünürlüğünden dahili giriş çözünürlüğünü hesaplamak için kullanılan böleni seçin.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Özel Upscaling Kalitesi</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: Ukraynaca dil desteği (Українська) eklendi; arayüz artık toplam 15 dilde tam olarak çevrili.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• İyileştirildi: Büyük kararlılık, güvenlik ve mimari yenilemesi — güvenli arşiv çıkarma, hash doğrulaması, atomik Steam yapılandırma yazımı ve daha güçlü geri alma koruması.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• İyileştirildi: Bağımsız Flatpak çalışma zamanı Freedesktop 26.08 sürümüne güncellendi; tekrarlanabilir paketleme ve SHA-256 sağlama toplamları eklendi.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: Manuel OptiScaler DLL (ör. version.dll) üzerine kurulum veya sürüm değişikliği artık bunu yanlışlıkla ReShade sanıp çift OptiScaler çökmesine yol açmıyor.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve çok daha fazla proxy, yapılandırma ve arayüz düzeltmesi. Tam değişiklik günlüğünü GitHub&apos;da görüntüleyin.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: itch.io uygulamasıyla yüklenen oyunlar artık otomatik olarak algılanıyor ve tarama kaynaklarında kendi seçeneği bulunuyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• İyileştirildi: API anahtarları ve proxy parolası artık sistem anahtarlığında saklanıyor. Mevcut olanlar otomatik olarak taşınıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• İyileştirildi: Hata mesajları ve iletişim kutuları artık 15 dilin tamamına çevrildi ve uygulama daha az yer kaplıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: Pencereyi taşımak veya yeniden boyutlandırmak artık yapılandırma dosyasını sürekli yeniden yazmıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve indirme, kararlılık ve anti-cheat algılamasında daha fazla iyileştirme. Tam değişiklik günlüğü için GitHub'a bakın.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Değerleri geri yükle</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Özgün değeri geri yükle</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Kaydet</x:String>

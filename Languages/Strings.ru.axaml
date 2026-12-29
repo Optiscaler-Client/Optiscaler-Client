@@ -962,11 +962,11 @@
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Режим рендеринга изменён</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Выберите делитель, используемый для расчёта внутреннего входного разрешения на основе выходного разрешения.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Настраиваемое качество апскейлинга</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Новое: Добавлена поддержка украинского языка (Українська) — теперь интерфейс полностью переведён на 15 языков.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Улучшено: Крупная переработка стабильности, безопасности и архитектуры — безопасная распаковка архивов, проверка хешей, атомарная запись конфигов Steam и усиленная защита откатов.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Улучшено: Среда выполнения автономного Flatpak обновлена до Freedesktop 26.08, добавлена воспроизводимая сборка релизов и контрольные суммы SHA-256.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Исправлено: Установка или смена версии поверх вручную установленной DLL OptiScaler (например, version.dll) больше не принимает её за ReShade и не вызывает вылет из-за двойного OptiScaler.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …и множество других исправлений прокси, конфигурации и интерфейса. Полный список изменений смотрите на GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Новое: Игры, установленные через приложение itch.io, теперь обнаруживаются автоматически, с отдельным переключателем в источниках сканирования.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Улучшено: Ключи API и пароль прокси теперь хранятся в системном хранилище ключей. Существующие переносятся автоматически.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Улучшено: Сообщения об ошибках и диалоги теперь переведены на все 15 языков, а приложение занимает меньше места.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Исправлено: Перемещение окна или изменение его размера больше не приводит к постоянной перезаписи файла конфигурации.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …и другие улучшения загрузок, стабильности и обнаружения античитов. Полный список изменений — на GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

@@ -735,11 +735,11 @@
 	
 	 <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">Список змін</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Нове: Додано підтримку української мови (Українська) — інтерфейс тепер повністю перекладено 15 мовами.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Покращено: Масштабне оновлення стабільності, безпеки та архітектури — безпечне розпакування архівів, перевірка хешів, атомарний запис конфігів Steam і надійніший захист відкатів.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Покращено: Середовище виконання автономного Flatpak оновлено до Freedesktop 26.08, додано відтворюване пакування та контрольні суми SHA-256.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Виправлено: Встановлення або зміна версії поверх вручну встановленої DLL OptiScaler (наприклад, version.dll) більше не розпізнає її помилково як ReShade і не спричиняє збій подвійного OptiScaler.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …та багато інших виправлень проксі, конфігурації й інтерфейсу. Повний список змін дивіться на GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Нове: Ігри, встановлені через застосунок itch.io, тепер виявляються автоматично, з окремим перемикачем у джерелах сканування.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Покращено: Ключі API та пароль проксі тепер зберігаються в системному сховищі ключів. Наявні переносяться автоматично.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Покращено: Повідомлення про помилки та діалоги тепер перекладено всіма 15 мовами, а програма займає менше місця.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Виправлено: Переміщення вікна або зміна його розміру більше не призводить до постійного перезапису файлу конфігурації.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …та інші покращення завантажень, стабільності й виявлення античитів. Повний список змін — на GitHub.</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">Перегляньте повний список змін і нових функцій цієї версії на GitHub.</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; Переглянути список змін на GitHub</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">Початок роботи</x:String>

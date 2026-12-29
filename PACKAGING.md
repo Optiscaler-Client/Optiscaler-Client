@@ -62,10 +62,10 @@ verifies provenance for every file in the directory:
 
 ```bash
 # Download a tag (a bare version is normalized to OptiscalerClient-<version>)
-scripts/verify-release.sh 1.1.0
+scripts/verify-release.sh 1.2.0
 
 # Download into a specific directory
-scripts/verify-release.sh --tag OptiscalerClient-1.1.0 --dir ./release-assets
+scripts/verify-release.sh --tag OptiscalerClient-1.2.0 --dir ./release-assets
 
 # Verify assets already downloaded into a directory
 scripts/verify-release.sh --dir ./release-assets

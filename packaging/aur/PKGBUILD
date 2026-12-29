@@ -13,7 +13,7 @@
 # isn't writable (e.g. under /opt, owned by pacman), so it won't fight this package.
 
 pkgname=optiscaler-client-bin
-pkgver=1.1.0
+pkgver=1.2.0
 pkgrel=1
 pkgdesc="A modern manager for OptiScaler"
 arch=('x86_64')
@@ -27,9 +27,11 @@ source=(
     "optiscaler-client.png::https://raw.githubusercontent.com/Optiscaler-Client/Optiscaler-Client/OptiscalerClient-${pkgver}/assets/icon.png"
     "optiscaler-client.desktop"
 )
+# The tarball hash is a placeholder until the OptiscalerClient-1.2.0 GitHub release exists -
+# run `updpkgsums` once it's published.
 sha256sums=(
-    '85bdd00e3d9126561921a177dfdbe03a8f3e5977ad9d23ce4d622f1b23578174'
-    '6cbd9f7a125322895f5d2081c274a24580ea4c499e96e7c0624174b41f5abe06'
+    'SKIP'
+    'd556a34e307dd31ccf169ad3c01b688dd1a9c36f5a09fc96f016ae50063ccc21'
     'd6a68daed2c0b4ce81f63508339fefedf69adbd8bf04b3cbc3fbdf7669b93ff1'
 )
 

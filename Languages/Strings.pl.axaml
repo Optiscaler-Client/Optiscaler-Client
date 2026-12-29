@@ -967,11 +967,11 @@ Ta wersja nie jest dostępna do pobrania. Sprawdź połączenie internetowe i sp
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Zmieniono tryb renderowania</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Wybierz dzielnik używany do obliczenia wewnętrznej rozdzielczości wejściowej na podstawie rozdzielczości wyjściowej.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Niestandardowa jakość skalowania</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nowość: Dodano obsługę języka ukraińskiego (Українська) — interfejs jest teraz w pełni przetłumaczony na 15 języków.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Ulepszono: Duża przebudowa stabilności, bezpieczeństwa i architektury — bezpieczne rozpakowywanie archiwów, weryfikacja sum kontrolnych, atomowy zapis konfiguracji Steam i lepsza ochrona rollbacku.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Ulepszono: Zaktualizowano środowisko uruchomieniowe samodzielnego Flatpaka do Freedesktop 26.08 oraz dodano powtarzalne paczki z sumami SHA-256.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Poprawiono: Instalacja lub zmiana wersji na ręcznie zainstalowanym pliku DLL OptiScaler (np. version.dll) nie klasyfikuje go już błędnie jako ReShade i nie powoduje crashu podwójnego OptiScalera.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …oraz wiele innych poprawek proxy, konfiguracji i interfejsu. Zobacz pełną listę zmian na GitHubie.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Nowość: Gry zainstalowane przez aplikację itch.io są teraz wykrywane automatycznie i mają własny przełącznik w źródłach skanowania.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Ulepszono: Klucze API i hasło proxy są teraz przechowywane w systemowym pęku kluczy. Istniejące są przenoszone automatycznie.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Ulepszono: Komunikaty o błędach i okna dialogowe są teraz przetłumaczone na wszystkie 15 języków, a aplikacja zajmuje mniej miejsca.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Naprawiono: Przesuwanie okna lub zmiana jego rozmiaru nie powoduje już ciągłego zapisywania pliku konfiguracji.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …oraz inne ulepszenia pobierania, stabilności i wykrywania anti-cheatów. Pełna lista zmian na GitHubie.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
