@@ -27,14 +27,14 @@ public class HeroicScanner : GameScannerBase
                 {
                     try { heroicGames.AddRange(HeroicLibraryHelper.ParseGog(File.ReadAllText(heroicGogDataPath))); }
                     catch (System.Text.Json.JsonException ex)
-                    { System.Diagnostics.Debug.WriteLine($"[Heroic] Error reading GOG library: {ex.Message}"); }
+                    { AppLogger.Shared.Warn($"[Heroic] Error reading GOG library: {ex.Message}"); }
                 }
 
                 if (Path.Exists(heroicEpicDataPath))
                 {
                     try { heroicGames.AddRange(HeroicLibraryHelper.ParseEpic(File.ReadAllText(heroicEpicDataPath))); }
                     catch (System.Text.Json.JsonException ex)
-                    { System.Diagnostics.Debug.WriteLine($"[Heroic] Error reading Epic library: {ex.Message}"); }
+                    { AppLogger.Shared.Warn($"[Heroic] Error reading Epic library: {ex.Message}"); }
                 }
             }
 
@@ -46,7 +46,7 @@ public class HeroicScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Heroic] Error scanning: {ex.Message}");
+            AppLogger.Shared.Warn($"[Heroic] Error scanning: {ex.Message}");
         }
 
         return games;

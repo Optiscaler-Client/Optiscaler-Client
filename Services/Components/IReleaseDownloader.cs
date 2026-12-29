@@ -1,21 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-using System;
-using System.Threading.Tasks;
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 namespace OptiscalerClient.Services.Components;
 
@@ -38,10 +22,17 @@ public sealed class DownloadRequest
     public long EstimatedBytes { get; init; } = 20 * 1024 * 1024;
     public int MaxRetries { get; init; } = 3;
     public int TimeoutSeconds { get; init; } = 120;
+
+    /// <summary>
+    /// Opt-out for the rare plain-file source that publishes no checksum at all (for example the
+    /// RenoDX wiki snapshot). Every GitHub release asset must leave this false so verification
+    /// fails closed.
+    /// </summary>
+    public bool AllowUnverified { get; init; }
 }
 
-/// <summary>Streams and verifies downloads. Published checksums are fatal when they mismatch;
-/// missing checksum metadata keeps the original warn-and-continue behaviour.</summary>
+/// <summary>Streams and verifies downloads. Verification fails closed: a mismatch or missing
+/// checksum deletes the download and throws; only an explicit AllowUnverified request skips it.</summary>
 public interface IReleaseDownloader
 {
     Task DownloadAsync(DownloadRequest request);

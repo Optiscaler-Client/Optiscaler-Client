@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
 using System.Net;
@@ -32,7 +19,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_ReturnsSuccessWithoutRetrying()
     {
-        var handler = new StubHandler((call, _) => Task.FromResult(Response(HttpStatusCode.OK, call)));
+        var handler = new FakeHttpHandler((call, _) => Task.FromResult(Response(HttpStatusCode.OK, call)));
         using var client = new HttpClient(handler);
 
         var response = await HttpRetryHelper.GetWithRetryAsync(() => client, Url);
@@ -44,7 +31,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_403ThrowsRateLimitExceptionWithoutRetry()
     {
-        var handler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.Forbidden)));
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.Forbidden)));
         using var client = new HttpClient(handler);
 
         await Assert.ThrowsAsync<GitHubRateLimitException>(
@@ -56,7 +43,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryNoRateLimitAsync_403IsReturnedToCaller()
     {
-        var handler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.Forbidden)));
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.Forbidden)));
         using var client = new HttpClient(handler);
 
         var response = await HttpRetryHelper.GetWithRetryNoRateLimitAsync(() => client, Url);
@@ -68,7 +55,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_HttpErrorStatusIsNotRetried()
     {
-        var handler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.NotFound)));
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.NotFound)));
         using var client = new HttpClient(handler);
 
         var response = await HttpRetryHelper.GetWithRetryAsync(() => client, Url);
@@ -80,7 +67,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_TransientFailureIsRetried()
     {
-        var handler = new StubHandler((call, _) => call == 1
+        var handler = new FakeHttpHandler((call, _) => call == 1
             ? throw new HttpRequestException("temporary failure")
             : Task.FromResult(Response(HttpStatusCode.OK)));
         using var client = new HttpClient(handler);
@@ -94,8 +81,8 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_DisposedClientIsReplacedFromFactory()
     {
-        var disposedHandler = new StubHandler((_, _) => throw new ObjectDisposedException("HttpClient"));
-        var healthyHandler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
+        var disposedHandler = new FakeHttpHandler((_, _) => throw new ObjectDisposedException("HttpClient"));
+        var healthyHandler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
         using var disposedClient = new HttpClient(disposedHandler);
         using var healthyClient = new HttpClient(healthyHandler);
         var clientRequests = 0;
@@ -114,7 +101,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_CallerCancellationPropagatesImmediately()
     {
-        var handler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
         using var client = new HttpClient(handler);
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -128,7 +115,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryNoRateLimitAsync_CallerCancellationPropagatesImmediately()
     {
-        var handler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
         using var client = new HttpClient(handler);
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -142,7 +129,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryNoRateLimitAsync_TransientFailureIsRetried()
     {
-        var handler = new StubHandler((call, _) => call == 1
+        var handler = new FakeHttpHandler((call, _) => call == 1
             ? throw new HttpRequestException("temporary failure")
             : Task.FromResult(Response(HttpStatusCode.OK)));
         using var client = new HttpClient(handler);
@@ -156,8 +143,8 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryNoRateLimitAsync_DisposedClientIsReplacedFromFactory()
     {
-        var disposedHandler = new StubHandler((_, _) => throw new ObjectDisposedException("HttpClient"));
-        var healthyHandler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
+        var disposedHandler = new FakeHttpHandler((_, _) => throw new ObjectDisposedException("HttpClient"));
+        var healthyHandler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
         using var disposedClient = new HttpClient(disposedHandler);
         using var healthyClient = new HttpClient(healthyHandler);
         var clientRequests = 0;
@@ -176,7 +163,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryNoRateLimitAsync_PerAttemptTimeoutBecomesTimeoutException()
     {
-        var handler = new StubHandler(async (_, cancellationToken) =>
+        var handler = new FakeHttpHandler(async (_, cancellationToken) =>
         {
             await Task.Delay(Timeout.Infinite, cancellationToken);
             return Response(HttpStatusCode.OK);
@@ -192,7 +179,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_CallerCancellationDuringBackoffPropagates()
     {
-        var handler = new StubHandler((_, _) => throw new HttpRequestException("temporary failure"));
+        var handler = new FakeHttpHandler((_, _) => throw new HttpRequestException("temporary failure"));
         using var client = new HttpClient(handler);
         using var cts = new CancellationTokenSource();
 
@@ -205,7 +192,7 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task GetWithRetryAsync_PerAttemptTimeoutBecomesTimeoutException()
     {
-        var handler = new StubHandler(async (_, cancellationToken) =>
+        var handler = new FakeHttpHandler(async (_, cancellationToken) =>
         {
             await Task.Delay(Timeout.Infinite, cancellationToken);
             return Response(HttpStatusCode.OK);
@@ -221,75 +208,51 @@ public class HttpRetryHelperTests
     [Fact]
     public async Task DownloadToFileAsync_PublishesOnlyACompleteFile()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "optic-download-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        var dest = Path.Combine(dir, "package.zip");
-        var handler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
+        using var fixture = new TempDirectoryFixture("download");
+        var dest = Path.Combine(fixture.Root, "package.zip");
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
         using var client = new HttpClient(handler);
 
-        try
-        {
-            await HttpRetryHelper.DownloadToFileAsync(() => client, Url, dest);
+        await HttpRetryHelper.DownloadToFileAsync(() => client, Url, dest);
 
-            Assert.Equal("attempt 1", File.ReadAllText(dest));
-            Assert.False(File.Exists(dest + ".part"));
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        Assert.Equal("attempt 1", File.ReadAllText(dest));
+        Assert.False(File.Exists(dest + ".part"));
     }
 
     [Fact]
     public async Task DownloadToFileAsync_InterruptedBodyLeavesNoPartialOrOverwrittenDestination()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "optic-download-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        var dest = Path.Combine(dir, "package.zip");
+        using var fixture = new TempDirectoryFixture("download");
+        var dest = Path.Combine(fixture.Root, "package.zip");
         File.WriteAllText(dest, "original");
-        var handler = new StubHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StreamContent(new PartialStream())
         }));
         using var client = new HttpClient(handler);
 
-        try
-        {
-            await Assert.ThrowsAsync<IOException>(() =>
-                HttpRetryHelper.DownloadToFileAsync(() => client, Url, dest, maxRetries: 0));
+        await Assert.ThrowsAsync<IOException>(() =>
+            HttpRetryHelper.DownloadToFileAsync(() => client, Url, dest, maxRetries: 0));
 
-            Assert.Equal("original", File.ReadAllText(dest));
-            Assert.False(File.Exists(dest + ".part"));
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        Assert.Equal("original", File.ReadAllText(dest));
+        Assert.False(File.Exists(dest + ".part"));
     }
 
     [Fact]
     public async Task DownloadToFileAsync_PreCancelledTokenMakesNoRequest()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "optic-download-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        var dest = Path.Combine(dir, "package.zip");
-        var handler = new StubHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
+        using var fixture = new TempDirectoryFixture("download");
+        var dest = Path.Combine(fixture.Root, "package.zip");
+        var handler = new FakeHttpHandler((_, _) => Task.FromResult(Response(HttpStatusCode.OK)));
         using var client = new HttpClient(handler);
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
-        try
-        {
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                HttpRetryHelper.DownloadToFileAsync(() => client, Url, dest, cancellationToken: cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            HttpRetryHelper.DownloadToFileAsync(() => client, Url, dest, cancellationToken: cts.Token));
 
-            Assert.Equal(0, handler.CallCount);
-            Assert.False(File.Exists(dest));
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        Assert.Equal(0, handler.CallCount);
+        Assert.False(File.Exists(dest));
     }
 
     /// <summary>Yields a few bytes, then fails the way a dropped connection does mid-download.</summary>
@@ -330,18 +293,4 @@ public class HttpRetryHelperTests
         {
             Content = new StringContent($"attempt {attempt}")
         };
-
-    private sealed class StubHandler : HttpMessageHandler
-    {
-        private readonly Func<int, CancellationToken, Task<HttpResponseMessage>> _responseFactory;
-
-        public StubHandler(Func<int, CancellationToken, Task<HttpResponseMessage>> responseFactory)
-            => _responseFactory = responseFactory;
-
-        public int CallCount { get; private set; }
-
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request, CancellationToken cancellationToken)
-            => _responseFactory(++CallCount, cancellationToken);
-    }
 }

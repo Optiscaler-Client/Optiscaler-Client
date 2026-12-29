@@ -17,11 +17,13 @@
         },
         {
           "type": "app-info",
-          "title": "Application Info"
+          "title": "Application Info",
+          "titleKey": "TxtHelpAppInfoTitle"
         },
         {
           "type": "version-management-info",
-          "title": "Version Management"
+          "title": "Version Management",
+          "titleKey": "TxtVersionMgmtInfoTitle"
         },
         {
           "type": "system-info",
@@ -37,11 +39,13 @@
         },
         {
           "type": "feedback",
-          "title": "Feedback"
+          "title": "Feedback",
+          "titleKey": "TxtHelpFeedbackTitle"
         },
         {
           "type": "donate",
-          "title": "Support Development"
+          "title": "Support Development",
+          "titleKey": "TxtDonateTitle"
         }
       ]
     },
@@ -205,7 +209,7 @@
             {
               "label": "Scan Button 🔍",
               "labelKey": "TxtHelpMWScanLabel",
-              "text": "Automatically detects games from Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, and Lutris (Linux only). Here you can select which sources you want to scan and even which disks.",
+              "text": "Automatically detects games from Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io, and Lutris (Linux only). Here you can select which sources you want to scan and even which disks.",
               "textKey": "TxtHelpMWScanText"
             },
             {
@@ -881,21 +885,18 @@
               "items": [
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "First, try the per-game Folder Cleanup utility in the app (Game → Force Folder Cleanup).",
                   "textKey": "TxtHelpFaqDirtyFolderStep1",
                   "type": "bullet-point"
                 },
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "If Folder Cleanup doesn't resolve the issue, click Uninstall in the app, then manually delete any remaining OptiScaler files from the game folder (OptiScaler.dll, OptiScaler.ini, dxgi.dll if it was the injection target, nvapi64.dll, etc.).",
                   "textKey": "TxtHelpFaqDirtyFolderStep2",
                   "type": "bullet-point"
                 },
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "The app will also detect corrupt installations by default and will prompt to clean the folder before installing when needed.",
                   "textKey": "TxtHelpFaqDirtyFolderStep3",
                   "type": "bullet-point"
@@ -910,21 +911,18 @@
               "items": [
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "You need the latest AMD MESA drivers (version 25.2.0 or newer).",
                   "textKey": "TxtHelpFaqFsr4LinuxStep1",
                   "type": "bullet-point"
                 },
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "Install the latest version of OptiScaler available.",
                   "textKey": "TxtHelpFaqFsr4LinuxStep2",
                   "type": "bullet-point"
                 },
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "It is recommended to use GE-Proton, which can be managed via Proton Plus or ProtonUp-Qt.",
                   "textKey": "TxtHelpFaqFsr4LinuxStep3",
                   "type": "bullet-point"
@@ -945,21 +943,18 @@
               "items": [
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "If your GPU is RDNA2, use FSR 4 Swap version 4.0.2c instead of 4.1.1 — it uses a different implementation that isn't affected and works correctly.",
                   "textKey": "TxtHelpFaqFsr4Rdna2Step1",
                   "type": "bullet-point"
                 },
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "You can pick a specific FSR 4 Swap version per game in Manage Game, or set your preferred default in Settings → Local cache & Default version management.",
                   "textKey": "TxtHelpFaqFsr4Rdna2Step2",
                   "type": "bullet-point"
                 },
                 {
                   "title": "",
-                  "titleKey": "",
                   "text": "This can only be fixed by AMD releasing an updated driver; there is no client-side workaround available yet.",
                   "textKey": "TxtHelpFaqFsr4Rdna2Step3",
                   "type": "bullet-point"

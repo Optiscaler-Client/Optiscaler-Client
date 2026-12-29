@@ -4,6 +4,8 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using OptiscalerClient.Models;
 
+using OptiscalerClient.Helpers;
+
 namespace OptiscalerClient.Views;
 
 public partial class AddFsr4DllWindow : Window
@@ -26,26 +28,33 @@ public partial class AddFsr4DllWindow : Window
 
     private async void BtnBrowse_Click(object? sender, RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        try
         {
-            Title = "Select FSR 4 DLL archive",
-            AllowMultiple = false,
-            FileTypeFilter = new[]
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                new FilePickerFileType("Archives (7z, zip, rar)")
+                Title = "Select FSR 4 DLL archive",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
                 {
-                    Patterns = new[] { "*.7z", "*.zip", "*.rar" }
+                    new FilePickerFileType("Archives (7z, zip, rar)")
+                    {
+                        Patterns = new[] { "*.7z", "*.zip", "*.rar" }
+                    }
                 }
-            }
-        });
-        if (files.Count == 0) return;
+            });
+            if (files.Count == 0) return;
 
-        SelectedFilePath = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
-        var textBox = this.FindControl<TextBox>("TxtFilePath");
-        var addButton = this.FindControl<Button>("BtnAdd");
+            SelectedFilePath = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
+            var textBox = this.FindControl<TextBox>("TxtFilePath");
+            var addButton = this.FindControl<Button>("BtnAdd");
 
-        if (textBox != null) textBox.Text = SelectedFilePath;
-        if (addButton != null) addButton.IsEnabled = true;
+            if (textBox != null) textBox.Text = SelectedFilePath;
+            if (addButton != null) addButton.IsEnabled = true;
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(BtnBrowse_Click));
+        }
     }
 
     private void BtnCancel_Click(object? sender, RoutedEventArgs e) => Close(false);

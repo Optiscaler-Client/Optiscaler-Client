@@ -16,24 +16,21 @@ namespace OptiscalerClient.Tests.Unit.Services;
 public sealed class SteamScannerTests : IDisposable
 {
     // ── Temp filesystem ────────────────────────────────────────────────────────────────
+    private readonly TempDirectoryFixture _fixture = new("steam-scanner");
     private readonly string _steamRoot;
     private readonly string _steamappsDir;
     private readonly string _commonDir;
 
     public SteamScannerTests()
     {
-        _steamRoot    = Path.Combine(Path.GetTempPath(), $"SteamScannerTest_{Guid.NewGuid():N}");
+        _steamRoot = _fixture.Root;
         _steamappsDir = Path.Combine(_steamRoot, "steamapps");
-        _commonDir    = Path.Combine(_steamappsDir, "common");
+        _commonDir = Path.Combine(_steamappsDir, "common");
 
         Directory.CreateDirectory(_commonDir);
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_steamRoot))
-            Directory.Delete(_steamRoot, recursive: true);
-    }
+    public void Dispose() => _fixture.Dispose();
 
     // ── Helpers ────────────────────────────────────────────────────────────────────────
     private void WriteManifest(string fileName, string content)
@@ -204,9 +201,9 @@ public sealed class SteamScannerTests : IDisposable
             """);
 
         // ── Secondary library ───────────────────────────────────────────────────────
-        var secondaryRoot      = Path.Combine(_steamRoot, "SecondaryLibrary");
+        var secondaryRoot = Path.Combine(_steamRoot, "SecondaryLibrary");
         var secondarySteamapps = Path.Combine(secondaryRoot, "steamapps");
-        var secondaryCommon    = Path.Combine(secondarySteamapps, "common", "SecondaryGame");
+        var secondaryCommon = Path.Combine(secondarySteamapps, "common", "SecondaryGame");
         Directory.CreateDirectory(secondaryCommon);
         File.WriteAllText(Path.Combine(secondarySteamapps, "appmanifest_2001.acf"), """
             "AppState"

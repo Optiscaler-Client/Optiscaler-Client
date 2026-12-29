@@ -1,40 +1,14 @@
 // Phase 3 presentation split: MainWindow shell member group.
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
-using OptiscalerClient.Models;
-using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
-using Avalonia.Input;
-using System.Collections.ObjectModel;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
-using Avalonia.VisualTree;
-using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
-
 
 namespace OptiscalerClient.Views
 {
     public partial class MainWindow
     {
+        private DispatcherTimer? _windowStateSaveTimer;
+
         private void MainWindow_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
             // Only save state for relevant properties
@@ -42,8 +16,24 @@ namespace OptiscalerClient.Views
                 e.Property == Window.WidthProperty ||
                 e.Property == Window.HeightProperty)
             {
-                SaveWindowState();
+                ScheduleWindowStateSave();
             }
+        }
+
+        /// <summary>
+        /// Moving or resizing raises these events many times per second: keep the config object
+        /// current on each one, but write it to disk only once the window has settled.
+        /// </summary>
+        private void ScheduleWindowStateSave()
+        {
+            CaptureWindowState();
+            if (_windowStateSaveTimer == null)
+            {
+                _windowStateSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                _windowStateSaveTimer.Tick += (_, _) => SaveWindowState();
+            }
+            _windowStateSaveTimer.Stop();
+            _windowStateSaveTimer.Start();
         }
 
         private void RestoreWindowState()
@@ -73,6 +63,14 @@ namespace OptiscalerClient.Views
 
         private void SaveWindowState()
         {
+            _windowStateSaveTimer?.Stop();
+            if (_suppressConfigSaveOnClose) return;
+            CaptureWindowState();
+            _componentService.SaveConfiguration();
+        }
+
+        private void CaptureWindowState()
+        {
             try
             {
                 var config = _componentService.Config;
@@ -97,13 +95,10 @@ namespace OptiscalerClient.Views
 
                 // Save maximized state
                 config.WindowMaximized = this.WindowState == WindowState.Maximized;
-
-                // Save configuration
-                _componentService.SaveConfiguration();
             }
             catch
             {
-                // Ignore errors during window state saving
+                // Ignore errors while reading the window state
             }
         }
 

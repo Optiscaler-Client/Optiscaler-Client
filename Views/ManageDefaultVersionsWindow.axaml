@@ -13,26 +13,11 @@
         CanResize="False"
         ShowInTaskbar="False">
 
-    <Window.Styles>
-        <Style Selector="Button.InvisibleBtn">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-        </Style>
-        <Style Selector="Button.InvisibleBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-        <Style Selector="Button.InvisibleBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-    </Window.Styles>
 
     <Panel Margin="16" Name="RootPanel" Opacity="0">
         <Border CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 10 30 0 #A0000000">
+                BoxShadow="{StaticResource BrShadowDialog}">
 
             <Grid>
                 <Border CornerRadius="12"
@@ -693,7 +678,7 @@
                                              put in (mod + OptiScaler, or only the mod when OptiScaler is "None"). Text set in code. -->
                                         <Border Name="PanelDefaultLinuxNrWithOptiInfo"
                                                 Background="{StaticResource BrBgElevated}"
-                                                BorderBrush="#4A90E2"
+                                                BorderBrush="{StaticResource BrInfoBlue}"
                                                 BorderThickness="1"
                                                 CornerRadius="6"
                                                 Padding="10,6"
@@ -702,13 +687,13 @@
                                             <Grid ColumnDefinitions="Auto,*">
                                                 <PathIcon Grid.Column="0"
                                                           Data="{StaticResource Icon.Info}"
-                                                          Foreground="#4A90E2"
+                                                          Foreground="{StaticResource BrInfoBlue}"
                                                           Width="16" Height="16"
                                                           VerticalAlignment="Top"
                                                           Margin="0,2,8,0"/>
                                                 <TextBlock Name="TxtDefaultLinuxNrWithOptiInfo"
                                                            Grid.Column="1"
-                                                           Foreground="#4A90E2"
+                                                           Foreground="{StaticResource BrInfoBlue}"
                                                            FontSize="12"
                                                            FontWeight="Medium"
                                                            VerticalAlignment="Center"
@@ -721,7 +706,7 @@
                                              "daniel-only" is selected on Linux (see
                                              ApplyDlssNrOnAmdModeSelection). -->
                                         <Border Name="PanelDefaultDlssNrLinuxWrapperWarning"
-                                                Background="#2E2410"
+                                                Background="{StaticResource BrWarmSurface}"
                                                 BorderBrush="{StaticResource BrWarning}"
                                                 BorderThickness="1"
                                                 CornerRadius="6"
@@ -801,11 +786,13 @@
                                 BorderThickness="0,1,0,0"
                                 Padding="24,16">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
-                                <Button Content="{DynamicResource TxtCancel}"
+                                <Button Name="BtnCancel"
+                                        Content="{DynamicResource TxtCancel}"
                                         Classes="BtnSecondary"
                                         Padding="20,10"
                                         Click="BtnCancel_Click"/>
-                                <Button Content="{DynamicResource TxtSave}"
+                                <Button Name="BtnSave"
+                                        Content="{DynamicResource TxtSave}"
                                         Classes="BtnPrimary"
                                         Padding="20,10"
                                         Click="BtnSave_Click"/>

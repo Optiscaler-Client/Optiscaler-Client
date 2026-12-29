@@ -1,14 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
@@ -32,84 +27,56 @@ namespace OptiscalerClient.Views
         }
     }
 
-    public partial class InitialScanPromptWindow : Window, IGamepadInputHost
+    public partial class InitialScanPromptWindow : DialogWindowBase, IGamepadInputHost
     {
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
         private readonly ComponentManagementService _componentService;
         private readonly List<DriveToggle> _driveToggles = new();
-        private readonly List<string> _customFolders = new();
-        private GamepadDialogNavigationHelper? _gamepadHelper;
+        private readonly ScanSourcesFormHelper _scanSourcesForm;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public InitialScanPromptWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
-            _componentService = new ComponentManagementService();
+            InitializeDialogBehavior();
+            _componentService = AppServices.Components;
+            _scanSourcesForm = new ScanSourcesFormHelper(this, normalizeFolders: false, logContext: "ScanPrompt");
         }
 
         public InitialScanPromptWindow(Window owner, ComponentManagementService componentService, bool isFirstTime = true)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
-            WindowScreenFitHelper.FitToScreen(this);
+            InitializeDialogBehavior(owner);
             _componentService = componentService;
-
-            this.Opacity = 0;
-
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-            }
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
-                }
-
-                // Cap the window's height so it covers everything from the top of this dialog's
-                // content (Refresh covers only + Filter Options) through the bottom of "Drives to
-                // Scan" - Sources/Custom Folders below that scroll instead of growing the window.
-                var contentRoot = this.FindControl<StackPanel>("MainScrollContent");
-                var drivesSection = this.FindControl<StackPanel>("DrivesToScanSection");
-                var mainScrollViewer = this.FindControl<ScrollViewer>("MainScrollViewer");
-                var drivesBottom = (contentRoot != null && drivesSection != null && drivesSection.Bounds.Height > 0)
-                    ? drivesSection.TranslatePoint(new Point(0, drivesSection.Bounds.Height), contentRoot)
-                    : null;
-                if (mainScrollViewer != null && drivesBottom.HasValue)
-                {
-                    mainScrollViewer.MaxHeight = drivesBottom.Value.Y + 20; // +20 = content StackPanel's top margin
-
-                    // Force layout now (synchronously) so DesiredSize reflects the shrunk size
-                    // before DialogCenterHelper re-centers - CenterOwner used the uncapped size.
-                    this.UpdateLayout();
-                }
-            };
-
-            // Registered after the Opened handler above so it runs once the height cap is applied.
-            DialogCenterHelper.Register(this, owner);
-
-            this.Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+            _scanSourcesForm = new ScanSourcesFormHelper(this, normalizeFolders: false, logContext: "ScanPrompt");
+            InitializeDialogPresentation(fitToScreen: true, centerOnOwner: owner);
 
             ApplyTitleText(isFirstTime);
             LoadCurrentSettings();
             PopulateDrives();
             LoadCustomFolders();
+        }
+
+        protected override void OnDialogOpened()
+        {
+            // Cap the window's height so it covers everything from the top of this dialog's
+            // content (Refresh covers only + Filter Options) through the bottom of "Drives to
+            // Scan" - Sources/Custom Folders below that scroll instead of growing the window.
+            var contentRoot = this.FindControl<StackPanel>("MainScrollContent");
+            var drivesSection = this.FindControl<StackPanel>("DrivesToScanSection");
+            var mainScrollViewer = this.FindControl<ScrollViewer>("MainScrollViewer");
+            var drivesBottom = (contentRoot != null && drivesSection != null && drivesSection.Bounds.Height > 0)
+                ? drivesSection.TranslatePoint(new Point(0, drivesSection.Bounds.Height), contentRoot)
+                : null;
+            if (mainScrollViewer != null && drivesBottom.HasValue)
+            {
+                mainScrollViewer.MaxHeight = drivesBottom.Value.Y + 20; // +20 = content StackPanel's top margin
+
+                // Force layout now (synchronously) so DesiredSize reflects the shrunk size
+                // before DialogCenterHelper re-centers - CenterOwner used the uncapped size.
+                this.UpdateLayout();
+            }
         }
 
         private void InitializeComponent()
@@ -121,23 +88,7 @@ namespace OptiscalerClient.Views
         {
             var config = _componentService.Config.ScanSources;
 
-            var tglSteam = this.FindControl<ToggleSwitch>("TglSteam");
-            var tglHeroic = this.FindControl<ToggleSwitch>("TglHeroic");
-            var tglEpic = this.FindControl<ToggleSwitch>("TglEpic");
-            var tglGOG = this.FindControl<ToggleSwitch>("TglGOG");
-            var tglXbox = this.FindControl<ToggleSwitch>("TglXbox");
-            var tglEA = this.FindControl<ToggleSwitch>("TglEA");
-            var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
-            var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
-
-            if (tglSteam != null) tglSteam.IsChecked = config.ScanSteam;
-            if (tglHeroic != null) tglHeroic.IsChecked = config.ScanHeroic;
-            if (tglEpic != null) tglEpic.IsChecked = config.ScanEpic;
-            if (tglGOG != null) tglGOG.IsChecked = config.ScanGOG;
-            if (tglXbox != null) tglXbox.IsChecked = config.ScanXbox;
-            if (tglEA != null) tglEA.IsChecked = config.ScanEA;
-            if (tglUbisoft != null) tglUbisoft.IsChecked = config.ScanUbisoft;
-            if (tglLutris != null) tglLutris.IsChecked = config.ScanLutris;
+            ScanSourcesFormHelper.ApplySourceToggles(this, config);
 
             var isWindows = _platform.IsWindows();
             var gridEpic = this.FindControl<Border>("GridEpic");
@@ -153,130 +104,22 @@ namespace OptiscalerClient.Views
             if (gridUbisoft != null) gridUbisoft.IsVisible = isWindows;
             if (gridLutris != null) gridLutris.IsVisible = !isWindows; // Lutris is Linux-only
 
-            SetFilterMode(_componentService.Config.ScanSources.UpscalerFilter);
-        }
-
-        private void SetFilterMode(UpscalerFilterMode mode)
-        {
-            var rb1 = this.FindControl<RadioButton>("RbFilterShowAll");
-            var rb2 = this.FindControl<RadioButton>("RbFilterHideWithoutUpscaler");
-            var rb3 = this.FindControl<RadioButton>("RbFilterSkipWithoutUpscaler");
-            if (rb1 == null || rb2 == null || rb3 == null) return;
-            rb1.IsChecked = mode == UpscalerFilterMode.ShowAll;
-            rb2.IsChecked = mode == UpscalerFilterMode.HideWithoutUpscaler;
-            rb3.IsChecked = mode == UpscalerFilterMode.SkipWithoutUpscaler;
-        }
-
-        private UpscalerFilterMode GetSelectedFilterMode()
-        {
-            if (this.FindControl<RadioButton>("RbFilterHideWithoutUpscaler")?.IsChecked == true)
-                return UpscalerFilterMode.HideWithoutUpscaler;
-            if (this.FindControl<RadioButton>("RbFilterSkipWithoutUpscaler")?.IsChecked == true)
-                return UpscalerFilterMode.SkipWithoutUpscaler;
-            return UpscalerFilterMode.ShowAll;
+            ScanSourcesFormHelper.SetFilterMode(this, _componentService.Config.ScanSources.UpscalerFilter);
         }
 
         private void LoadCustomFolders()
         {
-            _customFolders.Clear();
-            _customFolders.AddRange(_componentService.Config.ScanSources.CustomFolders);
-            RefreshCustomFoldersList();
+            _scanSourcesForm.LoadCustomFolders(_componentService.Config.ScanSources.CustomFolders);
         }
 
-        private void RefreshCustomFoldersList()
+        private void BtnAddFolder_Click(object? sender, RoutedEventArgs e)
         {
-            var pnlCustomFolders = this.FindControl<StackPanel>("PnlCustomFolders");
-            var txtNoCustomFolders = this.FindControl<TextBlock>("TxtNoCustomFolders");
-            if (pnlCustomFolders == null) return;
-
-            pnlCustomFolders.Children.Clear();
-
-            if (_customFolders.Count == 0)
-            {
-                if (txtNoCustomFolders != null)
-                    pnlCustomFolders.Children.Add(txtNoCustomFolders);
-                return;
-            }
-
-            foreach (var folder in _customFolders)
-                pnlCustomFolders.Children.Add(CreateFolderCard(folder));
-        }
-
-        private Border CreateFolderCard(string folderPath)
-        {
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
-
-            var txtPath = new TextBlock
-            {
-                Text = folderPath,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                Foreground = Application.Current?.FindResource("BrTextPrimary") as IBrush ?? Brushes.White,
-                TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(0, 0, 12, 0)
-            };
-
-            var btnRemove = new Button
-            {
-                Content = Application.Current?.FindResource("TxtRemove") as string ?? "Remove",
-                Classes = { "BtnSecondary" },
-                Padding = new Thickness(12, 4),
-                FontSize = 11,
-                Tag = folderPath
-            };
-            btnRemove.Click += BtnRemoveFolder_Click;
-
-            grid.Children.Add(txtPath);
-            Grid.SetColumn(txtPath, 0);
-            grid.Children.Add(btnRemove);
-            Grid.SetColumn(btnRemove, 1);
-
-            return new Border
-            {
-                Background = Application.Current?.FindResource("BrBgSurface") as IBrush ?? Brushes.Transparent,
-                BorderBrush = Application.Current?.FindResource("BrBorderSubtle") as IBrush ?? Brushes.DimGray,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(12, 8),
-                Child = grid
-            };
-        }
-
-        private async void BtnAddFolder_Click(object? sender, RoutedEventArgs e)
-        {
-            try
-            {
-                var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-                {
-                    Title = "Select Game Folder",
-                    AllowMultiple = false
-                });
-
-                if (folders != null && folders.Count > 0)
-                {
-                    var selectedPath = folders[0].Path.IsAbsoluteUri
-                        ? folders[0].Path.LocalPath
-                        : folders[0].TryGetLocalPath();
-
-                    if (string.IsNullOrEmpty(selectedPath) || !Directory.Exists(selectedPath))
-                        return;
-
-                    if (!_customFolders.Contains(selectedPath))
-                    {
-                        _customFolders.Add(selectedPath);
-                        RefreshCustomFoldersList();
-                    }
-                }
-            }
-            catch (Exception ex) { DebugWindow.Log($"[ScanPrompt] Add folder failed: {ex.Message}"); }
+            _scanSourcesForm.BtnAddFolder_Click(sender, e);
         }
 
         private void BtnRemoveFolder_Click(object? sender, RoutedEventArgs e)
         {
-            if (sender is Button btn && btn.Tag is string folderPath)
-            {
-                _customFolders.Remove(folderPath);
-                RefreshCustomFoldersList();
-            }
+            _scanSourcesForm.BtnRemoveFolder_Click(sender, e);
         }
 
         private void ApplyTitleText(bool isFirstTime)
@@ -431,18 +274,6 @@ namespace OptiscalerClient.Views
         private static string UnescapeMountPoint(string raw) =>
             raw.Replace("\\040", " ").Replace("\\011", "\t").Replace("\\012", "\n").Replace("\\134", "\\");
 
-        private static string SafeGetVolumeLabel(DriveInfo drive)
-        {
-            try
-            {
-                return drive.VolumeLabel ?? string.Empty;
-            }
-            catch
-            {
-                return string.Empty;
-            }
-        }
-
         private void BorderRefreshCovers_PointerPressed(object? sender, PointerPressedEventArgs e)
         {
             if (e.Source is ToggleSwitch || (e.Source as Visual)?.FindAncestorOfType<ToggleSwitch>() != null)
@@ -478,30 +309,12 @@ namespace OptiscalerClient.Views
 
         private void BtnStartScan_Click(object? sender, RoutedEventArgs e)
         {
-            var tglSteam = this.FindControl<ToggleSwitch>("TglSteam");
-            var tglHeroic = this.FindControl<ToggleSwitch>("TglHeroic");
-            var tglEpic = this.FindControl<ToggleSwitch>("TglEpic");
-            var tglGOG = this.FindControl<ToggleSwitch>("TglGOG");
-            var tglXbox = this.FindControl<ToggleSwitch>("TglXbox");
-            var tglEA = this.FindControl<ToggleSwitch>("TglEA");
-            var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
-            var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
-
-            var sources = new ScanSourcesConfig
-            {
-                ScanSteam = tglSteam?.IsChecked ?? true,
-                ScanHeroic = tglHeroic?.IsChecked ?? true,
-                ScanEpic = tglEpic?.IsChecked ?? true,
-                ScanGOG = tglGOG?.IsChecked ?? true,
-                ScanXbox = tglXbox?.IsChecked ?? true,
-                ScanEA = tglEA?.IsChecked ?? true,
-                ScanUbisoft = tglUbisoft?.IsChecked ?? true,
-                ScanLutris = tglLutris?.IsChecked ?? true,
-                CustomFolders = _customFolders.ToList()
-            };
+            var sources = new ScanSourcesConfig();
+            ScanSourcesFormHelper.ReadSourceToggles(this, sources);
+            sources.CustomFolders = _scanSourcesForm.CustomFolders.ToList();
 
             // Sync custom folders back to config so ManageScanSourcesWindow sees them
-            _componentService.Config.ScanSources.CustomFolders = _customFolders.ToList();
+            _componentService.Config.ScanSources.CustomFolders = _scanSourcesForm.CustomFolders.ToList();
             _componentService.SaveConfiguration();
 
             var selectedDrives = _driveToggles
@@ -510,7 +323,7 @@ namespace OptiscalerClient.Views
                 .ToList();
 
             var refreshCoversOnly = this.FindControl<ToggleSwitch>("TglRefreshCoversOnly")?.IsChecked ?? false;
-            var filterMode = GetSelectedFilterMode();
+            var filterMode = ScanSourcesFormHelper.GetSelectedFilterMode(this);
 
             Close(new InitialScanOptions(sources, selectedDrives, refreshCoversOnly, filterMode));
         }

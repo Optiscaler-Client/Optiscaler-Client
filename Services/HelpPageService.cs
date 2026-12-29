@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models.Help;
 
@@ -21,22 +17,22 @@ namespace OptiscalerClient.Services
                 // Single asset loader: it also covers unreadable/corrupt files, not just missing ones.
                 if (!AssetConfigLoader.Instance.TryRead("help-pages.json", out var json))
                 {
-                    System.Diagnostics.Debug.WriteLine("[HelpPageService] help-pages.json missing or unreadable; using defaults");
+                    AppLogger.Shared.Warn("[HelpPageService] help-pages.json missing or unreadable; using defaults");
                     return GetDefaultPages();
                 }
 
                 _config = AppJson.Deserialize<HelpPageConfig>(json);
-                
+
                 if (_config?.Pages != null)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[HelpPageService] Loaded {_config.Pages.Count} pages from JSON");
+                    AppLogger.Shared.Info($"[HelpPageService] Loaded {_config.Pages.Count} pages from JSON");
                 }
-                
+
                 return _config?.Pages ?? GetDefaultPages();
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[HelpPageService] Error loading help pages: {ex.Message}");
+                AppLogger.Shared.Warn($"[HelpPageService] Error loading help pages: {ex.Message}");
                 return GetDefaultPages();
             }
         }

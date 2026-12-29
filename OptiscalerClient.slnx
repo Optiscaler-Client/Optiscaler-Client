@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="OptiscalerClient.csproj" />
+  <Project Path="tests/Optiscaler-Client.Tests/Optiscaler-Client.Tests.csproj" />
+  <Project Path="tests/Optiscaler-Client.AppTests/Optiscaler-Client.AppTests.csproj" />
+  <Project Path="tests/Optiscaler-Client.UiTests/Optiscaler-Client.UiTests.csproj" />
+</Solution>

@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using FluentAssertions;
 using Xunit;
 
@@ -14,34 +13,17 @@ namespace OptiscalerClient.Tests.Localization;
 [Trait("OS", "Shared")]
 public class LocalizationFormatPlaceholderTests
 {
-    private const string XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
     private static readonly Regex Placeholder = new(@"(?<!\{)\{(\d+)(?:[,:][^}]*)?\}(?!\})", RegexOptions.Compiled);
 
-    private static readonly Lazy<string> LanguagesDirectory = new(() =>
-    {
-        foreach (var candidate in new[]
-                 {
-                     Path.Combine(AppContext.BaseDirectory, "Languages"),
-                     Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Optiscaler-Client", "Languages"))
-                 })
-        {
-            if (Directory.Exists(candidate) && File.Exists(Path.Combine(candidate, "Strings.en.axaml")))
-                return candidate;
-        }
-        throw new DirectoryNotFoundException("Languages folder not found next to the tests or in the main project.");
-    });
+    private static readonly Lazy<string> LanguagesDirectory = new(() => TestRepositoryLayout.LanguageDirectory);
 
     private static readonly Lazy<Dictionary<string, string>> English = new(() => Load("en"));
 
     private static Dictionary<string, string> Load(string languageTag)
-    {
-        var doc = XDocument.Load(Path.Combine(LanguagesDirectory.Value, $"Strings.{languageTag}.axaml"));
-        XNamespace x = XamlNamespace;
-        return doc.Descendants()
-            .Where(e => e.Name.LocalName == "String" && e.Attribute(x + "Key") != null)
-            .GroupBy(e => e.Attribute(x + "Key")!.Value)
-            .ToDictionary(g => g.Key, g => g.First().Value);
-    }
+        => TestRepositoryLayout.ReadLocalizationEntries(
+                Path.Combine(LanguagesDirectory.Value, $"Strings.{languageTag}.axaml"), "String")
+            .GroupBy(entry => entry.Key)
+            .ToDictionary(group => group.Key, group => group.First().Value);
 
     private static HashSet<int> Indexes(string value) =>
         Placeholder.Matches(value).Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();

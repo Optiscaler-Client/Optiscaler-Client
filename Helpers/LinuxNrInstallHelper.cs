@@ -1,23 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using OptiscalerClient.Models;
@@ -68,7 +51,7 @@ public static class LinuxNrInstallHelper
             if (!picker.Succeeded) return (false, null);
         }
 
-        var installService = new GameInstallationService();
+        var installService = AppServices.Installations;
         if (gameDir == null)
         {
             gameDir = installService.DetermineInstallDirectory(game);
@@ -101,7 +84,7 @@ public static class LinuxNrInstallHelper
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[SetupNr] Could not download/extract the Linux fork: {ex.Message}");
+            ServiceLog.Log($"[SetupNr] Could not download/extract the Linux fork: {ex.Message}");
             await Alert(owner, Str("TxtError", "Error"), string.Format(
                 Str("TxtSetupNrLinuxWrapperDownloadFailedFormat", "Could not download the Linux fork: {0}"), ex.Message));
             return (false, null);
@@ -117,7 +100,7 @@ public static class LinuxNrInstallHelper
         if (chosen != null)
         {
             runnerPath = chosen.Path;
-            DebugWindow.Log($"[SetupNr] Using Proton/Wine runner '{runnerPath}' for the Linux fork.");
+            ServiceLog.Log($"[SetupNr] Using Proton/Wine runner '{runnerPath}' for the Linux fork.");
         }
         else
         {
@@ -185,7 +168,7 @@ public static class LinuxNrInstallHelper
         var next = command != null
             ? Str("TxtSetupNrLinuxReqRunCommand", "Paste this command in a terminal, then run the install again:")
             : Str("TxtSetupNrLinuxReqNoCommand", "Install it with your distribution's package manager, then run the install again.");
-        DebugWindow.Log($"[SetupNr] Linux fork requirement missing: {requirement} (suggested command: {command ?? "none"}).");
+        ServiceLog.Log($"[SetupNr] Linux fork requirement missing: {requirement} (suggested command: {command ?? "none"}).");
         await new ConfirmDialog(owner, Str("TxtSetupNrLinuxReqTitle", "Missing requirements"),
             $"{reason}\n\n{next}", isAlert: true, copyableText: command).ShowDialog<object>(owner);
     }
@@ -228,7 +211,7 @@ public static class LinuxNrInstallHelper
             if (SteamLaunchOptionsService.TryAddLauncher(game.AppId, launcher, optiScalerDll, out var final))
             {
                 game.DlssNrLinuxWrapperLaunchCommand = final;
-                DebugWindow.Log($"[SetupNr] Steam launch options for {game.Name}: {final}");
+                ServiceLog.Log($"[SetupNr] Steam launch options for {game.Name}: {final}");
                 return;
             }
         }
@@ -289,7 +272,7 @@ public static class LinuxNrInstallHelper
                 var version = game.DlssNrOnAmdVersion;
                 if (string.IsNullOrEmpty(version) || !fork.IsCached(version))
                 {
-                    DebugWindow.Log("[SetupNr] Linux fork uninstall: no extracted installer and no cached version to re-extract — nothing to do.");
+                    ServiceLog.Log("[SetupNr] Linux fork uninstall: no extracted installer and no cached version to re-extract — nothing to do.");
                     return true;
                 }
                 extractedDir = fork.ExtractToGameDir(version, gameDir);
@@ -298,7 +281,7 @@ public static class LinuxNrInstallHelper
             var (success, rawError) = await fork.RunUninstallAsync(extractedDir, gameDir);
             if (!success)
             {
-                DebugWindow.Log($"[SetupNr] Linux fork uninstall failed, nothing removed: {rawError}");
+                ServiceLog.Log($"[SetupNr] Linux fork uninstall failed, nothing removed: {rawError}");
                 await Alert(owner, Str("TxtError", "Error"), string.Format(
                     Str("TxtSetupNrLinuxWrapperUninstallFailedFormat",
                         "The mod could not be uninstalled: {0}\n\nClose the game completely (including Steam's \"Stop\" if it still shows as running) and try again."),
@@ -313,7 +296,7 @@ public static class LinuxNrInstallHelper
         }
         catch (Exception ex)
         {
-            DebugWindow.Log($"[SetupNr] Linux fork uninstall failed: {ex.Message}");
+            ServiceLog.Log($"[SetupNr] Linux fork uninstall failed: {ex.Message}");
             return false;
         }
         finally
@@ -322,7 +305,7 @@ public static class LinuxNrInstallHelper
             if (succeeded)
             {
                 try { if (Directory.Exists(extractedDir)) Directory.Delete(extractedDir, recursive: true); }
-                catch (Exception ex) { DebugWindow.Log($"[SetupNr] Could not remove '{extractedDir}': {ex.Message}"); }
+                catch (Exception ex) { ServiceLog.Log($"[SetupNr] Could not remove '{extractedDir}': {ex.Message}"); }
             }
         }
     }

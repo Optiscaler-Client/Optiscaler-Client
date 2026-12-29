@@ -1,21 +1,9 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.IO.Compression;
 using OptiscalerClient.Services;
+using OptiscalerClient.Services.Components;
 using OptiscalerClient.Tests;
 using Xunit;
 
@@ -47,7 +35,7 @@ public sealed class ComponentManagementServiceTests
     {
         using var fixture = new TempDirectoryFixture("component-import");
         var zip = WriteZip(fixture.Root, "safe-package", "OptiScaler/nvngx.dll", "OptiScaler/OptiScaler.ini");
-        var service = new ComponentManagementService();
+        var service = new ComponentManagementService(new ComponentServiceDependencies { AppDataRoot = fixture.Root });
 
         var version = await service.ImportCustomOptiScalerVersionAsync(zip);
 
@@ -65,8 +53,8 @@ public sealed class ComponentManagementServiceTests
         using var fixture = new TempDirectoryFixture("component-zipslip");
         var zip = WriteZip(fixture.Root, "evil-package",
             "OptiScaler/nvngx.dll", "OptiScaler/../../escaped-apptests.dll");
-        var service = new ComponentManagementService();
-        var escaped = Path.Combine(AppPaths.GetAppDataRoot(), "Cache", "escaped-apptests.dll");
+        var service = new ComponentManagementService(new ComponentServiceDependencies { AppDataRoot = fixture.Root });
+        var escaped = Path.Combine(fixture.Root, "Cache", "escaped-apptests.dll");
 
         await Assert.ThrowsAnyAsync<InvalidOperationException>(
             () => service.ImportCustomOptiScalerVersionAsync(zip));

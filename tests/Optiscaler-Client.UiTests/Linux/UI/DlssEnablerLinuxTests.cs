@@ -36,7 +36,7 @@ public class DlssEnablerLinuxTests
         // For headless we might just trust the structure or mock the storage provider, but let's check initial UI at least.
         var txtFilePath = window.FindControl<TextBox>("TxtFilePath");
         txtFilePath.Should().NotBeNull();
-        
+
         window.Close();
     }
 
@@ -48,7 +48,7 @@ public class DlssEnablerLinuxTests
 
         var txtName = window.FindControl<TextBox>("TxtName");
         txtName!.Text = "Test";
-        
+
         window.Close();
     }
 

@@ -1,6 +1,5 @@
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using System.IO;
 using System.Text.Json;
 
 namespace OptiscalerClient.Services;
@@ -82,22 +81,17 @@ public class EpicScanner : GameScannerBase
                 var installLocation = root.GetProperty("InstallLocation").GetString();
                 var catalogItemId = root.GetProperty("CatalogItemId").GetString();
 
-                if (string.IsNullOrEmpty(displayName) || string.IsNullOrEmpty(installLocation)) continue;
-
-                if (Directory.Exists(installLocation))
+                TryAddInstalledGame(games, new Game
                 {
-                    games.Add(new Game
-                    {
-                        Name = displayName,
-                        InstallPath = installLocation,
-                        Platform = GamePlatform.Epic,
-                        AppId = catalogItemId ?? "Unknown"
-                    });
-                }
+                    Name = displayName ?? string.Empty,
+                    InstallPath = installLocation ?? string.Empty,
+                    Platform = GamePlatform.Epic,
+                    AppId = catalogItemId ?? "Unknown"
+                });
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[Epic] Error parsing manifest '{file}': {ex.Message}");
+                AppLogger.Shared.Warn($"[Epic] Error parsing manifest '{file}': {ex.Message}");
             }
         }
 
@@ -128,7 +122,7 @@ public class EpicScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Epic] Error reading '{installationsFile}': {ex.Message}");
+            AppLogger.Shared.Warn($"[Epic] Error reading '{installationsFile}': {ex.Message}");
             return games;
         }
 
@@ -171,7 +165,7 @@ public class EpicScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Epic] Error reading library cache: {ex.Message}");
+            AppLogger.Shared.Warn($"[Epic] Error reading library cache: {ex.Message}");
         }
 
         try
@@ -185,7 +179,7 @@ public class EpicScanner : GameScannerBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Epic] Error reading catalog cache: {ex.Message}");
+            AppLogger.Shared.Warn($"[Epic] Error reading catalog cache: {ex.Message}");
         }
 
         return titles;

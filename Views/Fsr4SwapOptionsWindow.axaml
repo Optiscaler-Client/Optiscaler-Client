@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterOwner" SystemDecorations="None"
         TransparencyLevelHint="Transparent" Background="Transparent" CanResize="False" ShowInTaskbar="False">
     <Panel Margin="20">
-        <Border CornerRadius="12" Background="{StaticResource BrBgBase}" BorderBrush="{StaticResource BrBorderSubtle}" BorderThickness="1" BoxShadow="0 8 32 0 #80000000">
+        <Border CornerRadius="12" Background="{StaticResource BrBgBase}" BorderBrush="{StaticResource BrBorderSubtle}" BorderThickness="1" BoxShadow="{StaticResource BrShadowDialogSmall}">
             <Grid RowDefinitions="Auto,*,Auto">
                 <Border Grid.Row="0" Background="{StaticResource BrBgDeep}" Padding="20,15" CornerRadius="12,12,0,0" BorderBrush="{StaticResource BrBorderSubtle}" BorderThickness="0,0,0,1">
                     <TextBlock Text="{DynamicResource TxtFsr4SwapOptionsTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource BrTextPrimary}"/>

@@ -1,4 +1,3 @@
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -52,8 +51,8 @@ public partial class GamepadNavigationHelper
     private bool IsAtFirstContentElement()
     {
         var topLevel = TopLevel.GetTopLevel(_window);
-        var focused  = topLevel?.FocusManager?.GetFocusedElement();
-        var view     = _window.FindControl<Grid>(SidebarViewNames[_sidebarIndex]);
+        var focused = topLevel?.FocusManager?.GetFocusedElement();
+        var view = _window.FindControl<Grid>(SidebarViewNames[_sidebarIndex]);
         if (view == null) return false;
         return focused == FindFirstFocusable(view);
     }

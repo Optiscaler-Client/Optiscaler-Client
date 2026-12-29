@@ -1,13 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
+
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -107,12 +101,11 @@ public static class DownloadIntegrity
             using var doc = JsonDocument.Parse(releaseJson);
             foreach (var release in EnumerateReleases(doc.RootElement))
             {
-                if (!release.TryGetProperty("assets", out var assets)) continue;
+                if (!release.TryGetProperty("assets", out var assets) ||
+                    assets.ValueKind != JsonValueKind.Array) continue;
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (!asset.TryGetProperty("browser_download_url", out var urlProp)) continue;
-                    var assetUrl = urlProp.GetString();
-                    if (!string.Equals(assetUrl, downloadUrl, StringComparison.OrdinalIgnoreCase))
+                    if (!GitHubReleaseParser.TryMatchAssetUrl(asset, downloadUrl, out _))
                         continue;
 
                     long? size = asset.TryGetProperty("size", out var sizeProp) &&
@@ -122,20 +115,15 @@ public static class DownloadIntegrity
                         : null;
 
                     string? hash = null;
-                    if (asset.TryGetProperty("digest", out var digestProp))
-                    {
-                        var digest = digestProp.GetString();
-                        const string sha256Prefix = "sha256:";
-                        if (!string.IsNullOrEmpty(digest) &&
-                            digest.StartsWith(sha256Prefix, StringComparison.OrdinalIgnoreCase))
-                            hash = digest[sha256Prefix.Length..];
-                    }
+                    if (asset.TryGetProperty("digest", out var digestProp) &&
+                        digestProp.ValueKind == JsonValueKind.String)
+                        hash = GitHubReleaseParser.ParseSha256Digest(digestProp.GetString());
 
                     return new PublishedChecksum(size, hash);
                 }
             }
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             // A malformed response must not be treated as a valid checksum source.
         }
@@ -155,26 +143,30 @@ public static class DownloadIntegrity
             using var doc = JsonDocument.Parse(releaseJson);
             foreach (var release in EnumerateReleases(doc.RootElement))
             {
-                if (!release.TryGetProperty("assets", out var assets)) continue;
+                if (!release.TryGetProperty("assets", out var assets) ||
+                    assets.ValueKind != JsonValueKind.Array) continue;
 
                 string? assetName = null;
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (!asset.TryGetProperty("browser_download_url", out var urlProp)) continue;
-                    if (!string.Equals(urlProp.GetString(), downloadUrl, StringComparison.OrdinalIgnoreCase))
+                    if (!GitHubReleaseParser.TryMatchAssetUrl(asset, downloadUrl, out _))
                         continue;
-                    assetName = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+                    assetName = asset.TryGetProperty("name", out var nameProp) &&
+                                nameProp.ValueKind == JsonValueKind.String
+                        ? nameProp.GetString()
+                        : null;
                     break;
                 }
                 if (string.IsNullOrEmpty(assetName)) continue;
 
                 foreach (var asset in assets.EnumerateArray())
                 {
+                    if (!GitHubReleaseParser.TryGetAssetUrl(asset, out var url))
+                        continue;
                     if (!asset.TryGetProperty("name", out var nameProp) ||
-                        !asset.TryGetProperty("browser_download_url", out var urlProp))
+                        nameProp.ValueKind != JsonValueKind.String)
                         continue;
                     var name = nameProp.GetString() ?? "";
-                    var url = urlProp.GetString();
                     if (string.IsNullOrEmpty(url)) continue;
 
                     var isDedicated = string.Equals(name, assetName + ".sha256", StringComparison.OrdinalIgnoreCase) ||
@@ -187,7 +179,7 @@ public static class DownloadIntegrity
                 }
             }
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             // Malformed metadata yields no sidecar, never a fabricated checksum.
         }

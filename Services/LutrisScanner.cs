@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using OptiscalerClient.Models;
 using System.Text.RegularExpressions;
@@ -44,18 +31,6 @@ public class LutrisScanner : GameScannerBase
 
     private static readonly Regex TrailingIdRegex = new(@"-\d+$");
 
-    private static readonly string[] ConfigDirectories = CreateConfigDirectories();
-
-    private static string[] CreateConfigDirectories()
-    {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return new[]
-        {
-            Path.Combine(home, ".local", "share", "lutris"),
-            Path.Combine(home, ".var", "app", "net.lutris.Lutris", "data", "lutris"),
-        };
-    }
-
     protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
@@ -73,13 +48,11 @@ public class LutrisScanner : GameScannerBase
             {
                 try
                 {
-                    var game = ParseGameYaml(yamlPath);
-                    if (game != null && Directory.Exists(game.InstallPath))
-                        games.Add(game);
+                    TryAddInstalledGame(games, ParseGameYaml(yamlPath));
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[Lutris] Error parsing '{yamlPath}': {ex.Message}");
+                    AppLogger.Shared.Warn($"[Lutris] Error parsing '{yamlPath}': {ex.Message}");
                 }
             }
         }
@@ -129,6 +102,11 @@ public class LutrisScanner : GameScannerBase
 
     internal static IEnumerable<string> GetLutrisConfigDirectories()
     {
-        return ConfigDirectories;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return new[]
+        {
+            Path.Combine(home, ".local", "share", "lutris"),
+            Path.Combine(home, ".var", "app", "net.lutris.Lutris", "data", "lutris"),
+        };
     }
 }

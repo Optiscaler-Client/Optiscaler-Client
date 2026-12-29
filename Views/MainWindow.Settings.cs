@@ -1,34 +1,11 @@
 // Phase 3 presentation split: MainWindow shell member group.
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
-using OptiscalerClient.Models;
 using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
-using System.Collections.ObjectModel;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 
 namespace OptiscalerClient.Views
@@ -42,9 +19,8 @@ namespace OptiscalerClient.Views
             if (cmbLanguage?.SelectedItem is ComboBoxItem selectedItem)
             {
                 string? langCode = selectedItem.Tag?.ToString();
-                if (!string.IsNullOrEmpty(langCode))
+                if (!string.IsNullOrEmpty(langCode) && App.ChangeLanguage(langCode))
                 {
-                    App.ChangeLanguage(langCode);
                     _componentService.Config.Language = langCode;
                     _componentService.SaveConfiguration();
                 }
@@ -55,10 +31,17 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var cacheWindow = new CacheManagementWindow(this);
-                await cacheWindow.ShowDialog<object>(this);
+                try
+                {
+                    var cacheWindow = new CacheManagementWindow(this);
+                    await cacheWindow.ShowDialog<object>(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Cache management dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Cache management dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnManageCache_Click));
+            }
         }
 
         internal void BtnOpenAppCacheFolder_Click(object sender, RoutedEventArgs e)
@@ -76,111 +59,144 @@ namespace OptiscalerClient.Views
 
         internal async void BtnClearAppCache_Click(object sender, RoutedEventArgs e)
         {
-            var baseDir = AppPaths.GetAppDataRoot();
-            string Root(string name) => System.IO.Path.Combine(baseDir, name);
-
-            var gameFiles = new[] { Root("games.json"), Root("analysis_cache_v3.json") };
-            var settingsFile = Root("config.json");
-
-            // Every component's version/release cache lives as its own top-level *.json file here
-            // (releases_cache.json, fakenvapi_cache.json, streamline_releases_cache.json, ...).
-            // Enumerating instead of a hardcoded list keeps this category complete as caches are
-            // added; the game library and settings files are their own categories.
-            var dataCacheFiles = System.IO.Directory.GetFiles(baseDir, "*.json")
-                .Where(f => f != settingsFile && !gameFiles.Contains(f))
-                .ToArray();
-
-            // Each category: label, files, folders, checked by default, and whether the app must close
-            // afterwards (data held in memory would otherwise be stale or written back). Settings are
-            // opt-in so a cleanup doesn't silently reset the user's configuration. Covers and icons
-            // only need the in-memory paths cleared.
-            var categories = new (string Label, string[] Files, string[] Dirs, bool Default, bool NeedsRestart)[]
-            {
-                (GetResourceString("TxtClearCacheOptGames", "Scanned games"), gameFiles, [], true, true),
-                (GetResourceString("TxtClearCacheOptCovers", "Cover art and icons"), [], [Root("Covers"), Root("Icons")], true, false),
-                (GetResourceString("TxtClearCacheOptVersionData", "Cached version and online data"), dataCacheFiles, [], true, true),
-                (GetResourceString("TxtClearCacheOptDownloads", "Downloaded OptiScaler and extras files"), [], [Root("Cache")], true, true),
-                (GetResourceString("TxtClearCacheOptSettings", "App settings"), [settingsFile], [], false, true),
-            };
-
-            var categorySizes = categories
-                .Select(c => c.Files.Sum(f => { try { return File.Exists(f) ? new FileInfo(f).Length : 0L; } catch { return 0L; } })
-                             + c.Dirs.Sum(GetDirectorySizeBytes))
-                .ToArray();
-
-            var sizeFormat = GetResourceString("TxtClearAppCacheSizeInfo", "Total size: {0}");
-            var dialog = new ConfirmDialog(
-                this,
-                GetResourceString("TxtClearAppCacheTitle", "Clear Application Cache"),
-                GetResourceString("TxtClearAppCacheDialogMsg", "Select what to permanently delete."));
-            var restartNotice = GetResourceString("TxtClearCacheRestartRequired", "Restart required: the app will close after clearing.");
-            dialog.SetOptions(
-                categories.Select((c, i) => (c.Label, (string?)FormatBytes(categorySizes[i]), c.Default)).ToList(),
-                selected => string.Format(sizeFormat, FormatBytes(categorySizes.Where((_, i) => selected[i]).Sum())),
-                selected => categories.Where((_, i) => selected[i]).Any(c => c.NeedsRestart) ? restartNotice : null);
-
-            var confirmed = await dialog.ShowDialog<bool>(this);
-            if (!confirmed) return;
-
-            var chosen = categories.Where((_, i) => dialog.SelectedOptions[i]).ToList();
-            if (chosen.Count == 0) return;
-
             try
             {
-                foreach (var file in chosen.SelectMany(c => c.Files))
-                {
-                    if (File.Exists(file))
-                        File.Delete(file);
-                }
+                var baseDir = AppPaths.GetAppDataRoot();
+                string Root(string name) => System.IO.Path.Combine(baseDir, name);
 
-                foreach (var dir in chosen.SelectMany(c => c.Dirs))
-                {
-                    if (Directory.Exists(dir))
-                        Directory.Delete(dir, recursive: true);
-                }
+                var gameFiles = new[] { Root("games.json"), Root(GameAnalyzerService.AnalysisCacheFileName) };
+                var settingsFile = Root("config.json");
+                var uiStateFile = Root("ui-state.json");
 
-                if (chosen.Any(c => c.NeedsRestart))
-                {
-                    Close();
-                    return;
-                }
+                // Every component's version/release cache lives as its own top-level *.json file here
+                // (releases_cache.json, fakenvapi_cache.json, streamline_releases_cache.json, ...).
+                // Enumerating instead of a hardcoded list keeps this category complete as caches are
+                // added; the game library and settings files are their own categories.
+                var dataCacheFiles = System.IO.Directory.GetFiles(baseDir, "*.json")
+                    .Where(f => f != settingsFile && f != uiStateFile && !gameFiles.Contains(f))
+                    .ToArray();
 
-                // Only covers/icons were removed: rebuild the local exe-icon covers (no network) so no
-                // game is left blank, but don't download real covers. Those come back through
-                // "Refresh covers" in the scan dialog or on the next launch, which treats icon covers
-                // as replaceable.
-                Directory.CreateDirectory(Root("Covers"));
-                Directory.CreateDirectory(Root("Icons"));
-                var games = (_allGames != null && _allGames.Count > 0) ? _allGames : _games.ToList();
-                foreach (var game in games)
+                // Each category: label, files, folders, checked by default, and whether the app must close
+                // afterwards (data held in memory would otherwise be stale or written back). Settings are
+                // opt-in so a cleanup doesn't silently reset the user's configuration. Covers and icons
+                // only need the in-memory paths cleared.
+                var categories = new (string Label, string[] Files, string[] Dirs, bool Default, bool NeedsRestart)[]
                 {
-                    game.CoverImageUrl = null;
-                    game.IconImagePath = null;
-                }
-                RefreshGameLists();
+                    (GetResourceString("TxtClearCacheOptGames", "Scanned games"), gameFiles, [], true, true),
+                    (GetResourceString("TxtClearCacheOptCovers", "Cover art and icons"), [], [Root("Covers"), Root("Icons")], true, false),
+                    (GetResourceString("TxtClearCacheOptVersionData", "Cached version and online data"), dataCacheFiles, [], true, true),
+                    (GetResourceString("TxtClearCacheOptDownloads", "Downloaded OptiScaler and extras files"), [], [Root("Cache")], true, true),
+                    (GetResourceString("TxtClearCacheOptSettings", "App settings"), [settingsFile, uiStateFile], [Root("secrets")], false, true),
+                };
 
-                // Icons first: icon covers are composed from the same extracted icon files.
-                await ResolveGameIconsAsync(games.ToList());
-                using var semaphore = new SemaphoreSlim(4, 4);
-                await Task.WhenAll(games.Select(async game =>
+                var categorySizes = categories
+                    .Select(c => c.Files.Sum(f => { try { return File.Exists(f) ? new FileInfo(f).Length : 0L; } catch { return 0L; } })
+                                 + c.Dirs.Sum(GetDirectorySizeBytes))
+                    .ToArray();
+
+                var sizeFormat = GetResourceString("TxtClearAppCacheSizeInfo", "Total size: {0}");
+                var dialog = new ConfirmDialog(
+                    this,
+                    GetResourceString("TxtClearAppCacheTitle", "Clear Application Cache"),
+                    GetResourceString("TxtClearAppCacheDialogMsg", "Select what to permanently delete."));
+                var restartNotice = GetResourceString("TxtClearCacheRestartRequired", "Restart required: the app will close after clearing.");
+                dialog.SetOptions(
+                    categories.Select((c, i) => (c.Label, (string?)FormatBytes(categorySizes[i]), c.Default)).ToList(),
+                    selected => string.Format(sizeFormat, FormatBytes(categorySizes.Where((_, i) => selected[i]).Sum())),
+                    selected => categories.Where((_, i) => selected[i]).Any(c => c.NeedsRestart) ? restartNotice : null);
+
+                var confirmed = await dialog.ShowDialog<bool>(this);
+                if (!confirmed) return;
+
+                var chosen = categories.Where((_, i) => dialog.SelectedOptions[i]).ToList();
+                if (chosen.Count == 0) return;
+
+                try
                 {
-                    await semaphore.WaitAsync();
-                    try
+                    foreach (var file in chosen.SelectMany(c => c.Files))
                     {
-                        var key = !string.IsNullOrEmpty(game.AppId) ? game.AppId : game.Name;
-                        if (!string.IsNullOrEmpty(key))
-                            game.CoverImageUrl = await _metadataService.GetOrCreateIconCoverAsync(game, key);
+                        if (File.Exists(file))
+                            File.Delete(file);
                     }
-                    catch (Exception ex) { DebugWindow.Log($"[MainWindow] Icon cover failed for {game.Name}: {ex.Message}"); }
-                    finally { semaphore.Release(); }
-                }));
 
-                RefreshGameLists();
-                _persistenceService.SaveGames(games);
+                    foreach (var dir in chosen.SelectMany(c => c.Dirs))
+                    {
+                        if (Directory.Exists(dir))
+                            Directory.Delete(dir, recursive: true);
+                    }
+
+                    if (chosen.Any(c => c.NeedsRestart))
+                    {
+                        if (chosen.Any(c => c.Files.Contains(settingsFile)))
+                        {
+                            // Proxy/API credentials live in the OS keyring (or the file fallback),
+                            // not config.json, so clear them explicitly with the rest of the settings.
+                            foreach (var secretKey in new[]
+                            {
+                                SecretKeys.ProxyPassword,
+                                SecretKeys.SteamGridDBApiKey,
+                                SecretKeys.LastCoverSearchApiKey,
+                            })
+                            {
+                                try
+                                {
+                                    AppServices.ConfigStore.SecretStore.Delete(secretKey);
+                                }
+                                catch (Exception ex)
+                                {
+                                    DebugWindow.Log($"[MainWindow] Failed to clear secret '{secretKey}': {ex.Message}");
+                                }
+                            }
+                            _suppressConfigSaveOnClose = true;
+                            AppServices.ConfigPersistence.SuppressPersistence();
+                        }
+                        Close();
+                        return;
+                    }
+
+                    // Only covers/icons were removed: rebuild the local exe-icon covers (no network) so no
+                    // game is left blank, but don't download real covers. Those come back through
+                    // "Refresh covers" in the scan dialog or on the next launch, which treats icon covers
+                    // as replaceable.
+                    Directory.CreateDirectory(Root("Covers"));
+                    Directory.CreateDirectory(Root("Icons"));
+                    var games = (_allGames != null && _allGames.Count > 0) ? _allGames : _games.ToList();
+                    foreach (var game in games)
+                    {
+                        game.CoverImageUrl = null;
+                        game.IconImagePath = null;
+                    }
+                    RefreshGameLists();
+
+                    // Icons first: icon covers are composed from the same extracted icon files.
+                    await ResolveGameIconsAsync(games.ToList());
+                    using var semaphore = new SemaphoreSlim(4, 4);
+                    await Task.WhenAll(games.Select(async game =>
+                    {
+                        await semaphore.WaitAsync();
+                        try
+                        {
+                            var key = !string.IsNullOrEmpty(game.AppId) ? game.AppId : game.Name;
+                            if (!string.IsNullOrEmpty(key))
+                                game.CoverImageUrl = await _metadataService.GetOrCreateIconCoverAsync(game, key);
+                        }
+                        catch (Exception ex) { DebugWindow.Log($"[MainWindow] Icon cover failed for {game.Name}: {ex.Message}"); }
+                        finally { semaphore.Release(); }
+                    }));
+
+                    RefreshGameLists();
+                    _persistenceService.SaveGames(games);
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Format(GetResourceString("TxtCacheClearErrorFormat", "Failed to clear cache: {0}"), ex),
+                        isAlert: true).ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, "Error", $"Failed to clear cache: {ex.Message}", isAlert: true).ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnClearAppCache_Click));
             }
         }
 
@@ -207,10 +223,17 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var dialog = new ManageScanSourcesWindow(this, _componentService);
-                await dialog.ShowDialog<bool?>(this);
+                try
+                {
+                    var dialog = new ManageScanSourcesWindow(this, _componentService);
+                    await dialog.ShowDialog<bool?>(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Scan sources dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Scan sources dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnManageScanSources_Click));
+            }
         }
 
         internal void TglAnimations_IsCheckedChanged(object sender, RoutedEventArgs e)
@@ -264,10 +287,17 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var dialog = new ManageDefaultVersionsWindow(this, _componentService);
-                await dialog.ShowDialog<bool?>(this);
+                try
+                {
+                    var dialog = new ManageDefaultVersionsWindow(this, _componentService);
+                    await dialog.ShowDialog<bool?>(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Default versions dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Default versions dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnManageDefaultVersions_Click));
+            }
         }
 
         private void PopulateDefaultGpuComboBox()
@@ -280,17 +310,44 @@ namespace OptiscalerClient.Views
             var autoItem = new ComboBoxItem { Content = "Auto (Recommended)", Tag = "auto" };
             cmb.Items.Add(autoItem);
 
-            if (_gpuService != null)
+            if (OperatingSystem.IsLinux() && _gpuService is LinuxGpuDetectionService linuxGpu)
             {
-                var gpus = _gpuService.DetectGPUs();
-                foreach (var gpu in gpus)
-                {
-                    var label = $"{gpu.Vendor} - {gpu.Name}";
-                    var id = GpuSelectionHelper.BuildGpuId(gpu);
-                    cmb.Items.Add(new ComboBoxItem { Content = label, Tag = id });
-                }
+                // Linux detection shells out to lspci/nvidia-smi; use the task-based helper so the
+                // UI thread is not blocked while the GPU probe runs.
+                SafeFireAndForget.Run(() => PopulateDefaultGpuComboBoxAsync(cmb, linuxGpu),
+                    context: nameof(PopulateDefaultGpuComboBox));
+                ApplyDefaultGpuSelection(cmb);
+                return;
             }
 
+            if (_gpuService != null)
+                AddDefaultGpuItems(cmb, _gpuService.DetectGPUs());
+            ApplyDefaultGpuSelection(cmb);
+        }
+
+        private async Task PopulateDefaultGpuComboBoxAsync(ComboBox cmb, LinuxGpuDetectionService gpuService)
+        {
+#pragma warning disable CA1416 // Caller only invokes this on Linux (see PopulateDefaultGpuComboBox).
+            var gpus = await gpuService.DetectGPUsAsync();
+#pragma warning restore CA1416
+            if (!ReferenceEquals(this.FindControl<ComboBox>("CmbDefaultGpu"), cmb))
+                return;
+            AddDefaultGpuItems(cmb, gpus);
+            ApplyDefaultGpuSelection(cmb);
+        }
+
+        private static void AddDefaultGpuItems(ComboBox cmb, GpuInfo[] gpus)
+        {
+            foreach (var gpu in gpus)
+            {
+                var label = $"{gpu.Vendor} - {gpu.Name}";
+                var id = GpuSelectionHelper.BuildGpuId(gpu);
+                cmb.Items.Add(new ComboBoxItem { Content = label, Tag = id });
+            }
+        }
+
+        private void ApplyDefaultGpuSelection(ComboBox cmb)
+        {
             var saved = _componentService.Config.DefaultGpuId;
             cmb.SelectedIndex = 0;
             if (!string.IsNullOrEmpty(saved))
@@ -315,7 +372,7 @@ namespace OptiscalerClient.Views
                 _componentService.Config.DefaultGpuId = (id == "auto") ? null : id;
                 _componentService.SaveConfiguration();
                 _lastDetectedGpu = null;
-                _ = LoadGpuInfoAsync();
+                SafeFireAndForget.Run(() => LoadGpuInfoAsync(), context: nameof(CmbDefaultGpu_SelectionChanged));
             }
         }
 
@@ -333,32 +390,39 @@ namespace OptiscalerClient.Views
 
         internal async void BtnSaveSteamGridApiKey_Click(object sender, RoutedEventArgs e)
         {
-            var txtSteamGridApiKey = this.FindControl<TextBox>("TxtSteamGridApiKey");
-            var key = txtSteamGridApiKey?.Text?.Trim();
-
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                ShowToast(GetResourceString("TxtInvalidSteamGridApiKeyToast", "Please enter a valid SteamGridDB API key."));
-                _ = HideToastAfterAsync(3500);
-                return;
-            }
-
-            var lastSearchKey = _componentService.Config.LastCoverSearchApiKey?.Trim();
-            bool keyChanged = !string.Equals(lastSearchKey, key, StringComparison.Ordinal);
-
-            if (txtSteamGridApiKey != null) txtSteamGridApiKey.Text = key;
-            _componentService.Config.SteamGridDBApiKey = key;
-            _componentService.SaveConfiguration();
-
-            var btn = sender as Button;
-            if (btn != null) btn.IsEnabled = false;
             try
             {
-                await RunRefreshCoversAsync(forceRetrySentinels: keyChanged);
+                var txtSteamGridApiKey = this.FindControl<TextBox>("TxtSteamGridApiKey");
+                var key = txtSteamGridApiKey?.Text?.Trim();
+
+                if (string.IsNullOrWhiteSpace(key))
+                {
+                    ShowToast(GetResourceString("TxtInvalidSteamGridApiKeyToast", "Please enter a valid SteamGridDB API key."));
+                    SafeFireAndForget.Run(() => HideToastAfterAsync(3500), context: nameof(BtnSaveSteamGridApiKey_Click));
+                    return;
+                }
+
+                var lastSearchKey = _componentService.Config.LastCoverSearchApiKey?.Trim();
+                bool keyChanged = !string.Equals(lastSearchKey, key, StringComparison.Ordinal);
+
+                if (txtSteamGridApiKey != null) txtSteamGridApiKey.Text = key;
+                _componentService.Config.SteamGridDBApiKey = key;
+                _componentService.SaveConfiguration();
+
+                var btn = sender as Button;
+                if (btn != null) btn.IsEnabled = false;
+                try
+                {
+                    await RunRefreshCoversAsync(forceRetrySentinels: keyChanged);
+                }
+                finally
+                {
+                    if (btn != null) btn.IsEnabled = true;
+                }
             }
-            finally
+            catch (Exception handlerException)
             {
-                if (btn != null) btn.IsEnabled = true;
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnSaveSteamGridApiKey_Click));
             }
         }
 
@@ -366,20 +430,34 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var proxyWindow = new ProxySettingsWindow(this, _componentService);
-                await proxyWindow.ShowDialog<object>(this);
+                try
+                {
+                    var proxyWindow = new ProxySettingsWindow(this, _componentService);
+                    await proxyWindow.ShowDialog<object>(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Proxy settings dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Proxy settings dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnManageProxy_Click));
+            }
         }
 
         internal async void BtnSteamGridApiGuide_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                var guideWindow = new SteamGridApiGuideWindow(this);
-                await guideWindow.ShowDialog(this);
+                try
+                {
+                    var guideWindow = new SteamGridApiGuideWindow(this);
+                    await guideWindow.ShowDialog(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] SteamGrid guide dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] SteamGrid guide dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnSteamGridApiGuide_Click));
+            }
         }
 
         internal void SettingsBackground_PointerPressed(object? sender, PointerPressedEventArgs e)

@@ -1,4 +1,3 @@
-using OptiscalerClient.Helpers;
 using System.Globalization;
 using FluentAssertions;
 using OptiscalerClient.Models;
@@ -18,47 +17,23 @@ namespace OptiscalerClient.Tests.Unit.Services;
 [Trait("OS", "Shared")]
 public sealed class GameInstallationServiceNewFeaturesTests : IDisposable
 {
-    private readonly string _root;
-    private readonly string _gameDir;
-    private readonly string _cache;
-    private readonly Game _game;
+    private readonly GameInstallationTestFixture _fixture;
+
+    private string _root => _fixture.Root;
+    private string _gameDir => _fixture.GameDir;
+    private string _cache => _fixture.CacheDir;
+    private Game _game => _fixture.Game;
 
     public GameInstallationServiceNewFeaturesTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"NewFeaturesTest_{Guid.NewGuid():N}");
-        _gameDir = Path.Combine(_root, "Game");
-        _cache = Path.Combine(_root, "cache");
-
-        Directory.CreateDirectory(_gameDir);
-        Directory.CreateDirectory(_cache);
-
+        _fixture = new GameInstallationTestFixture("new-features");
+        _fixture.TrackGameBackup();
         File.WriteAllBytes(Path.Combine(_cache, "OptiScaler.dll"), [1, 2, 3]);
         File.WriteAllText(Path.Combine(_cache, "OptiScaler.ini"),
             "[Render]\r\nUpscalerBackend=fsr\r\n");
-
-        _game = new Game { Name = "TestGame", InstallPath = _gameDir, ExecutablePath = Path.Combine(_gameDir, "game.exe") };
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-
-        // InstallOptiScaler also writes to the external backup store under %APPDATA%, keyed by
-        // a slug of _gameDir's full path — clean that up too so test runs don't leave residue there.
-        try
-        {
-            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            var slug = GameDirectorySlugHelper.ComputeGameSlug(_gameDir);
-            var backupRoot = Path.Combine(appData, "OptiscalerClient", "Backups", slug);
-            if (Directory.Exists(backupRoot))
-                Directory.Delete(backupRoot, recursive: true);
-        }
-        catch
-        {
-            // Best-effort cleanup only.
-        }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private string ReadInstalledIni() => File.ReadAllText(Path.Combine(_gameDir, "OptiScaler.ini"));
 

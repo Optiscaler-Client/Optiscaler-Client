@@ -18,7 +18,7 @@ reusing the `linux-x64` publish it already produced.
 ## Usage
 
 ```sh
-packaging/appimage/build.sh
+bash packaging/appimage/build.sh
 ```
 
 ## Runtime dependencies

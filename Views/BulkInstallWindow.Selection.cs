@@ -1,19 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using Avalonia.Media;
 using Avalonia.Threading;
-using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
 
 namespace OptiscalerClient.Views;
 
@@ -37,8 +27,8 @@ public partial class BulkInstallWindow
         if (txtCount != null)
         {
             txtCount.Text = selectedCount == 1
-                ? "1 game selected"
-                : $"{selectedCount} games selected";
+                ? GetResourceString("TxtBulkSelectedOne", "1 game selected")
+                : string.Format(GetResourceString("TxtBulkSelectedFormat", "{0} games selected"), selectedCount);
         }
 
         if (btnInstall != null)
@@ -61,18 +51,18 @@ public partial class BulkInstallWindow
             if (swapMode)
             {
                 btnInstall.Content = selectedCount == 0
-                    ? "Swap DLL"
+                    ? GetResourceString("TxtBulkSwapDll", "Swap DLL")
                     : selectedCount == 1
-                        ? "Swap DLL on 1 game"
-                        : $"Swap DLL on {selectedCount} games";
+                        ? GetResourceString("TxtBulkSwapDllOne", "Swap DLL on 1 game")
+                        : string.Format(GetResourceString("TxtBulkSwapDllGamesFormat", "Swap DLL on {0} games"), selectedCount);
             }
             else
             {
                 btnInstall.Content = selectedCount == 0
-                    ? "Install Selected"
+                    ? GetResourceString("TxtBulkInstallSelected", "Install Selected")
                     : selectedCount == 1
-                        ? "Install 1 game"
-                        : $"Install {selectedCount} games";
+                        ? GetResourceString("TxtBulkInstallOne", "Install 1 game")
+                        : string.Format(GetResourceString("TxtBulkInstallGamesFormat", "Install {0} games"), selectedCount);
             }
             btnInstall.IsEnabled = selectedCount > 0 && !_isInstalling && !blockedMode;
         }
@@ -147,7 +137,9 @@ public partial class BulkInstallWindow
             currentGame++;
 
             if (txtProgressStatus != null)
-                txtProgressStatus.Text = $"Swapping FSR 4 Swap DLL for {gameItem.Name}...";
+                txtProgressStatus.Text = string.Format(
+                    GetResourceString("TxtBulkSwappingFsr4Format", "Swapping FSR 4 Swap DLL for {0}..."),
+                    gameItem.Name);
             if (txtProgressCount != null)
                 txtProgressCount.Text = $"{currentGame} / {totalGames}";
             if (progressBar != null)
@@ -194,7 +186,9 @@ public partial class BulkInstallWindow
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
-                        if (txtProgressStatus != null) txtProgressStatus.Text = $"Downloading FSR4 v{extrasVersion} for {gameItem.Name}...";
+                        if (txtProgressStatus != null) txtProgressStatus.Text = string.Format(
+                            GetResourceString("TxtBulkDownloadingFsr4Format", "Downloading FSR4 v{0} for {1}..."),
+                            extrasVersion, gameItem.Name);
                         if (progressBar != null) progressBar.IsIndeterminate = false;
                     });
 
@@ -232,7 +226,9 @@ public partial class BulkInstallWindow
 
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (txtProgressStatus != null) txtProgressStatus.Text = $"Swapping DLL for {gameItem.Name}...";
+                    if (txtProgressStatus != null) txtProgressStatus.Text = string.Format(
+                        GetResourceString("TxtBulkSwappingDllFormat", "Swapping DLL for {0}..."),
+                        gameItem.Name);
                     if (progressBar != null) progressBar.IsIndeterminate = true;
                 });
 
@@ -268,9 +264,13 @@ public partial class BulkInstallWindow
         UpdateSelectionCount();
 
         var summary = skippedCount > 0
-            ? $"Swapped the FSR 4 Swap DLL on {swappedCount} game{(swappedCount != 1 ? "s" : "")}. Skipped {skippedCount} game{(skippedCount != 1 ? "s" : "")} with no matching DLL to replace."
-            : $"Swapped the FSR 4 Swap DLL on {swappedCount} game{(swappedCount != 1 ? "s" : "")}.";
-        await new ConfirmDialog(this, "Bulk DLL Swap Complete", summary, isAlert: true).ShowDialog<bool>(this);
+            ? string.Format(GetResourceString("TxtBulkDllSwapSummarySkippedFormat",
+                "Swapped the FSR 4 Swap DLL on {0} game(s). Skipped {1} game(s) with no matching DLL to replace."),
+                swappedCount, skippedCount)
+            : string.Format(GetResourceString("TxtBulkDllSwapSummaryFormat",
+                "Swapped the FSR 4 Swap DLL on {0} game(s)."), swappedCount);
+        await new ConfirmDialog(this, GetResourceString("TxtBulkDllSwapCompleteTitle", "Bulk DLL Swap Complete"),
+            summary, isAlert: true).ShowDialog<bool>(this);
 
         Close();
     }

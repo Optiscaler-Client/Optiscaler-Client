@@ -1,22 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Diagnostics;
-using System.IO;
+using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Helpers;
 
@@ -30,28 +15,44 @@ public interface IAssetConfigLoader
 }
 
 /// <summary>
-/// BCL-only asset loader used by the main window and the help page service, which previously
-/// each built their own path and called File.ReadAllText. The file-name argument is always a
-/// single name (no directories or traversal), and any IO/decoding failure is swallowed so a
-/// missing or corrupt bundled asset can never crash the UI.
+/// BCL-only asset loader used by the main window, help pages and version maps. The shipped
+/// JSON configs are compiled as Avalonia resources (there are no loose copies next to the
+/// executable), so the app injects a resource reader at startup. Tests can keep injecting a
+/// directory instead. The file-name argument is always a single name (no directories or
+/// traversal), and any IO/decoding failure is swallowed so a missing or corrupt bundled asset
+/// can never crash the UI.
 /// </summary>
 public sealed class AssetConfigLoader : IAssetConfigLoader
 {
     private readonly string _configsDirectory;
     private readonly Func<string, bool> _fileExists;
     private readonly Func<string, string> _readAllText;
+    private volatile Func<string, string?>? _readResource;
 
-    /// <summary>Loader rooted at the running application's base directory.</summary>
+    /// <summary>Loader shared by the running application.</summary>
     public static AssetConfigLoader Instance { get; } = new();
 
     public AssetConfigLoader(
         string? baseDirectory = null,
         Func<string, bool>? fileExists = null,
-        Func<string, string>? readAllText = null)
+        Func<string, string>? readAllText = null,
+        Func<string, string?>? readResource = null)
     {
         _configsDirectory = Path.Combine(baseDirectory ?? AppContext.BaseDirectory, "assets", "configs");
         _fileExists = fileExists ?? File.Exists;
         _readAllText = readAllText ?? File.ReadAllText;
+        _readResource = readResource;
+    }
+
+    /// <summary>
+    /// Replaces the loose-file lookup with the supplied resource reader (used by the Avalonia
+    /// app to open <c>avares://OptiscalerClient/assets/configs/&lt;name&gt;</c>). The reader
+    /// returns null or throws when the asset is absent; callers still get the same safe false.
+    /// </summary>
+    public void UseResourceReader(Func<string, string?> readResource)
+    {
+        ArgumentNullException.ThrowIfNull(readResource);
+        _readResource = readResource;
     }
 
     public bool TryRead(string fileName, out string content)
@@ -65,10 +66,18 @@ public sealed class AssetConfigLoader : IAssetConfigLoader
             var name = Path.GetFileName(fileName.Replace('\\', '/'));
             if (string.IsNullOrEmpty(name) || name != fileName) return false;
 
-            var path = Path.Combine(_configsDirectory, name);
-            if (!_fileExists(path)) return false;
-
-            var text = _readAllText(path);
+            var readResource = _readResource;
+            string? text;
+            if (readResource != null)
+            {
+                text = readResource(name);
+            }
+            else
+            {
+                var path = Path.Combine(_configsDirectory, name);
+                if (!_fileExists(path)) return false;
+                text = _readAllText(path);
+            }
             if (text == null) return false;
 
             content = text;
@@ -76,7 +85,7 @@ public sealed class AssetConfigLoader : IAssetConfigLoader
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[AssetConfigLoader] Could not read '{fileName}': {ex.Message}");
+            ServiceLog.Log($"[AssetConfigLoader] Could not read '{fileName}': {ex.Message}");
             return false;
         }
     }

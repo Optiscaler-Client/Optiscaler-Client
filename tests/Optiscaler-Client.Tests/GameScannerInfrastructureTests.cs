@@ -35,13 +35,8 @@ public class GameScannerInfrastructureTests
         }
     }
 
-    private static Game SampleGame() => new()
-    {
-        Name = "Sample",
-        Platform = GamePlatform.Steam,
-        InstallPath = "/games/sample",
-        AppId = "12345"
-    };
+    private static Game SampleGame() =>
+        TestModelFactories.Game("Sample", "/games/sample", appId: "12345");
 
     [Fact]
     public async Task ScanAsync_ForwardsTokenAndKeepsScanResultFields()
@@ -102,15 +97,15 @@ public class GameScannerInfrastructureTests
         => Assert.IsAssignableFrom<IGameScanner>(new TrackingScanner());
 
     [Fact]
-    public void WindowsRegistry_UsesOriginalScannerOrder()
+    public void WindowsRegistry_UsesExpectedScannerOrder()
         => Assert.Equal(
-            ["Steam", "Heroic", "Epic", "GOG", "Xbox", "EA", "BattleNet", "Ubisoft"],
+            ["Steam", "Heroic", "Epic", "GOG", "Xbox", "EA", "BattleNet", "Ubisoft", "Itch"],
             ScannerRegistry.CreateDescriptors(isWindows: true).Select(descriptor => descriptor.Key));
 
     [Fact]
-    public void LinuxRegistry_UsesSteamHeroicLutris()
+    public void LinuxRegistry_UsesExpectedScannerOrder()
         => Assert.Equal(
-            ["Steam", "Heroic", "Lutris"],
+            ["Steam", "Heroic", "Lutris", "Itch"],
             ScannerRegistry.CreateDescriptors(isWindows: false).Select(descriptor => descriptor.Key));
 
     [Fact]
@@ -119,17 +114,20 @@ public class GameScannerInfrastructureTests
         var first = new StubScanner();
         var second = new StubScanner();
         var third = new StubScanner();
+        var fourth = new StubScanner();
         var descriptors = ScannerRegistry.CreateDescriptors(isWindows: false);
-        var registry = new ScannerRegistry(descriptors, [first, second, third]);
+        var registry = new ScannerRegistry(descriptors, [first, second, third, fourth]);
 
         var registrations = registry.GetScanners();
-        Assert.Equal(3, registrations.Count);
+        Assert.Equal(4, registrations.Count);
         Assert.Same(first, registrations[0].Scanner);
         Assert.Same(second, registrations[1].Scanner);
         Assert.Same(third, registrations[2].Scanner);
+        Assert.Same(fourth, registrations[3].Scanner);
         Assert.Equal("Steam", registrations[0].Descriptor.Key);
         Assert.Equal("Heroic", registrations[1].Descriptor.Key);
         Assert.Equal("Lutris", registrations[2].Descriptor.Key);
+        Assert.Equal("Itch", registrations[3].Descriptor.Key);
     }
 
     [Fact]
@@ -145,7 +143,8 @@ public class GameScannerInfrastructureTests
             ScanXbox = false,
             ScanEA = false,
             ScanUbisoft = false,
-            ScanLutris = false
+            ScanLutris = false,
+            ScanItch = false
         };
 
         var windows = ScannerRegistry.CreateDescriptors(isWindows: true).ToList();
@@ -156,7 +155,11 @@ public class GameScannerInfrastructureTests
 
         var linux = ScannerRegistry.CreateDescriptors(isWindows: false).ToList();
         Assert.Equal(["Steam", "Heroic"],
-            linux.Where(descriptor => descriptor.IsEnabled(new ScanSourcesConfig { ScanLutris = false }))
+            linux.Where(descriptor => descriptor.IsEnabled(new ScanSourcesConfig
+            {
+                ScanLutris = false,
+                ScanItch = false
+            }))
                 .Select(descriptor => descriptor.Key));
     }
 

@@ -1,31 +1,8 @@
 // Phase 3 presentation split: ManageGameWindow member group.
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
 using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
-
-using Avalonia.Layout;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Input;
-using Avalonia.VisualTree;
 
 
 namespace OptiscalerClient.Views
@@ -174,8 +151,6 @@ namespace OptiscalerClient.Views
 
         /// <summary>Session baseline for HardInstallSelection — see CaptureConfigOnlyBaseline.</summary>
         private HardInstallSelection? _installedHardSelectionBaseline;
-
-        private const string InstallActionSentinelTag = "sentinel";
 
         private const string InstallActionReinstallTag = "reinstall";
 
@@ -395,14 +370,28 @@ namespace OptiscalerClient.Views
 
         private async void CmbInstallAction_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
-            await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: false);
+            try
+            {
+                if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
+                await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: false);
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbInstallAction_SelectionChanged));
+            }
         }
 
         private async void CmbInstallActionManual_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
-            await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: true);
+            try
+            {
+                if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
+                await HandleInstallActionSelectionAsync(combo, item.Tag as string, isManualMode: true);
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbInstallActionManual_SelectionChanged));
+            }
         }
 
         private async Task HandleInstallActionSelectionAsync(ComboBox combo, string? tag, bool isManualMode)
@@ -467,13 +456,13 @@ namespace OptiscalerClient.Views
 
                 NeedsScan = true;
                 UpdateStatus();
-                _ = ShowToastAsync(GetResourceString("TxtConfigOnlyUpdateApplied", "Configuration updated."));
+                SafeFireAndForget.Run(() => ShowToastAsync(GetResourceString("TxtConfigOnlyUpdateApplied", "Configuration updated.")), context: nameof(ExecuteConfigOnlyUpdateAsync));
                 await ConfirmDialog.VerifyIniAfterInstallAsync(this, installService.DetermineInstallDirectory(_game) ?? _game.InstallPath);
             }
             catch (Exception ex)
             {
                 await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                    $"{GetResourceString("TxtConfigOnlyUpdateError", "Could not update the configuration:")}\n{ex.Message}")
+                    $"{GetResourceString("TxtConfigOnlyUpdateError", "Could not update the configuration:")}\n{UserErrorFormatter.Describe(ex)}")
                     .ShowDialog<object>(this);
             }
         }

@@ -35,12 +35,13 @@ public sealed class ScannerRegistry : IScannerProvider
     private static readonly ScannerDescriptor BattleNet = new("BattleNet", "Battle.net library", "Battle.net", _ => true);
     private static readonly ScannerDescriptor Ubisoft = new("Ubisoft", "Ubisoft Connect library", "Ubisoft", c => c.ScanUbisoft);
     private static readonly ScannerDescriptor Lutris = new("Lutris", "Lutris library", "Lutris", c => c.ScanLutris);
+    private static readonly ScannerDescriptor Itch = new("Itch", "itch.io library", "itch.io", c => c.ScanItch);
 
     private static readonly IReadOnlyList<ScannerDescriptor> WindowsDescriptors =
-        [Steam, Heroic, Epic, Gog, Xbox, Ea, BattleNet, Ubisoft];
+        [Steam, Heroic, Epic, Gog, Xbox, Ea, BattleNet, Ubisoft, Itch];
 
     private static readonly IReadOnlyList<ScannerDescriptor> LinuxDescriptors =
-        [Steam, Heroic, Lutris];
+        [Steam, Heroic, Lutris, Itch];
 
     private readonly IReadOnlyList<ScannerRegistration> _registrations;
 

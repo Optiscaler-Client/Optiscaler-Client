@@ -1,4 +1,3 @@
-using System;
 using Avalonia;
 using Avalonia.Controls;
 
@@ -36,10 +35,13 @@ public static class WindowScreenFitHelper
             var widthPx = (int)(window.Width * scaling);
             var heightPx = (int)(window.Height * scaling);
             var pos = window.Position;
-            var clampedX = Math.Clamp(pos.X, working.X, Math.Max(working.X, working.X + working.Width - widthPx));
-            var clampedY = Math.Clamp(pos.Y, working.Y, Math.Max(working.Y, working.Y + working.Height - heightPx));
+            var clampedX = ClampToWorkingArea(pos.X, working.X, working.Width, widthPx);
+            var clampedY = ClampToWorkingArea(pos.Y, working.Y, working.Height, heightPx);
             if (clampedX != pos.X || clampedY != pos.Y)
                 window.Position = new PixelPoint(clampedX, clampedY);
         };
     }
+
+    internal static int ClampToWorkingArea(int position, int workingStart, int workingLength, int sizePx) =>
+        Math.Clamp(position, workingStart, Math.Max(workingStart, workingStart + workingLength - sizePx));
 }

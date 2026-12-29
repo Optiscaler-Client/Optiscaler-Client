@@ -1,6 +1,6 @@
 # ✦ OptiScaler Client
 
-[![GitHub Release](https://img.shields.io/github/v/release/Optiscaler-Client/Optiscaler-Client?style=flat-square&color=8A2BE2)](https://github.com/Optiscaler-Client/Optiscaler-Client/releases/tag/OptiscalerClient-1.1.0)
+[![GitHub Release](https://img.shields.io/github/v/release/Optiscaler-Client/Optiscaler-Client?style=flat-square&color=8A2BE2)](https://github.com/Optiscaler-Client/Optiscaler-Client/releases/tag/OptiscalerClient-1.2.0)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-yellow.svg?style=flat-square)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D4?style=flat-square&logo=windows)](https://www.microsoft.com/windows)
 [![Platform: Linux](https://img.shields.io/badge/Platform-Linux-E95420?style=flat-square&logo=linux)](https://www.linux.org)
@@ -34,7 +34,7 @@
 
 ### Game Discovery
 
-- **Multi-Platform Auto-Scanner** — Scans **Steam, Epic Games, GOG, EA, Ubisoft, Battle.net, Heroic, and Xbox/Microsoft Store** libraries in parallel. On Linux, only **Steam** and **Heroic** (Epic Games, GOG) are scanned automatically.
+- **Multi-Platform Auto-Scanner** — Scans **Steam, Epic Games, GOG, EA, Ubisoft, Battle.net, Heroic, itch.io, and Xbox/Microsoft Store** libraries in parallel. On Linux, **Steam**, **Heroic** (Epic Games, GOG), **Lutris**, and **itch.io** are scanned automatically.
 - **Custom Folder Scanning** — Add any folder as a scan source for DRM-free or standalone games.
 - **Manual Game Addition** — Add games by selecting the executable directly.
 - **Drive Root Filtering** — Limit scanning to specific drives.
@@ -156,7 +156,7 @@ Full interface translation in **15 languages**:
 
 ### Uninstalling
 
-- **Quick Uninstall** — Click the Quick Install button on any game that already has OptiScaler installed.
+- **Quick Uninstall** — Click the Quick Install/Uninstall toggle button on any game that already has OptiScaler installed.
 - **Manage → Uninstall** — Open the game management window and click **Uninstall**.
 - Both methods will restore original game files from backup and clean up all OptiScaler artifacts.
 
@@ -172,15 +172,32 @@ Full interface translation in **15 languages**:
 ### Instructions
 
 1. Download the latest release asset from [Releases](https://github.com/Optiscaler-Client/Optiscaler-Client/releases).
-2. Extract the package.
-3. Run `OptiscalerClient.exe`.
+2. On Windows, extract the zip and run `OptiscalerClient.exe`.
+3. On Linux, use the AppImage (`chmod +x` then run it), the portable `.tar.gz`, or the Flatpak bundle. See [`PACKAGING.md`](PACKAGING.md) for all packages and verification steps.
 
 ### Notes
 
 - The app is self-contained, so no external .NET runtime installation is required.
-- On Linux, automatic scanner sources are focused on Steam and Heroic libraries.
+- On Linux, automatic scanner sources cover Steam, Heroic, Lutris and itch.io libraries.
 - Manual add/install flows currently target executable files (`.exe`) for game selection.
 - **Arch Linux (AUR):** Available as [`optiscaler-client-bin`](https://aur.archlinux.org/packages/optiscaler-client-bin), maintained by the community (`yay -S optiscaler-client-bin`). See [`packaging/aur/README.md`](packaging/aur/README.md) for details.
+
+### Verifying Releases
+
+Each GitHub Release publishes `SHA256SUMS`, `SHA256SUMS.sigstore.json` (keyless Sigstore signature), `sbom.cdx.json` (CycloneDX SBOM covering direct and transitive NuGet dependencies), `nuget-packages.txt`, and build provenance attestations for every asset:
+
+```bash
+# Assets downloaded into one directory:
+sha256sum -c SHA256SUMS
+cosign verify-blob \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/Optiscaler-Client/Optiscaler-Client/\.github/workflows/release\.yml@refs/(heads|tags)/.*$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
+gh attestation verify OptiscalerClient-*.zip --repo Optiscaler-Client/Optiscaler-Client
+```
+
+Or use `scripts/verify-release.sh <version-or-tag>` (or `--dir <local-directory>`) to download and run all checks. See [`PACKAGING.md`](PACKAGING.md#release-verification) for the SBOM filename contract, full commands, and optional Windows Authenticode signing.
 
 ### 🔨 Building from Source
 
@@ -195,14 +212,14 @@ Full interface translation in **15 languages**:
 git clone https://github.com/Optiscaler-Client/Optiscaler-Client.git
 cd Optiscaler-Client
 
-# Build the project
-dotnet build
+# Build the project (specify the project/solution when both are present at the repo root)
+dotnet build OptiscalerClient.csproj -c Release
 
-# Run the application (or run both together: dotnet build && dotnet run)
-dotnet run
+# Run the application
+dotnet run --project OptiscalerClient.csproj
 ```
 
-> **Note:** `dotnet run` automatically builds the project before starting if changes are detected, but running `dotnet build` beforehand is useful to verify compilation and catch errors without launching the UI.
+> **Note:** `dotnet run` automatically builds the project before starting if changes are detected, but running `dotnet build` beforehand is useful to verify compilation and catch errors without launching the UI. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full build and test commands.
 
 #### Standalone Publishing (Single-File)
 

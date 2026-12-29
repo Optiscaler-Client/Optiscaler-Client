@@ -1,0 +1,14 @@
+<Project>
+  <!-- Shared build settings for the application and all test projects. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <!--
+      Keep a packages.lock.json next to every project so restores are reproducible.
+      We do NOT set RestoreLockedMode here: local development must be able to refresh a
+      lockfile with a plain `dotnet restore`, while CI passes `-p:RestoreLockedMode=true`
+      (the equivalent of dotnet restore locked mode) so a stale or missing lockfile fails
+      the build instead of silently regenerating.
+    -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>

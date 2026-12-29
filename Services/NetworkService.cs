@@ -1,23 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
 using System.Net;
-using System.Net.Http;
-using System.Threading.Tasks;
 using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services
@@ -34,12 +18,43 @@ namespace OptiscalerClient.Services
         private const string DefaultUserAgent = "OptiscalerClient/1.0";
         private static readonly INetworkClientFactory _clientFactory = new NetworkClientFactory();
 
-        private static volatile HttpClient _httpClient = CreateConfiguredClient(null, DefaultTimeout, DefaultUserAgent);
+        // The shared HttpClient is a stable facade over a routing handler. Reconfiguring swaps the
+        // inner handler behind the router and retires the old one through a reference count: an
+        // in-flight request keeps its old handler alive until its response is disposed, and once
+        // the count reaches zero the retired handler is disposed immediately instead of lingering
+        // for ten minutes. Because the swap and request acquisition happen under the router lock,
+        // a caller can never observe a retired-disposed handler.
+        private static readonly RoutingHandler _routingHandler = new(CreateHandler(null));
+        private static readonly HttpClient _httpClient = CreateSharedClient(_routingHandler);
         private static NetworkConfig? _currentConfig;
         private static IDiagnosticSink _diagnostics = NullDiagnosticSink.Instance;
 
+        /// <summary>Test seam: replaces the real socket handler so dispose/ref-count behavior is observable.</summary>
+        internal static Func<NetworkConfig?, HttpMessageHandler>? HandlerFactoryOverride { get; set; }
+
         /// <summary>Singleton adapter that lets injectable services create proxy-aware clients.</summary>
         public static INetworkClientFactory ClientFactory => _clientFactory;
+
+        /// <summary>Restores the shared client to a fresh real handler after a test uses the seam.</summary>
+        internal static void ResetForTests()
+        {
+            HandlerFactoryOverride = null;
+            lock (_lock)
+            {
+                _routingHandler.Replace(CreateConfiguredHandler(null));
+                _currentConfig = null;
+            }
+        }
+
+        private static HttpClient CreateSharedClient(RoutingHandler routingHandler)
+        {
+            var client = new HttpClient(routingHandler, disposeHandler: true)
+            {
+                Timeout = DefaultTimeout
+            };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(DefaultUserAgent);
+            return client;
+        }
 
         /// <summary>Wired by AppServices at startup so network errors reach the debug window.</summary>
         public static void SetDiagnosticSink(IDiagnosticSink sink)
@@ -75,8 +90,8 @@ namespace OptiscalerClient.Services
         /// <summary>
         /// Reconfigures the shared <see cref="HttpClient"/> with the provided <paramref name="config"/>.
         /// Repeated calls with identical settings are no-ops (services read config in many places).
-        /// The replaced client is disposed on a delay so in-flight requests — including long
-        /// streamed downloads — can finish against the old proxy instead of being aborted.
+        /// The old handler is retired and disposed as soon as no in-flight request still uses it,
+        /// so long streamed downloads finish against the old proxy without leaking connections.
         /// </summary>
         public static void Configure(NetworkConfig config)
         {
@@ -85,9 +100,7 @@ namespace OptiscalerClient.Services
                 if (_currentConfig != null && IsSameConfig(_currentConfig, config))
                     return;
 
-                var previousClient = _httpClient;
-                _httpClient = CreateConfiguredClient(config, DefaultTimeout, DefaultUserAgent);
-                RetireClient(previousClient);
+                _routingHandler.Replace(CreateHandler(config));
                 _currentConfig = new NetworkConfig
                 {
                     UseSystemProxy = config.UseSystemProxy,
@@ -101,19 +114,6 @@ namespace OptiscalerClient.Services
             }
         }
 
-        /// <summary>
-        /// HttpClient.Timeout is 30s for headers, but downloads use ResponseHeadersRead and can
-        /// stream much longer. Ten minutes is enough of a grace period to avoid disposing a client
-        /// that still has an active download, while still releasing its handler and connection pool.
-        /// </summary>
-        private static void RetireClient(HttpClient client) => _ = DisposeAfterDelayAsync(client);
-
-        private static async Task DisposeAfterDelayAsync(HttpClient client)
-        {
-            await Task.Delay(TimeSpan.FromMinutes(10)).ConfigureAwait(false);
-            try { client.Dispose(); } catch { }
-        }
-
         private static bool IsSameConfig(NetworkConfig a, NetworkConfig b) =>
             a.UseSystemProxy == b.UseSystemProxy &&
             a.ProxyPort == b.ProxyPort &&
@@ -123,7 +123,10 @@ namespace OptiscalerClient.Services
             string.Equals(a.ProxyUsername, b.ProxyUsername, StringComparison.Ordinal) &&
             string.Equals(a.ProxyPassword, b.ProxyPassword, StringComparison.Ordinal);
 
-        private static HttpClient CreateConfiguredClient(NetworkConfig? config, TimeSpan timeout, string userAgent)
+        private static HttpMessageHandler CreateHandler(NetworkConfig? config) =>
+            HandlerFactoryOverride?.Invoke(config) ?? CreateConfiguredHandler(config);
+
+        private static HttpMessageHandler CreateConfiguredHandler(NetworkConfig? config)
         {
             var handler = new HttpClientHandler
             {
@@ -165,10 +168,212 @@ namespace OptiscalerClient.Services
                 handler.UseProxy = true;
             }
 
-            var client = new HttpClient(handler, disposeHandler: true);
+            return handler;
+        }
+
+        private static HttpClient CreateConfiguredClient(NetworkConfig? config, TimeSpan timeout, string userAgent)
+        {
+            var client = new HttpClient(CreateHandler(config), disposeHandler: true);
             client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
             client.Timeout = timeout;
             return client;
+        }
+
+        private sealed class RoutingHandler : HttpMessageHandler
+        {
+            private readonly object _gate = new();
+            private EndpointLease? _current;
+            private bool _disposed;
+
+            public RoutingHandler(HttpMessageHandler initial)
+            {
+                _current = new EndpointLease(initial);
+            }
+
+            public void Replace(HttpMessageHandler next)
+            {
+                EndpointLease? previous;
+                lock (_gate)
+                {
+                    if (_disposed)
+                    {
+                        previous = null;
+                        next.Dispose();
+                    }
+                    else
+                    {
+                        previous = _current;
+                        _current = new EndpointLease(next);
+                    }
+                }
+                previous?.Retire();
+            }
+
+            protected override Task<HttpResponseMessage> SendAsync(
+                HttpRequestMessage request,
+                CancellationToken cancellationToken)
+            {
+                EndpointLease lease;
+                lock (_gate)
+                {
+                    if (_disposed || _current is null)
+                        throw new ObjectDisposedException(nameof(RoutingHandler));
+                    lease = _current;
+                    lease.Acquire();
+                }
+                return lease.SendAsync(request, cancellationToken);
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                EndpointLease? previous = null;
+                if (disposing)
+                {
+                    lock (_gate)
+                    {
+                        if (!_disposed)
+                        {
+                            _disposed = true;
+                            previous = _current;
+                            _current = null;
+                        }
+                    }
+                }
+                previous?.Retire();
+                base.Dispose(disposing);
+            }
+        }
+
+        private sealed class EndpointLease
+        {
+            private readonly object _gate = new();
+            private readonly HttpMessageInvoker _invoker;
+            private int _activeRequests;
+            private bool _retired;
+            private bool _disposed;
+
+            public EndpointLease(HttpMessageHandler handler)
+            {
+                _invoker = new HttpMessageInvoker(handler, disposeHandler: true);
+            }
+
+            public void Acquire()
+            {
+                lock (_gate)
+                {
+                    if (_disposed)
+                        throw new ObjectDisposedException(nameof(HttpMessageHandler));
+                    _activeRequests++;
+                }
+            }
+
+            public async Task<HttpResponseMessage> SendAsync(
+                HttpRequestMessage request,
+                CancellationToken cancellationToken)
+            {
+                var releaseOnExit = true;
+                try
+                {
+                    var response = await _invoker.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                    if (response.Content is { } content)
+                    {
+                        // Keep the lease alive while ResponseHeadersRead content is still streaming;
+                        // disposing the response/content releases the retired handler.
+                        response.Content = new LeaseHttpContent(content, Release);
+                        releaseOnExit = false;
+                    }
+                    return response;
+                }
+                finally
+                {
+                    if (releaseOnExit)
+                        Release();
+                }
+            }
+
+            public void Retire()
+            {
+                var dispose = false;
+                lock (_gate)
+                {
+                    if (_retired)
+                        return;
+                    _retired = true;
+                    if (_activeRequests == 0 && !_disposed)
+                    {
+                        _disposed = true;
+                        dispose = true;
+                    }
+                }
+                if (dispose)
+                    DisposeHandler();
+            }
+
+            private void Release()
+            {
+                var dispose = false;
+                lock (_gate)
+                {
+                    if (_activeRequests <= 0)
+                        return;
+                    _activeRequests--;
+                    if (_activeRequests == 0 && _retired && !_disposed)
+                    {
+                        _disposed = true;
+                        dispose = true;
+                    }
+                }
+                if (dispose)
+                    DisposeHandler();
+            }
+
+            private void DisposeHandler()
+            {
+                try { _invoker.Dispose(); } catch { }
+            }
+        }
+
+        private sealed class LeaseHttpContent : HttpContent
+        {
+            private readonly HttpContent _inner;
+            private readonly Action _release;
+            private int _released;
+
+            public LeaseHttpContent(HttpContent inner, Action release)
+            {
+                _inner = inner;
+                _release = release;
+                foreach (var header in inner.Headers)
+                    Headers.TryAddWithoutValidation(header.Key, header.Value);
+            }
+
+            protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+                _inner.CopyToAsync(stream);
+
+            protected override Task<Stream> CreateContentReadStreamAsync() =>
+                _inner.ReadAsStreamAsync();
+
+            protected override bool TryComputeLength(out long length)
+            {
+                if (_inner.Headers.ContentLength is { } contentLength)
+                {
+                    length = contentLength;
+                    return true;
+                }
+                length = 0;
+                return false;
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing)
+                {
+                    _inner.Dispose();
+                    if (Interlocked.Exchange(ref _released, 1) == 0)
+                        _release();
+                }
+                base.Dispose(disposing);
+            }
         }
     }
 

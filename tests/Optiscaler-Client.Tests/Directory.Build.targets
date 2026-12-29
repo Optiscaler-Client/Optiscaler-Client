@@ -5,7 +5,17 @@
     <Compile Include="../../Helpers/PathContainment.cs" Link="Helpers/PathContainment.cs" />
     <Compile Include="../../Helpers/AppJsonContext.cs" Link="Helpers/AppJsonContext.cs" />
     <Compile Include="../../Helpers/AssetConfigLoader.cs" Link="Helpers/AssetConfigLoader.cs" />
+    <Compile Include="../../Helpers/GitHubReleaseParser.cs" Link="Helpers/GitHubReleaseParser.cs" />
     <Compile Include="../../Models/Help/HelpPage.cs" Link="Models/Help/HelpPage.cs" />
+    <Compile Include="../../Models/Configuration/UserPreferences.cs" Link="Models/Configuration/UserPreferences.cs" />
+    <Compile Include="../../Models/Configuration/ExperimentalSettings.cs" Link="Models/Configuration/ExperimentalSettings.cs" />
+    <Compile Include="../../Models/Configuration/UiState.cs" Link="Models/Configuration/UiState.cs" />
+    <Compile Include="../../Models/Configuration/RepositoryCatalog.cs" Link="Models/Configuration/RepositoryCatalog.cs" />
+    <Compile Include="../../Models/Configuration/NetworkSettings.cs" Link="Models/Configuration/NetworkSettings.cs" />
+    <Compile Include="../../Models/Configuration/ScanExclusions.cs" Link="Models/Configuration/ScanExclusions.cs" />
+    <Compile Include="../../Models/Configuration/ComponentDefaults.cs" Link="Models/Configuration/ComponentDefaults.cs" />
+    <Compile Include="../../Models/Configuration/UpdateNotificationState.cs" Link="Models/Configuration/UpdateNotificationState.cs" />
+    <Compile Include="../../Models/Configuration/ConfigMigrator.cs" Link="Models/Configuration/ConfigMigrator.cs" />
     <Compile Include="../../Services/IGameScanner.cs" Link="Services/IGameScanner.cs" />
     <Compile Include="../../Services/GameScannerBase.cs" Link="Services/GameScannerBase.cs" />
     <Compile Include="../../Services/ScannerRegistry.cs" Link="Services/ScannerRegistry.cs" />

@@ -1,12 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Helpers
@@ -71,7 +66,7 @@ namespace OptiscalerClient.Helpers
             Action<string> valueSetter;
 
             string controlType = setting?.ControlType ?? "";
-            
+
             if (string.IsNullOrEmpty(controlType) && (setting == null || setting.Options == null || setting.Options.Count == 0))
             {
                 controlType = "text";
@@ -100,7 +95,7 @@ namespace OptiscalerClient.Helpers
                     IsReadOnly = false,
                     MinWidth = 180
                 };
-                
+
                 if (onChanged != null)
                 {
                     pathTextBox.TextChanged += (s, e) => onChanged();
@@ -147,7 +142,7 @@ namespace OptiscalerClient.Helpers
                     Watermark = "auto",
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
                 };
-                
+
                 if (onChanged != null)
                 {
                     textBox.TextChanged += (s, e) => onChanged();
@@ -166,7 +161,7 @@ namespace OptiscalerClient.Helpers
 
                 var optionItems = BuildOptionItems(setting);
                 var exactMatch = optionItems.FirstOrDefault(item => item.Value == currentValue);
-                
+
                 if (exactMatch == null)
                 {
                     exactMatch = new OptionItem(currentValue, currentValue);
@@ -179,7 +174,7 @@ namespace OptiscalerClient.Helpers
                 }
 
                 comboBox.SelectedItem = exactMatch;
-                
+
                 if (onChanged != null)
                 {
                     comboBox.SelectionChanged += (s, e) => onChanged();

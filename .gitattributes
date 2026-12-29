@@ -1,3 +1,8 @@
+# Keep LF line endings on every platform: .editorconfig sets end_of_line=lf and
+# `dotnet format --verify-no-changes` fails on Windows when autocrlf turns sources
+# into CRLF. text=auto leaves binary assets untouched.
+* text=auto eol=lf
+
 # Shell scripts must keep LF line endings regardless of the checkout platform's
 # autocrlf setting — a CRLF shebang line breaks execution on Linux/WSL.
 *.sh text eol=lf

@@ -18,7 +18,7 @@
         <!-- Window Shadow -->
         <Border CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 8 32 0 #80000000"
+                BoxShadow="{StaticResource BrShadowDialogSmall}"
                 BorderBrush="{StaticResource BrBorderSubtle}"
                 BorderThickness="1">
             
@@ -138,7 +138,8 @@
                                     Margin="8,0,0,0"
                                     VerticalAlignment="Center"
                                     ToolTip.Tip="{DynamicResource TxtCopy}"
-                                    Click="BtnCopy_Click">
+                                    Click="BtnCopy_Click"
+        AutomationProperties.Name="{DynamicResource TxtCopy}">
                                 <TextBlock Name="TxtCopyIcon" Text="⧉" FontSize="14"/>
                             </Button>
                         </Grid>
@@ -157,6 +158,8 @@
                                 Content="{DynamicResource TxtCancel}"
                                 Classes="BtnBase"
                                 MinWidth="90"
+                                IsCancel="True"
+                                AutomationProperties.Name="{DynamicResource TxtCancel}"
                                 Click="BtnCancel_Click"/>
                         <!-- Optional third action (e.g. "Continue" for "I handled this myself") — hidden
                              unless a caller passes thirdButtonText; its label is supplied by the caller
@@ -170,6 +173,7 @@
                                 Content="{DynamicResource TxtBtnConfirm}"
                                 Classes="BtnPrimary"
                                 MinWidth="110"
+                                IsDefault="True"
                                 Click="BtnConfirm_Click"/>
                     </StackPanel>
                 </Border>

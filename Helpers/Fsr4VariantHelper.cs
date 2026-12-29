@@ -1,22 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 
@@ -70,7 +54,10 @@ public static class Fsr4VariantHelper
 
     /// <summary>Newest version in the list, skipping SDK INT8 builds the GPU cannot run.</summary>
     public static string? GetLatestExtrasVersion(IEnumerable<string> versions, GpuInfo? gpu) =>
-        versions.FirstOrDefault(v => !IsSdkInt8Extras(v) || GpuSelectionHelper.SupportsFsr4SdkInt8(gpu));
+        versions
+            .Where(v => !IsSdkInt8Extras(v) || GpuSelectionHelper.SupportsFsr4SdkInt8(gpu))
+            .OrderByDescending(v => v, VersionComparer.Instance)
+            .FirstOrDefault();
 
     /// <summary>
     /// Automatic pick: newest usable build, or the tested INT8 build on RDNA2 cards without SDK

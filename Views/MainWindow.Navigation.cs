@@ -1,34 +1,8 @@
 // Phase 3 presentation split: MainWindow shell member group.
-using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
-using OptiscalerClient.Models;
-using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
-using Avalonia.Input;
-using System.Collections.ObjectModel;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
-using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
 using OptiscalerClient.Views.Presentation;
-using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 
 namespace OptiscalerClient.Views
@@ -121,9 +95,16 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                await new QuickTourWindow(this).ShowDialog(this);
+                try
+                {
+                    await new QuickTourWindow(this).ShowDialog(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Quick tour dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Quick tour dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnQuickTour_Click));
+            }
         }
 
         private void NavSettings_Click(object sender, RoutedEventArgs e)

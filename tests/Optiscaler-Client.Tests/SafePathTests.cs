@@ -74,6 +74,9 @@ public class SafePathTests
     [InlineData("../evil.dll", false)]
     [InlineData("sub/../../evil.dll", false)]
     [InlineData("..\\evil.dll", false)] // Windows-style traversal from a foreign manifest
+    [InlineData("sub/..", false)] // resolves to the root itself
+    [InlineData(".", false)]
+    [InlineData("a/b/..", false)]
     [InlineData("", false)]
     public void IsSafeRelativePath_AcceptsOnlyContainedRelativePaths(string path, bool expected)
         => Assert.Equal(expected, SafePath.IsSafeRelativePath(path));

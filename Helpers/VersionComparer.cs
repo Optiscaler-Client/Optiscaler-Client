@@ -1,21 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace OptiscalerClient.Helpers
@@ -132,7 +117,25 @@ namespace OptiscalerClient.Helpers
                 return string.Compare(parsedX.Suffix, parsedY.Suffix, StringComparison.OrdinalIgnoreCase);
             }
 
-            return string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
+            return string.Compare(NormalizeForEquality(x), NormalizeForEquality(y), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizeForEquality(string v)
+        {
+            // Canonicalize only the superficial differences ("v" prefix, leading zeros per
+            // numeric segment) while keeping malformed segments intact for the ordinal tiebreak.
+            var trimmed = v.Trim().TrimStart('v', 'V', '.');
+            var parts = trimmed.Split('.');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var p = parts[i];
+                if (p.Length > 1 && p.All(char.IsDigit))
+                {
+                    var stripped = p.TrimStart('0');
+                    parts[i] = stripped.Length == 0 ? "0" : stripped;
+                }
+            }
+            return string.Join(".", parts).ToLowerInvariant();
         }
 
         private static (List<int> Numbers, string Suffix) ExtractVersionComponents(string v)
@@ -209,6 +212,21 @@ namespace OptiscalerClient.Helpers
             if (match.Success && int.TryParse(match.Value, out int val))
                 return val;
             return 0;
+        }
+
+        /// <summary>Lenient numeric version parse for cache ordering: trims a leading "v", cuts
+        /// at '-' (and optionally '+'), and falls back to 0.0 when unparsable.</summary>
+        internal static Version ParseLooseVersion(string v, bool stripBuildMetadata = false)
+        {
+            var clean = v.TrimStart('v');
+            var dash = clean.IndexOf('-');
+            if (dash >= 0) clean = clean[..dash];
+            if (stripBuildMetadata)
+            {
+                var plus = clean.IndexOf('+');
+                if (plus >= 0) clean = clean[..plus];
+            }
+            return Version.TryParse(clean, out var parsed) ? parsed : new Version(0, 0);
         }
     }
 }

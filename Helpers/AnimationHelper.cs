@@ -1,9 +1,7 @@
-using System;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
-using Avalonia.Media;
 using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Helpers
@@ -12,17 +10,17 @@ namespace OptiscalerClient.Helpers
     {
         public static TimeSpan GetPanelAnimationDuration()
         {
-            var config = new ComponentManagementService().Config;
+            var config = AppServices.Components.Config;
             return config.AnimationsEnabled ? TimeSpan.FromMilliseconds(220) : TimeSpan.Zero;
         }
 
         public static void SetupPanelTransition(Panel panel)
         {
             if (panel == null) return;
-            
+
             var duration = GetPanelAnimationDuration();
             panel.Transitions = new Transitions();
-            
+
             if (duration > TimeSpan.Zero)
             {
                 panel.Transitions.Add(new DoubleTransition

@@ -1,46 +1,16 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
-
-using Avalonia.Layout;
 using OptiscalerClient.Services;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Views.Presentation;
 using Avalonia.Input;
-using Avalonia.VisualTree;
 
 namespace OptiscalerClient.Views
 {
@@ -70,6 +40,7 @@ namespace OptiscalerClient.Views
         void IGamepadInputHost.ResumeInput() => ResumeGamepadInput();
 
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
+        private IViewServices _viewServices = AppViewServices.Default;
         private readonly Game _game;
         private readonly IGpuDetectionService? _gpuService;
         private Window? _ownerWindow;
@@ -87,12 +58,12 @@ namespace OptiscalerClient.Views
         private Fsr4DllVariant _extrasVariant = Fsr4DllVariant.Int8;
         private bool _extrasTabInitialized;
         private ComponentManagementService? _cachedComponentService;
-        private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
-        private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
+        private DlssNrOnAmdService? _dlssNrServiceInstance;
+        private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
+        private DlssNrLinuxWrapperService _dlssNrLinuxWrapperService => _viewServices.DlssNrLinuxWrapper;
 
-        private readonly AmdNrBridgeService _amdNrBridgeService = new();
+        private AmdNrBridgeService _amdNrBridgeService => _viewServices.AmdNrBridge;
         private string? _pendingCoverPath;
-        private readonly string? _originalCoverPath;
         private const string NewProfileTag = "__NEW_PROFILE__";
         private bool _isUpdatingProfiles;
         // CmbSetupNr_SelectionChanged deliberately runs for programmatic selections too (its
@@ -280,39 +251,46 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var installService = AppServices.Installations;
-                var gameDir = installService.DetermineInstallDirectory(_game);
-                var iniPath = string.IsNullOrWhiteSpace(gameDir) ? null : GameInstallationService.ResolveOptiScalerIniPath(gameDir);
-
-                if (iniPath == null || !System.IO.File.Exists(iniPath))
+                try
                 {
-                    DebugWindow.Log($"[ViewIni] OptiScaler.ini not found (gameDir='{gameDir}')");
-                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                        GetResourceString("TxtViewIniNotFound", "OptiScaler.ini not found for this game."))
-                        .ShowDialog<object>(this);
-                    return;
+                    var installService = AppServices.Installations;
+                    var gameDir = installService.DetermineInstallDirectory(_game);
+                    var iniPath = string.IsNullOrWhiteSpace(gameDir) ? null : GameInstallationService.ResolveOptiScalerIniPath(gameDir);
+
+                    if (iniPath == null || !System.IO.File.Exists(iniPath))
+                    {
+                        DebugWindow.Log($"[ViewIni] OptiScaler.ini not found (gameDir='{gameDir}')");
+                        await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                            GetResourceString("TxtViewIniNotFound", "OptiScaler.ini not found for this game."))
+                            .ShowDialog<object>(this);
+                        return;
+                    }
+
+                    var cmbProfile = this.FindControl<ComboBox>("CmbProfile");
+                    var currentProfile = (cmbProfile?.SelectedItem as ComboBoxItem)?.Tag as OptiScalerProfile
+                        ?? AppServices.Profiles.GetDefaultProfile();
+
+                    var profileService = AppServices.Profiles;
+
+                    await new ViewIniWindow(iniPath, _game, currentProfile, profileService, persistedProfile =>
+                    {
+                        PopulateProfileSelector(profileService, profileService.GetAllProfiles(forceRefresh: true), persistedProfile.Name);
+                        RefreshInstallActionAvailability();
+                        SafeFireAndForget.Run(() => ShowToastAsync(GetResourceString("TxtProfileSavedToast", "Profile created and selected successfully.")), context: nameof(BtnViewIni_Click));
+                    }).ShowDialog(this);
                 }
-
-                var cmbProfile = this.FindControl<ComboBox>("CmbProfile");
-                var currentProfile = (cmbProfile?.SelectedItem as ComboBoxItem)?.Tag as OptiScalerProfile
-                    ?? new ProfileManagementService().GetDefaultProfile();
-                
-                var profileService = new ProfileManagementService();
-
-                await new ViewIniWindow(iniPath, _game, currentProfile, profileService, persistedProfile =>
+                catch (Exception ex)
                 {
-                    PopulateProfileSelector(profileService, profileService.GetAllProfiles(forceRefresh: true), persistedProfile.Name);
-                    RefreshInstallActionAvailability();
-                    _ = ShowToastAsync(GetResourceString("TxtProfileSavedToast", "Profile created and selected successfully."));
-                }).ShowDialog(this);
+                    DebugWindow.Log($"[ViewIni] Failed to open ini viewer: {ex}");
+                    var topFrame = ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim();
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        $"{GetResourceString("TxtViewIniOpenError", "Could not open the ini viewer:")}\n{ex.GetType().Name}: {ex.Message}\n{topFrame}")
+                        .ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                DebugWindow.Log($"[ViewIni] Failed to open ini viewer: {ex}");
-                var topFrame = ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim();
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-                    $"{GetResourceString("TxtViewIniOpenError", "Could not open the ini viewer:")}\n{ex.GetType().Name}: {ex.Message}\n{topFrame}")
-                    .ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnViewIni_Click));
             }
         }
 
@@ -401,7 +379,7 @@ namespace OptiscalerClient.Views
 
             if (item.Tag is string tag && tag == NewProfileTag)
             {
-                var profileService = new ProfileManagementService();
+                var profileService = AppServices.Profiles;
                 var profiles = profileService.GetAllProfiles();
                 var fallbackName = _lastSelectedProfileName
                     ?? _defaultProfileName
@@ -429,28 +407,19 @@ namespace OptiscalerClient.Views
             _compatSidebarScrollTimer.Tick += CompatSidebarScrollTimer_Tick;
         }
 
-        public ManageGameWindow(Window owner, Game game)
+        public ManageGameWindow(Window owner, Game game, IViewServices? viewServices = null)
         {
+            if (viewServices != null) _viewServices = viewServices;
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
             _game = game;
             _ownerWindow = owner;
-            _originalCoverPath = game.CoverImageUrl;
 
             // Frameless centering logic
             this.Opacity = 0;
-            if (owner != null)
-            {
-                var scaling = owner.DesktopScaling;
-                double dialogW = 960 * scaling;
-                double dialogH = 660 * scaling; // estimate — window uses SizeToContent="Height"
-
-                var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
-                var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
-
-                this.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
-            }
+            // 660 is an estimate — window uses SizeToContent="Height"
+            DialogCenterHelper.PlaceInitial(this, owner, 960, 660);
 
             _gpuService = PlatformServiceFactory.CreateGpuDetectionService();
             _gamepadService = PlatformServiceFactory.CreateGamepadDetectionService();
@@ -485,23 +454,14 @@ namespace OptiscalerClient.Views
 
             SetupCompatSidebarToggle();
 
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-            };
+            DialogChromeHelper.AttachFadeIn(this);
 
             // The settings column this cap is measured against keeps changing after Opened —
             // versions load asynchronously, panels show and hide per game — so re-evaluate it on
             // every layout pass rather than only once.
             this.LayoutUpdated += (_, _) => ApplyCompatSidebarCap();
 
-            _ = LoadVersionsAsync();
+            SafeFireAndForget.Run(() => LoadVersionsAsync(), context: nameof(CmbProfile_SelectionChanged));
         }
 
 
@@ -653,59 +613,59 @@ namespace OptiscalerClient.Views
 
 
 
-    private async Task ExecuteInstallAsync(bool isManualMode)
-    {
-        // Facade: state and install sequencing now live in ManageGamePresenter.
-        await new ManageGamePresenter(new ManageGameHost(this)).RunAsync(isManualMode);
-    }
-
-    private sealed class ManageGameHost : IManageGameHost
-    {
-        private readonly ManageGameWindow _window;
-        public ManageGameHost(ManageGameWindow window) => _window = window;
-
-        public Window Owner => _window;
-        public Game Game => _window._game;
-        public DlssNrOnAmdService DlssNr => _window._dlssNrService;
-        public IGpuDetectionService? Gpu => _window._gpuService;
-        public HashSet<string> CustomVersions => _window._customVersions;
-        public List<string>? PreInstallCleanupSelectedFiles
+        private async Task ExecuteInstallAsync(bool isManualMode)
         {
-            get => _window._preInstallCleanupSelectedFiles;
-            set => _window._preInstallCleanupSelectedFiles = value;
+            // Facade: state and install sequencing now live in ManageGamePresenter.
+            await new ManageGamePresenter(new ManageGameHost(this), _platform, _viewServices).RunAsync(isManualMode);
         }
-        public ComponentManagementService Components => AppServices.Components;
-        public GameInstallationService Installations => AppServices.Installations;
-        public FrameGenerationConfigurationService FrameGeneration => AppServices.FrameGeneration;
-        public IStorageProvider StorageProvider => _window.StorageProvider;
-        public T? FindControl<T>(string name) where T : Control => _window.FindControl<T>(name);
-        public string String(string key, string fallback) => _window.GetResourceString(key, fallback);
-        public void UpdateStatus() => _window.UpdateStatus();
-        public Task ShowToastAsync(string message) => _window.ShowToastAsync(message);
-        public Task ExecuteDllSwapAsync(bool isManualMode, string? extrasVersion, string? gameDir = null) => _window.ExecuteDllSwapAsync(isManualMode, extrasVersion!, gameDir);
-        public Task<bool> ConfirmAntiCheatRiskAsync() => _window.ConfirmAntiCheatRiskAsync();
-        public bool IsOptiScalerNoneSelected() => _window.IsOptiScalerNoneSelected();
-        public string? ResolveDanielModGameDir() => _window.ResolveDanielModGameDir();
-        public Task<bool> UninstallLinuxForkAsync(string gameDir) => _window.UninstallLinuxForkAsync(gameDir);
-        public Task<(bool Success, string? GameDir)> ExecuteLinuxWrapperInstallAsync(bool isModeB, bool isManualMode) => _window.ExecuteLinuxWrapperInstallAsync(isModeB, isManualMode);
-        public Task<bool> PrepareAmdNrBridgeVersionAsync() => _window.PrepareAmdNrBridgeVersionAsync();
-        public Task<string?> DownloadAndStageDanielModAsync(string version) => _window.DownloadAndStageDanielModAsync(version);
-        public Task CancelStagedDanielModInstallAsync(bool requiresElevation = false) => _window.CancelStagedDanielModInstallAsync(requiresElevation);
-        public Task<bool> RunDanielModAutoInstallAsync(bool isModeB) => _window.RunDanielModAutoInstallAsync(isModeB);
-        public void SetOptiScalerControlsLocked(bool locked) => _window.SetOptiScalerControlsLocked(locked);
-        public Task ExecuteHelixSRInstallAsync(bool isManualMode) => _window.ExecuteHelixSRInstallAsync(isManualMode);
-        public bool HasDlssgSm86PendingInstall() => _window.HasDlssgSm86PendingInstall();
-        public Task RunDlssgSm86StandaloneInstallAsync(bool isManualMode) => _window.RunDlssgSm86StandaloneInstallAsync(isManualMode);
-        public Task<string> ShowCorruptInstallWarningAsync() => _window.ShowCorruptInstallWarningAsync();
-        public Task<bool> RemoveDeselectedDlssgSm86Async() => _window.RemoveDeselectedDlssgSm86Async();
-        public bool NeedsScan { get => _window.NeedsScan; set => _window.NeedsScan = value; }
-        public string ResolveRenodxGameKey() => _window.ResolveRenodxGameKey();
-        public bool IsReshadeInstalledForGame(string? gameDir) => ManageGameWindow.IsReshadeInstalledForGame(gameDir);
-        public Task<List<string>?> ShowFsr4SwapSelectionAsync(List<(string FileName, string EffectLabel, bool ExistsAtDestination)> options) => _window.ShowFsr4SwapSelectionAsync(options);
-        public Task<bool> RunDlssgSm86InstallStepAsync(string? targetDirectory, bool showToast) => _window.RunDlssgSm86InstallStepAsync(targetDirectory, showToast);
-        public Task<bool> ApplyAmdNrBridgeAfterIniWriteAsync(string gameDir) => _window.ApplyAmdNrBridgeAfterIniWriteAsync(gameDir);
-        public void LoadComponents() => _window.LoadComponents();
-    }
+
+        private sealed class ManageGameHost : IManageGameHost
+        {
+            private readonly ManageGameWindow _window;
+            public ManageGameHost(ManageGameWindow window) => _window = window;
+
+            public Window Owner => _window;
+            public Game Game => _window._game;
+            public DlssNrOnAmdService DlssNr => _window._dlssNrService;
+            public IGpuDetectionService? Gpu => _window._gpuService;
+            public HashSet<string> CustomVersions => _window._customVersions;
+            public List<string>? PreInstallCleanupSelectedFiles
+            {
+                get => _window._preInstallCleanupSelectedFiles;
+                set => _window._preInstallCleanupSelectedFiles = value;
+            }
+            public ComponentManagementService Components => _window._viewServices.Components;
+            public GameInstallationService Installations => _window._viewServices.Installations;
+            public FrameGenerationConfigurationService FrameGeneration => _window._viewServices.FrameGeneration;
+            public IStorageProvider StorageProvider => _window.StorageProvider;
+            public T? FindControl<T>(string name) where T : Control => _window.FindControl<T>(name);
+            public string String(string key, string fallback) => _window.GetResourceString(key, fallback);
+            public void UpdateStatus() => _window.UpdateStatus();
+            public Task ShowToastAsync(string message) => _window.ShowToastAsync(message);
+            public Task ExecuteDllSwapAsync(bool isManualMode, string? extrasVersion, string? gameDir = null) => _window.ExecuteDllSwapAsync(isManualMode, extrasVersion!, gameDir);
+            public Task<bool> ConfirmAntiCheatRiskAsync() => _window.ConfirmAntiCheatRiskAsync();
+            public bool IsOptiScalerNoneSelected() => _window.IsOptiScalerNoneSelected();
+            public string? ResolveDanielModGameDir() => _window.ResolveDanielModGameDir();
+            public Task<bool> UninstallLinuxForkAsync(string gameDir) => _window.UninstallLinuxForkAsync(gameDir);
+            public Task<(bool Success, string? GameDir)> ExecuteLinuxWrapperInstallAsync(bool isModeB, bool isManualMode) => _window.ExecuteLinuxWrapperInstallAsync(isModeB, isManualMode);
+            public Task<bool> PrepareAmdNrBridgeVersionAsync() => _window.PrepareAmdNrBridgeVersionAsync();
+            public Task<string?> DownloadAndStageDanielModAsync(string version) => _window.DownloadAndStageDanielModAsync(version);
+            public Task CancelStagedDanielModInstallAsync(bool requiresElevation = false) => _window.CancelStagedDanielModInstallAsync(requiresElevation);
+            public Task<bool> RunDanielModAutoInstallAsync(bool isModeB) => _window.RunDanielModAutoInstallAsync(isModeB);
+            public void SetOptiScalerControlsLocked(bool locked) => _window.SetOptiScalerControlsLocked(locked);
+            public Task ExecuteHelixSRInstallAsync(bool isManualMode) => _window.ExecuteHelixSRInstallAsync(isManualMode);
+            public bool HasDlssgSm86PendingInstall() => _window.HasDlssgSm86PendingInstall();
+            public Task RunDlssgSm86StandaloneInstallAsync(bool isManualMode) => _window.RunDlssgSm86StandaloneInstallAsync(isManualMode);
+            public Task<string> ShowCorruptInstallWarningAsync() => _window.ShowCorruptInstallWarningAsync();
+            public Task<bool> RemoveDeselectedDlssgSm86Async() => _window.RemoveDeselectedDlssgSm86Async();
+            public bool NeedsScan { get => _window.NeedsScan; set => _window.NeedsScan = value; }
+            public string ResolveRenodxGameKey() => _window.ResolveRenodxGameKey();
+            public bool IsReshadeInstalledForGame(string? gameDir) => ManageGameWindow.IsReshadeInstalledForGame(gameDir);
+            public Task<List<string>?> ShowFsr4SwapSelectionAsync(List<(string FileName, string EffectLabel, bool ExistsAtDestination)> options) => _window.ShowFsr4SwapSelectionAsync(options);
+            public Task<bool> RunDlssgSm86InstallStepAsync(string? targetDirectory, bool showToast) => _window.RunDlssgSm86InstallStepAsync(targetDirectory, showToast);
+            public Task<bool> ApplyAmdNrBridgeAfterIniWriteAsync(string gameDir) => _window.ApplyAmdNrBridgeAfterIniWriteAsync(gameDir);
+            public void LoadComponents() => _window.LoadComponents();
+        }
 
 
 

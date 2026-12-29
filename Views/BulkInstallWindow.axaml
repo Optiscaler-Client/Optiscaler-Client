@@ -3,7 +3,6 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:OptiscalerClient"
-        xmlns:converters="clr-namespace:OptiscalerClient.Converters"
         xmlns:models="clr-namespace:OptiscalerClient.Models"
         mc:Ignorable="d"
         x:Class="OptiscalerClient.Views.BulkInstallWindow"
@@ -16,45 +15,25 @@
         CanResize="False"
         ShowInTaskbar="False">
 
-    <Window.Resources>
-        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-    </Window.Resources>
 
     <Window.Styles>
         <Style Selector=":is(Control)">
             <Setter Property="FocusAdorner" Value="{x:Null}"/>
         </Style>
 
-        <Style Selector="Border.InteractiveOption">
-            <Setter Property="Focusable" Value="True"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
-                    <BrushTransition Property="Background" Duration="0:0:0.15"/>
-                </Transitions>
-            </Setter>
-        </Style>
 
         <Style Selector="Border.GameItemOption">
             <Setter Property="Background" Value="{StaticResource BrBgSurface}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
         </Style>
 
-        <Style Selector="Border.InteractiveOption:focus">
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-        </Style>
     </Window.Styles>
 
     <Panel Margin="15" Name="RootPanel" Opacity="0">
         <!-- Main Container with Shadow -->
         <Border CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 8 32 0 #80000000"
+                BoxShadow="{StaticResource BrShadowDialogSmall}"
                 BorderBrush="{StaticResource BrBorderSubtle}"
                 BorderThickness="1">
 
@@ -95,13 +74,14 @@
                                 IsTabStop="False"
                                 Padding="10,5"
                                 Click="BtnClose_Click"
-                                ToolTip.Tip="Close">
+                                ToolTip.Tip="{DynamicResource TxtClose}"
+                                AutomationProperties.Name="{DynamicResource TxtClose}">
                             <Panel>
                                 <TextBlock Name="TxtCloseIconX" Text="✕"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                                 <Border Name="BadgeCloseGamepadB"
-                                        Background="#E05252"
+                                        Background="{StaticResource BrErrorBright}"
                                         CornerRadius="10"
                                         Width="20" Height="20"
                                         HorizontalAlignment="Center"
@@ -625,7 +605,7 @@
                                                      put in (mod + OptiScaler, or only the mod when OptiScaler is "None"). Text set in code. -->
                                                 <Border Name="PanelBulkLinuxNrWithOptiInfo"
                                                         Background="{StaticResource BrBgElevated}"
-                                                        BorderBrush="#4A90E2"
+                                                        BorderBrush="{StaticResource BrInfoBlue}"
                                                         BorderThickness="1"
                                                         CornerRadius="6"
                                                         Padding="10,6"
@@ -634,13 +614,13 @@
                                                     <Grid ColumnDefinitions="Auto,*">
                                                         <PathIcon Grid.Column="0"
                                                                   Data="{StaticResource Icon.Info}"
-                                                                  Foreground="#4A90E2"
+                                                                  Foreground="{StaticResource BrInfoBlue}"
                                                                   Width="16" Height="16"
                                                                   VerticalAlignment="Top"
                                                                   Margin="0,2,8,0"/>
                                                         <TextBlock Name="TxtBulkLinuxNrWithOptiInfo"
                                                                    Grid.Column="1"
-                                                                   Foreground="#4A90E2"
+                                                                   Foreground="{StaticResource BrInfoBlue}"
                                                                    FontSize="12"
                                                                    FontWeight="Medium"
                                                                    VerticalAlignment="Center"
@@ -839,7 +819,7 @@
 
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
                                                 <!-- OptiScaler badge (violet) -->
-                                                <Border Background="#1E1530"
+                                                <Border Background="{StaticResource BrIndigoSurface}"
                                                         BorderBrush="{StaticResource BrAccent}"
                                                         BorderThickness="1"
                                                         CornerRadius="3"
@@ -876,7 +856,7 @@
         <!-- Dim backdrop shown behind child dialogs -->
         <Border Name="DimOverlay"
                 CornerRadius="12"
-                Background="#A0000000"
+                Background="{StaticResource BrScrimStrong}"
                 IsVisible="False"
                 ZIndex="9999"/>
     </Panel>

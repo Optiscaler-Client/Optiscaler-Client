@@ -1,24 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using OptiscalerClient.Models;
-using static OptiscalerClient.Services.Components.ComponentState;
 
 namespace OptiscalerClient.Services.Components;
 
@@ -46,7 +29,7 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
     {
         get
         {
-            var baseList = _cachedOptiScalerVersions ?? new System.Collections.Generic.List<string>();
+            var baseList = State._cachedOptiScalerVersions ?? new System.Collections.Generic.List<string>();
             var custom = _config.CustomOptiScalerVersions;
             if (custom.Count == 0) return baseList;
             var merged = new System.Collections.Generic.List<string>(baseList);
@@ -57,20 +40,20 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
         }
     }
 
-        public async Task CheckForUpdatesAsync()
+    public async Task CheckForUpdatesAsync()
+    {
+        await State._checkSemaphore.WaitAsync();
+        try
         {
-            await _checkSemaphore.WaitAsync();
-            try
-            {
             Session.LastError = null;
             try
             {
                 // To avoid spamming GitHub API (rate limits), only check every 15 minutes max.
                 // _lastApiCheckTime covers in-session deduplication; _config.LastApiCheckTime
                 // persists across restarts so the cooldown survives app close/reopen.
-                var lastCheck = _config.LastApiCheckTime.HasValue && _config.LastApiCheckTime.Value > _lastApiCheckTime
+                var lastCheck = _config.LastApiCheckTime.HasValue && _config.LastApiCheckTime.Value > State._lastApiCheckTime
                     ? _config.LastApiCheckTime.Value
-                    : _lastApiCheckTime;
+                    : State._lastApiCheckTime;
 
                 // A client updated with the Nightly channel may already have a valid Stable/Beta
                 // cache. Fetch once immediately in that case instead of making users wait for
@@ -78,8 +61,8 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
                 // a cache holding a release mistagged with the wrong Fsr4DllVariant (see the merge
                 // fix in this same file — an entry cached before that fix stays wrong until this
                 // check forces one bypass to re-fetch and correct it).
-                if ((_cachedOptiScalerVersions == null || _cachedOptiScalerVersions.Count == 0) ||
-                    _cachedNightlyVersions.Count == 0 ||
+                if ((State._cachedOptiScalerVersions == null || State._cachedOptiScalerVersions.Count == 0) ||
+                    State._cachedNightlyVersions.Count == 0 ||
                     _policy.HasMistaggedVariant() ||
                     _policy.IsMissingVariant() ||
                     (DateTime.Now - lastCheck).TotalMinutes > 15)
@@ -88,7 +71,7 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
 
                     // Record the attempt time BEFORE making any calls so the cooldown
                     // persists even when all requests fail with 403.
-                    _lastApiCheckTime = DateTime.Now;
+                    State._lastApiCheckTime = DateTime.Now;
                     _config.LastApiCheckTime = DateTime.Now;
                     Session.SaveConfiguration();
 
@@ -136,37 +119,13 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
 
                         _catalog.Fakenvapi.Merge(await fakeTask);
                         _catalog.MergeHelixSRReleases(await helixTask);
-                        _cachedFakenvapiVersion = _cachedLatestFakenvapiVersion ?? _cachedFakenvapiVersion;
+                        State._cachedFakenvapiVersion = State._cachedLatestFakenvapiVersion ?? State._cachedFakenvapiVersion;
 
                         _catalog.OptiPatcher.Merge(await optiPatcherTask);
 
                         _catalog.XeFGUnlock.Merge(await xeFGUnlockTask);
 
-                        var newDlssEnablerMirror = await dlssEnablerMirrorTask;
-                        if (newDlssEnablerMirror.Count > 0)
-                        {
-                            var existingMirror = new System.Collections.Generic.HashSet<string>(
-                                _dlssEnablerMirrorCache.Releases.Select(r => r.Version), StringComparer.OrdinalIgnoreCase);
-                            foreach (var e in _dlssEnablerMirrorCache.Releases) e.IsLatest = false;
-                            foreach (var entry in newDlssEnablerMirror)
-                            {
-                                if (!existingMirror.Contains(entry.Version))
-                                    _dlssEnablerMirrorCache.Releases.Add(entry);
-                                else
-                                {
-                                    var ex = _dlssEnablerMirrorCache.Releases.FirstOrDefault(
-                                        r => string.Equals(r.Version, entry.Version, StringComparison.OrdinalIgnoreCase));
-                                    if (ex != null)
-                                    {
-                                        if (string.IsNullOrEmpty(ex.DownloadUrl)) ex.DownloadUrl = entry.DownloadUrl;
-                                        ex.IsLatest = entry.IsLatest;
-                                    }
-                                }
-                            }
-                            _dlssEnablerMirrorCache.LastUpdated = DateTime.Now;
-                            _catalog.DlssEnablerMirror.Save();
-                            _catalog.RebuildInMemoryDlssEnablerMirrorCache();
-                        }
+                        _catalog.DlssEnablerMirror.Merge(await dlssEnablerMirrorTask);
 
                         _catalog.MergeStreamlineReleases(await streamlineTask);
 
@@ -189,9 +148,9 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
                 }
 
                 // Default to latest stable version from GitHub
-                Session.RemoteVersions.OptiScalerVersion = _cachedLatestStableVersion ?? AvailableOptiScalerVersions.FirstOrDefault();
-                Session.RemoteVersions.FakenvapiVersion = _cachedFakenvapiVersion;
-                Session.RemoteVersions.NukemFGVersion = _cachedNukemFGVersion;
+                Session.RemoteVersions.OptiScalerVersion = State._cachedLatestStableVersion ?? AvailableOptiScalerVersions.FirstOrDefault();
+                Session.RemoteVersions.FakenvapiVersion = State._cachedFakenvapiVersion;
+                Session.RemoteVersions.NukemFGVersion = State._cachedNukemFGVersion;
 
                 // Check if updates are available
                 Session.IsOptiScalerUpdateAvailable = IsUpdateAvailable(Session.LocalVersions.OptiScalerVersion, Session.RemoteVersions.OptiScalerVersion);
@@ -209,21 +168,21 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
                 Session.LastError = ex;
                 throw;
             }
-            }
-            finally
-            {
-                _checkSemaphore.Release();
-            }
         }
-
-        public bool IsUpdateAvailable(string? localVersion, string? remoteVersion)
+        finally
         {
-            if (string.IsNullOrEmpty(remoteVersion))
-                return false;
-
-            if (string.IsNullOrEmpty(localVersion))
-                return true;
-
-            return localVersion != remoteVersion;
+            State._checkSemaphore.Release();
         }
+    }
+
+    public bool IsUpdateAvailable(string? localVersion, string? remoteVersion)
+    {
+        if (string.IsNullOrEmpty(remoteVersion))
+            return false;
+
+        if (string.IsNullOrEmpty(localVersion))
+            return true;
+
+        return localVersion != remoteVersion;
+    }
 }

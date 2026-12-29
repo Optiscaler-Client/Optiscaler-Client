@@ -1,0 +1,56 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Shared input control styles (migrated from App.axaml so Views/Styles owns the
+         input theming in one place; selectors and values are unchanged). -->
+        <!-- Textbox overriding Fluent theme -->
+        <Style Selector="TextBox">
+            <Setter Property="FontFamily"         Value="{StaticResource FontPrimary}"/>
+            <Setter Property="FontSize"           Value="{StaticResource FontSizeBody}"/>
+            <Setter Property="Foreground"         Value="{StaticResource BrTextPrimary}"/>
+            <Setter Property="Background"         Value="{StaticResource BrBgSurface}"/>
+            <Setter Property="BorderBrush"        Value="{StaticResource BrBorderSubtle}"/>
+            <Setter Property="BorderThickness"    Value="1"/>
+            <Setter Property="CornerRadius"       Value="{StaticResource RadiusMedium}"/>
+            <Setter Property="Padding"            Value="10,6"/>
+            <Setter Property="CaretBrush"         Value="{StaticResource BrAccent}"/>
+            <Setter Property="SelectionBrush"     Value="{StaticResource BrAccent}"/>
+        </Style>
+        <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+        </Style>
+        <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+        </Style>
+        
+        <!-- ComboBox and CheckBox -->
+        <Style Selector="ComboBox">
+            <Setter Property="FontFamily"         Value="{StaticResource FontPrimary}"/>
+            <Setter Property="FontSize"           Value="{StaticResource FontSizeBody}"/>
+            <Setter Property="Foreground"         Value="{StaticResource BrTextPrimary}"/>
+            <Setter Property="CornerRadius"       Value="{StaticResource RadiusMedium}"/>
+            <Setter Property="Padding"            Value="12,8"/>
+            <Setter Property="MinHeight"          Value="40"/>
+            <Setter Property="MaxDropDownHeight"  Value="300"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style Selector="ComboBoxItem">
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- FluentTheme's disabled ComboBox falls back to its own light-grey border/foreground
+             resource keys, which we never overrode — clashes against this app's dark card
+             backgrounds. Dimming the whole control instead (same trick as Button:disabled) fades
+             it uniformly into the surrounding dark chrome rather than flashing grey. -->
+        <Style Selector="ComboBox:disabled">
+            <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+</Styles>

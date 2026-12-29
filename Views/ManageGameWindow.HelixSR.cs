@@ -1,31 +1,14 @@
 // Phase 3 presentation split: ManageGameWindow member group.
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
-using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
 
 using Avalonia.Layout;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
 using Avalonia.Input;
-using Avalonia.VisualTree;
 
 
 namespace OptiscalerClient.Views
@@ -220,7 +203,8 @@ namespace OptiscalerClient.Views
 
             try
             {
-                Dispatcher.UIThread.Post(() => {
+                Dispatcher.UIThread.Post(() =>
+                {
                     var bdProgress = this.FindControl<Border>("BdProgress");
                     var prgDownload = this.FindControl<ProgressBar>("PrgDownload");
                     var txtProgressState = this.FindControl<TextBlock>("TxtProgressState");
@@ -235,7 +219,8 @@ namespace OptiscalerClient.Views
                 // HLX DLSS would not run from this install: say so and let the user decide.
                 if (!ComponentManagementService.IsHelixSRNetworkBuilt(helixCache))
                 {
-                    Dispatcher.UIThread.Post(() => {
+                    Dispatcher.UIThread.Post(() =>
+                    {
                         var bdProgress = this.FindControl<Border>("BdProgress");
                         if (bdProgress != null) bdProgress.IsVisible = false;
                     });
@@ -244,20 +229,24 @@ namespace OptiscalerClient.Views
                         GetResourceString("TxtHelixSRNoNetworkMsg", "This HelixSR package does not include HLX DLSS: HelixSR builds it on your PC from NVIDIA's DLSS file, and this app can't do that step.\n\nIf you install now, HelixSR Scaler and HLX FSR 4 will work, but the game's DLSS option will not use HLX DLSS. To use HLX DLSS, install HelixSR in this game with HelixSR Desktop instead.\n\nInstall anyway?"),
                         confirmText: GetResourceString("TxtAntiCheatInstallAnyway", "Install anyway")).ShowDialog<bool>(this);
                     if (!proceed) return;
-                    Dispatcher.UIThread.Post(() => {
+                    Dispatcher.UIThread.Post(() =>
+                    {
                         var bdProgress = this.FindControl<Border>("BdProgress");
                         if (bdProgress != null) bdProgress.IsVisible = true;
                     });
                 }
-                Dispatcher.UIThread.Post(() => {
+                Dispatcher.UIThread.Post(() =>
+                {
                     var txtProgressState = this.FindControl<TextBlock>("TxtProgressState");
                     if (txtProgressState != null) txtProgressState.Text = string.Format(GetResourceString("TxtInstallingHelixSRFormat", "Installing HelixSR {0}..."), helixTag);
                 });
-                await Task.Run(() => {
+                await Task.Run(() =>
+                {
                     var inst = AppServices.Installations;
                     inst.InstallHelixSR(_game, helixCache, injectionMethod, helixTag, overrideGameDir);
                 });
-                Dispatcher.UIThread.Post(() => {
+                Dispatcher.UIThread.Post(() =>
+                {
                     var bdProgress = this.FindControl<Border>("BdProgress");
                     if (bdProgress != null) bdProgress.IsVisible = false;
                 });
@@ -269,18 +258,20 @@ namespace OptiscalerClient.Views
                 RefreshInstallActionAvailability();
                 NeedsScan = true;
                 LoadComponents();
-                _ = ShowToastAsync(string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag));
+                SafeFireAndForget.Run(() => ShowToastAsync(string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag)), context: nameof(ExecuteHelixSRInstallAsync));
                 await ConfirmDialog.VerifyIniAfterInstallAsync(this,
                     AppServices.Installations.DetermineInstallDirectory(_game) ?? _game.InstallPath);
-                await new ConfirmDialog(this, "HelixSR", string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag)).ShowDialog<object>(this);
+                await new ConfirmDialog(this, GetResourceString("TxtHelixSRTitle", "HelixSR"),
+                    string.Format(GetResourceString("TxtInstallSuccessFormat", "{0} installed successfully!"), "HelixSR " + helixTag)).ShowDialog<object>(this);
             }
             catch (Exception hexEx)
             {
-                Dispatcher.UIThread.Post(() => {
+                Dispatcher.UIThread.Post(() =>
+                {
                     var bdProgress = this.FindControl<Border>("BdProgress");
                     if (bdProgress != null) bdProgress.IsVisible = false;
                 });
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), hexEx.Message).ShowDialog<object>(this);
+                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), UserErrorFormatter.Describe(hexEx)).ShowDialog<object>(this);
             }
         }
     }

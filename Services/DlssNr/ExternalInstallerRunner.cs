@@ -1,25 +1,10 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
 using System.Diagnostics;
-using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Services.DlssNr;
 
@@ -30,12 +15,10 @@ namespace OptiscalerClient.Services.DlssNr;
 public sealed class ExternalInstallerRunner : IExternalInstallerRunner
 {
     private readonly IDiagnosticSink _log;
-    private readonly IPlatformGuard _platform;
 
     public ExternalInstallerRunner(IDiagnosticSink log, IPlatformGuard platform)
     {
         _log = log ?? NullDiagnosticSink.Instance;
-        _platform = platform ?? new PlatformGuard();
     }
 
     public async Task<ExternalInstallerResult> RunAutomatedInstallAsync(
@@ -44,7 +27,8 @@ public sealed class ExternalInstallerRunner : IExternalInstallerRunner
         string markerPath,
         bool isModeB,
         string? expectedExeFileName,
-        Func<Task<bool>> tryFinishInstall)
+        Func<Task<bool>> tryFinishInstall,
+        CancellationToken cancellationToken = default)
     {
         Process? proc;
         try
@@ -72,32 +56,46 @@ public sealed class ExternalInstallerRunner : IExternalInstallerRunner
         }
         if (proc == null) return ExternalInstallerResult.Failed;
 
-        _ = DrainStderrAsync(proc, _log);
+        using var process = proc;
+        SafeFireAndForget.Run(() => DrainStderrAsync(process, _log), context: nameof(RunAutomatedInstallAsync));
 
         // Completed once both prompts are answered (true) or a failure is detected (false) —
         // DriveInstallerAsync itself keeps running past that point purely to keep draining stdout
         // so the child never blocks on a full pipe buffer, all the way until this method kills it.
         var promptsAnswered = new TaskCompletionSource<bool>();
-        _ = DriveInstallerAsync(proc, isModeB, expectedExeFileName, promptsAnswered, _log);
+        SafeFireAndForget.Run(() => DriveInstallerAsync(process, isModeB, expectedExeFileName, promptsAnswered, _log), context: nameof(RunAutomatedInstallAsync));
 
         bool success;
-        if (!await promptsAnswered.Task)
+        try
         {
-            success = false;
-        }
-        else
-        {
-            var deadline = DateTime.UtcNow + TimeSpan.FromMinutes(15);
-            success = false;
-            while (DateTime.UtcNow < deadline)
+            bool answered = await promptsAnswered.Task.WaitAsync(cancellationToken);
+            if (!answered)
             {
-                if (File.Exists(markerPath)) { success = true; break; }
-                if (proc.HasExited) { success = File.Exists(markerPath); break; }
-                await Task.Delay(500);
+                success = false;
+            }
+            else
+            {
+                var deadline = DateTime.UtcNow + TimeSpan.FromMinutes(15);
+                success = false;
+                while (DateTime.UtcNow < deadline)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (File.Exists(markerPath)) { success = true; break; }
+                    if (process.HasExited) { success = File.Exists(markerPath); break; }
+                    await Task.Delay(500, cancellationToken);
+                }
             }
         }
+        catch (OperationCanceledException)
+        {
+            _log.Log("[SetupNr] Automated install cancelled.");
+            success = false;
+        }
+        finally
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { /* best effort */ }
+        }
 
-        try { if (!proc.HasExited) proc.Kill(entireProcessTree: true); } catch { /* best effort */ }
         return success && await tryFinishInstall()
             ? ExternalInstallerResult.Success
             : ExternalInstallerResult.Failed;
@@ -108,7 +106,8 @@ public sealed class ExternalInstallerRunner : IExternalInstallerRunner
         string gameDir,
         string markerPath,
         bool canLaunchDirectly,
-        Func<Task<bool>> tryFinishInstall)
+        Func<Task<bool>> tryFinishInstall,
+        CancellationToken cancellationToken = default)
     {
         var launched = false;
         if (canLaunchDirectly)
@@ -132,7 +131,17 @@ public sealed class ExternalInstallerRunner : IExternalInstallerRunner
         // 30 min overall cap, 10 min for the user to start it from the opened folder.
         while (DateTime.UtcNow - start < TimeSpan.FromMinutes(30))
         {
-            await Task.Delay(1000);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                _log.Log("[SetupNr] GUI install wait cancelled.");
+                return false;
+            }
+            try { await Task.Delay(1000, cancellationToken); }
+            catch (OperationCanceledException)
+            {
+                _log.Log("[SetupNr] GUI install wait cancelled.");
+                return false;
+            }
 
             // Finish only once the weights file is unchanged across two polls: it is cached as
             // Mode B output, and the installer is still writing (and copying the proxy DLL) for
@@ -263,6 +272,12 @@ public sealed class ExternalInstallerRunner : IExternalInstallerRunner
         {
             // Process was killed out from under this read (the normal way this loop ends once
             // RunAutomatedInstallAsync is satisfied) or exited/closed its pipes — nothing to do.
+        }
+        finally
+        {
+            // Never leave the waiter hanging if this driver dies unexpectedly before answering
+            // or reporting failure (e.g. a StandardOutput access failure).
+            promptsAnswered.TrySetResult(false);
         }
     }
 

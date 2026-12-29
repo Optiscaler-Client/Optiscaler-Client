@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Text.Json;
 using OptiscalerClient.Models;
@@ -109,45 +96,28 @@ public sealed class Phase2ConfigurationTests
 
         foreach (var property in original.EnumerateObject())
         {
+            if (IsSecretPath(property.Name))
+            {
+                Assert.False(saved.TryGetProperty(property.Name, out _),
+                    $"secret key '{property.Name}' must not be serialized");
+                continue;
+            }
             Assert.True(saved.TryGetProperty(property.Name, out var actual),
                 $"legacy key '{property.Name}' was dropped");
-            AssertLegacyValue(property.Name, property.Value, actual);
+            TestJsonAssertions.AssertLegacyValue(property.Name, property.Value, actual, IsSecretPath);
         }
+
+        Assert.False(saved.TryGetProperty("SteamGridDBApiKey", out _));
+        Assert.False(saved.TryGetProperty("LastCoverSearchApiKey", out _));
+        Assert.False(saved.GetProperty("Network").TryGetProperty("ProxyPassword", out _));
 
         foreach (var composed in new[]
                  { "Repositories", "Preferences", "Defaults", "Scanning", "Connections", "Migration", "UiState" })
             Assert.False(saved.TryGetProperty(composed, out _), $"internal settings '{composed}' leaked into JSON");
     }
 
-    /// <summary>Compares only keys the old file actually had; newly materialized defaults are fine.</summary>
-    private static void AssertLegacyValue(string path, JsonElement expected, JsonElement actual)
-    {
-        if (expected.ValueKind == JsonValueKind.Object)
-        {
-            Assert.Equal(JsonValueKind.Object, actual.ValueKind);
-            foreach (var child in expected.EnumerateObject())
-            {
-                Assert.True(actual.TryGetProperty(child.Name, out var childActual),
-                    $"legacy key '{path}.{child.Name}' was dropped");
-                AssertLegacyValue($"{path}.{child.Name}", child.Value, childActual);
-            }
-            return;
-        }
-
-        if (expected.ValueKind == JsonValueKind.Array)
-        {
-            Assert.Equal(JsonValueKind.Array, actual.ValueKind);
-            var expectedItems = expected.EnumerateArray().ToList();
-            var actualItems = actual.EnumerateArray().ToList();
-            Assert.Equal(expectedItems.Count, actualItems.Count);
-            for (var i = 0; i < expectedItems.Count; i++)
-                AssertLegacyValue($"{path}[{i}]", expectedItems[i], actualItems[i]);
-            return;
-        }
-
-        Assert.True(JsonElement.DeepEquals(expected, actual),
-            $"legacy key '{path}' changed value: {expected.GetRawText()} -> {actual.GetRawText()}");
-    }
+    private static bool IsSecretPath(string path) => path is
+        "SteamGridDBApiKey" or "LastCoverSearchApiKey" or "Network.ProxyPassword";
 
     [Fact]
     public void UnknownFieldsAndMissingSections_KeepComposedDefaults()

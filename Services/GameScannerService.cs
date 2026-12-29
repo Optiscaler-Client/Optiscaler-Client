@@ -1,23 +1,8 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
-using System.Collections.Concurrent;
-using System.IO;
 using System.Text.Json;
 
 namespace OptiscalerClient.Services;
@@ -56,18 +41,18 @@ public class GameScannerService
         _registrations = registrations;
         _scanners = registrations.Select(registration => registration.Scanner).ToArray();
 
-        // The install-dir config.json is only the shipped template. The effective exclusion
-        // list lives in the AppData config the user actually edits (see ComponentManagementService).
-        // Fall back to the template on a fresh install, and also when an older AppData config
-        // has no ScanExclusions key: ComponentManagementService merges the template rules into
-        // its in-memory config, but ExclusionService would otherwise use only five hard-coded
+        // The shipped template is embedded in the assembly (config.json manifest resource),
+        // never a loose file beside the executable. The effective exclusion list lives in the
+        // AppData config the user actually edits (see ComponentManagementService). Fall back to
+        // the embedded template on a fresh install, and also when an older AppData config has no
+        // ScanExclusions key: ComponentManagementService merges the template rules into its
+        // in-memory config, but ExclusionService would otherwise use only five hard-coded
         // defaults here. An explicitly empty array is a real user choice and is left alone.
         var appDataConfig = Path.Combine(AppPaths.GetAppDataRoot(), "config.json");
-        var templateConfig = Path.Combine(AppContext.BaseDirectory, "config.json");
-        var configPath = File.Exists(appDataConfig) && HasScanExclusions(appDataConfig)
-            ? appDataConfig
-            : templateConfig;
-        _exclusions = exclusions ?? AppServices.CreateExclusions(configPath);
+        _exclusions = exclusions
+            ?? (File.Exists(appDataConfig) && HasScanExclusions(appDataConfig)
+                ? AppServices.CreateExclusions(appDataConfig)
+                : new ExclusionService(ConfigStore.LoadTemplateExclusions()));
     }
 
     private static bool HasScanExclusions(string configPath)
@@ -155,12 +140,15 @@ public class GameScannerService
             // ── 3. Parallel game analysis (up to 4 concurrent) ─────────────────
             var analyzer = AppServices.Analyzer;
             var games = new Game[allScannedGames.Count];
-            Parallel.For(0, allScannedGames.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
-            {
-                var game = allScannedGames[i];
-                analyzer.AnalyzeGame(game);
-                games[i] = game;
-            });
+            Parallel.For(0, allScannedGames.Count,
+                new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+                i =>
+                {
+                    var game = allScannedGames[i];
+                    analyzer.AnalyzeGame(game);
+                    games[i] = game;
+                });
+            cancellationToken.ThrowIfCancellationRequested();
 
             GameAnalyzerService.FlushCacheToDisk();
 
@@ -177,6 +165,10 @@ public class GameScannerService
         {
             AppServices.Diagnostics.Log($"[Scanner] Scanning {descriptor.LibraryLabel}...");
             return await scanner.ScanAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw; // user cancelled the scan; don't report it as an empty/error platform
         }
         catch (Exception ex)
         {
@@ -259,48 +251,9 @@ public class GameScannerService
         return games;
     }
 
-    private static readonly System.Text.RegularExpressions.Regex SceneSuffixRegex =
-        new(@"\s*-[A-Za-z0-9_.]+$", System.Text.RegularExpressions.RegexOptions.Compiled);
-    private static readonly System.Text.RegularExpressions.Regex YearSuffixRegex =
-        new(@"\s*[\(\-]\s*\d{4}\s*[\)]?\s*$", System.Text.RegularExpressions.RegexOptions.Compiled);
-    private static readonly string[] EditionNames = { "Deluxe", "Ultimate", "Gold", "GOTY", "Complete", "Enhanced", "Remastered", "Definitive" };
-    private static readonly System.Text.RegularExpressions.Regex[] EditionRegexes =
-        EditionNames.Select(p => new System.Text.RegularExpressions.Regex(
-            $@"\s*-?\s*{p}\s*(Edition)?\s*$",
-            System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToArray();
-    private static readonly System.Text.RegularExpressions.Regex PrefixRegex =
-        new(@"^(Custom|Rune|Razor|PLAZA|CODEX|RELOADED|FLT|SKIDROW|CPY|PROPHET|HOODLUM|SiMPLEX)\s+",
-            System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
     /// <summary>
     /// Converts a raw scene/release folder name into a human-readable game display name.
     /// e.g. "Custom_Alan.Wake.2.Deluxe.Edition-InsaneRamZes" → "Alan Wake 2"
     /// </summary>
-    public static string CleanFolderName(string folderName)
-    {
-        var cleaned = folderName;
-
-        // Replace underscores and dots with spaces if used as word separators. Both are checked
-        // against the original name: "Custom_Alan.Wake.2" mixes them, and replacing "_" first
-        // used to add a space that then skipped the dots.
-        if (!cleaned.Contains(' '))
-            cleaned = cleaned.Replace('_', ' ').Replace('.', ' ');
-
-        // Remove scene/release group suffixes like "-InsaneRamZes", "-CODEX", "-FLT", etc.
-        cleaned = SceneSuffixRegex.Replace(cleaned, "");
-
-        // Remove year suffixes like "(2024)", "- 2024"
-        cleaned = YearSuffixRegex.Replace(cleaned, "");
-
-        // Remove edition suffixes
-        foreach (var editionRegex in EditionRegexes)
-        {
-            cleaned = editionRegex.Replace(cleaned, "");
-        }
-
-        // Remove scene/release group prefixes that appear before the real game name
-        cleaned = PrefixRegex.Replace(cleaned, "");
-
-        return cleaned.Trim();
-    }
+    public static string CleanFolderName(string folderName) => GameTitleCleaner.CleanFolderName(folderName);
 }

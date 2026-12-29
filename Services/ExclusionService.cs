@@ -29,6 +29,14 @@ public class ExclusionService
         _regexes = _exclusions.Select(rule => CompileRegex(rule.PathRegex)).ToList();
     }
 
+    /// <summary>Uses an already-loaded rule list, such as the embedded config.json template.</summary>
+    public ExclusionService(IReadOnlyList<ScanExclusion> exclusions)
+    {
+        ArgumentNullException.ThrowIfNull(exclusions);
+        _exclusions = exclusions.ToList();
+        _regexes = _exclusions.Select(rule => CompileRegex(rule.PathRegex)).ToList();
+    }
+
     /// <summary>Returns true if the game should be skipped during scanning.</summary>
     public bool IsExcluded(Game game)
     {
@@ -69,7 +77,7 @@ public class ExclusionService
         {
             // An invalid pattern must be skipped rather than kept: IsExcluded would otherwise
             // throw on every game and abort the whole scan.
-            System.Diagnostics.Debug.WriteLine($"[ExclusionService] Invalid PathRegex '{pattern}': {ex.Message}");
+            ServiceLog.Log($"[ExclusionService] Invalid PathRegex '{pattern}': {ex.Message}");
             return null;
         }
     }

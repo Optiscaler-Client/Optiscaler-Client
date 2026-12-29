@@ -3,15 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:OptiscalerClient"
-             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
              xmlns:models="clr-namespace:OptiscalerClient.Models"
              mc:Ignorable="d"
              x:Class="OptiscalerClient.Views.Presentation.ProfileEditorView">
-    <UserControl.Resources>
-        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <converters:BitmapValueConverter x:Key="BitmapValueConverter"/>
-        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-    </UserControl.Resources>
              <Grid Name="ViewProfileEditor" Opacity="0" IsHitTestVisible="False">
                  <Grid.Transitions>
                      <Transitions>

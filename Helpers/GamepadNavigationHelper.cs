@@ -1,15 +1,10 @@
-using System;
-using System.Linq;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 using OptiscalerClient.Views;
-using Avalonia;
 
 namespace OptiscalerClient.Helpers;
 
@@ -266,7 +261,7 @@ public partial class GamepadNavigationHelper : GamepadHelperBase, IDisposable
     private void HandleContentInput(GamepadButton button)
     {
         var topLevel = TopLevel.GetTopLevel(_window);
-        var focused  = topLevel?.FocusManager?.GetFocusedElement();
+        var focused = topLevel?.FocusManager?.GetFocusedElement();
 
         // In games action-lock mode, B exits back to game navigation
         // (not to sidebar), keeping the user on the current game card.
@@ -353,42 +348,42 @@ public partial class GamepadNavigationHelper : GamepadHelperBase, IDisposable
             {
                 case GamepadButton.DPadDown:
                 case GamepadButton.ThumbLeftDown:
-                {
-                    int nextIdx = currentIdx == -1 ? 0 : Math.Min(filterItems.Count - 1, currentIdx + 1);
-                    SetActiveFilterFocus(nextIdx);
-                    return;
-                }
+                    {
+                        int nextIdx = currentIdx == -1 ? 0 : Math.Min(filterItems.Count - 1, currentIdx + 1);
+                        SetActiveFilterFocus(nextIdx);
+                        return;
+                    }
 
                 case GamepadButton.DPadUp:
                 case GamepadButton.ThumbLeftUp:
-                {
-                    int prevIdx = currentIdx == -1 ? 0 : Math.Max(0, currentIdx - 1);
-                    SetActiveFilterFocus(prevIdx);
-                    return;
-                }
+                    {
+                        int prevIdx = currentIdx == -1 ? 0 : Math.Max(0, currentIdx - 1);
+                        SetActiveFilterFocus(prevIdx);
+                        return;
+                    }
 
                 case GamepadButton.A:
-                {
-                    if (currentIdx >= 0 && currentIdx < filterItems.Count)
                     {
-                        filterItems[currentIdx].IsChecked = !(filterItems[currentIdx].IsChecked ?? false);
+                        if (currentIdx >= 0 && currentIdx < filterItems.Count)
+                        {
+                            filterItems[currentIdx].IsChecked = !(filterItems[currentIdx].IsChecked ?? false);
+                        }
+                        else if (filterItems.Count > 0)
+                        {
+                            SetActiveFilterFocus(0);
+                            filterItems[0].IsChecked = !(filterItems[0].IsChecked ?? false);
+                        }
+                        return;
                     }
-                    else if (filterItems.Count > 0)
-                    {
-                        SetActiveFilterFocus(0);
-                        filterItems[0].IsChecked = !(filterItems[0].IsChecked ?? false);
-                    }
-                    return;
-                }
 
                 case GamepadButton.B:
-                {
-                    for (int i = 0; i < borderItems.Count; i++)
-                        borderItems[i].Classes.Remove("ActiveFocus");
-                    filtersFlyout.Hide();
-                    Dispatcher.UIThread.Post(() => btnFilters.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
-                    return;
-                }
+                    {
+                        for (int i = 0; i < borderItems.Count; i++)
+                            borderItems[i].Classes.Remove("ActiveFocus");
+                        filtersFlyout.Hide();
+                        Dispatcher.UIThread.Post(() => btnFilters.Focus(NavigationMethod.Directional), DispatcherPriority.Background);
+                        return;
+                    }
             }
             return;
         }

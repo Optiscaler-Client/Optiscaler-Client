@@ -1,34 +1,14 @@
 // Phase 3 presentation split: MainWindow shell member group.
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 using Avalonia.Controls.Shapes;
-using Avalonia.Input;
-using System.Collections.ObjectModel;
-using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
-using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 
 namespace OptiscalerClient.Views
@@ -39,25 +19,32 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var prompt = new InitialScanPromptWindow(this, _componentService, isFirstTime: false);
-                var options = await prompt.ShowDialog<InitialScanOptions?>(this);
-                if (options == null)
-                    return;
-
-                if (options.RefreshCoversOnly)
+                try
                 {
-                    await RunRefreshCoversAsync(forceRetrySentinels: false);
-                    return;
+                    var prompt = new InitialScanPromptWindow(this, _componentService, isFirstTime: false);
+                    var options = await prompt.ShowDialog<InitialScanOptions?>(this);
+                    if (options == null)
+                        return;
+
+                    if (options.RefreshCoversOnly)
+                    {
+                        await RunRefreshCoversAsync(forceRetrySentinels: false);
+                        return;
+                    }
+
+                    _componentService.Config.ScanSources = options.ScanSources;
+                    _componentService.Config.ScanDriveRoots = options.DriveRoots;
+                    _componentService.Config.HasCompletedInitialScan = true;
+                    _componentService.SaveConfiguration();
+
+                    await RunScanAsync(options.UpscalerFilter);
                 }
-
-                _componentService.Config.ScanSources = options.ScanSources;
-                _componentService.Config.ScanDriveRoots = options.DriveRoots;
-                _componentService.Config.HasCompletedInitialScan = true;
-                _componentService.SaveConfiguration();
-
-                await RunScanAsync(options.UpscalerFilter);
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Scan failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Scan failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnScan_Click));
+            }
         }
 
         private async Task RunRefreshCoversAsync(bool forceRetrySentinels = false)
@@ -71,7 +58,7 @@ namespace OptiscalerClient.Views
                 if (targetGames.Count == 0)
                 {
                     ShowToast(GetResourceString("TxtNoGamesFound", "No games found to update."));
-                    _ = HideToastAfterAsync(3000);
+                    SafeFireAndForget.Run(() => HideToastAfterAsync(3000), context: nameof(RunRefreshCoversAsync));
                     return;
                 }
 
@@ -127,7 +114,7 @@ namespace OptiscalerClient.Views
                 if (gamesWithoutCovers.Count == 0)
                 {
                     ShowToast(GetResourceString("TxtAllCoversAvailableToast", "All game covers are already available."));
-                    _ = HideToastAfterAsync(3500);
+                    SafeFireAndForget.Run(() => HideToastAfterAsync(3500), context: nameof(RunRefreshCoversAsync));
                     return;
                 }
 
@@ -140,7 +127,7 @@ namespace OptiscalerClient.Views
                 }))
                 {
                     ShowToast(GetResourceString("TxtMissingCoversConfigureApiKeyToast", "Missing covers: configure a SteamGridDB API key in Settings."));
-                    _ = HideToastAfterAsync(6500);
+                    SafeFireAndForget.Run(() => HideToastAfterAsync(6500), context: nameof(RunRefreshCoversAsync));
                     return;
                 }
 
@@ -203,18 +190,19 @@ namespace OptiscalerClient.Views
                 if (!hasApiKey && stillMissing > 0)
                 {
                     ShowToast(GetResourceString("TxtMissingCoversConfigureApiKeyToast", "Missing covers: configure a SteamGridDB API key in Settings."));
-                    _ = HideToastAfterAsync(6500);
+                    SafeFireAndForget.Run(() => HideToastAfterAsync(6500), context: nameof(RunRefreshCoversAsync));
                 }
                 else
                 {
                     ShowToast(string.Format(GetResourceString("TxtCoverRefreshToastFmt", "Cover refresh complete — {0}/{1} covers found."), found, missing.Count));
-                    _ = HideToastAfterAsync(3500);
+                    SafeFireAndForget.Run(() => HideToastAfterAsync(3500), context: nameof(RunRefreshCoversAsync));
                 }
             }
             catch (Exception ex)
             {
                 HideToast();
-                await new ConfirmDialog(this, "Error", ex.Message).ShowDialog<object>(this);
+                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                    UserErrorFormatter.Describe(ex)).ShowDialog<object>(this);
             }
             finally
             {
@@ -242,10 +230,10 @@ namespace OptiscalerClient.Views
                     scanResults = new List<Game>();
                 }
 
-                var manualGames = _games.Where(g => g.Platform == GamePlatform.Manual).ToList();
+                var manualGames = _allGames.Where(g => g.Platform == GamePlatform.Manual).ToList();
 
                 var existingGames = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
-                foreach (var g in _games)
+                foreach (var g in _allGames)
                 {
                     if (!string.IsNullOrEmpty(g.InstallPath) && !existingGames.ContainsKey(g.InstallPath))
                     {
@@ -253,17 +241,17 @@ namespace OptiscalerClient.Views
                     }
                 }
 
-                _games.Clear();
+                var newAllGames = new List<Game>();
 
                 foreach (var manualGame in manualGames)
                 {
                     _analyzerService.AnalyzeGame(manualGame);
-                    _games.Add(manualGame);
+                    newAllGames.Add(manualGame);
                 }
 
                 foreach (var scannedGame in scanResults)
                 {
-                    if (!_games.Any(g => g.InstallPath.Equals(scannedGame.InstallPath, StringComparison.OrdinalIgnoreCase)))
+                    if (!newAllGames.Any(g => g.InstallPath.Equals(scannedGame.InstallPath, StringComparison.OrdinalIgnoreCase)))
                     {
                         bool lacksUpscaler = !scannedGame.HasUpscaler;
 
@@ -292,19 +280,19 @@ namespace OptiscalerClient.Views
                         if (upscalerFilter == UpscalerFilterMode.HideWithoutUpscaler && lacksUpscaler)
                             scannedGame.IsHidden = true;
 
-                        _games.Add(scannedGame);
+                        newAllGames.Add(scannedGame);
                     }
                 }
 
-                _allGames = _games.ToList();
+                _allGames = newAllGames;
                 _hasScanned = true;
                 ApplyFilter(_txtSearch?.Text);
-                _ = ResolveGameIconsAsync(_allGames.ToList());
+                SafeFireAndForget.Run(() => ResolveGameIconsAsync(_allGames.ToList()), context: nameof(RunScanAsync));
 
                 if (_overlayScanning != null) _overlayScanning.IsVisible = false;
                 if (_btnScan != null) _btnScan.IsEnabled = true;
 
-                var gamesNeedingCovers = _games
+                var gamesNeedingCovers = _allGames
                     .Where(g =>
                     {
                         var needsCover = string.IsNullOrEmpty(g.CoverImageUrl) ||
@@ -375,7 +363,7 @@ namespace OptiscalerClient.Views
 
                     await Task.WhenAll(coverTasks);
 
-                    _persistenceService.SaveGames(_games);
+                    _persistenceService.SaveGames(_allGames);
 
                     Dispatcher.UIThread.Post(() =>
                     {
@@ -383,24 +371,25 @@ namespace OptiscalerClient.Views
                         RefreshGameLists();
 
                         bool hasApiKey = !string.IsNullOrWhiteSpace(_componentService.Config.SteamGridDBApiKey);
-                        var stillMissing = _games.Count(g => string.IsNullOrEmpty(g.CoverImageUrl) || GameMetadataService.IsIconCover(g.CoverImageUrl) || !File.Exists(g.CoverImageUrl));
+                        var stillMissing = _allGames.Count(g => string.IsNullOrEmpty(g.CoverImageUrl) || GameMetadataService.IsIconCover(g.CoverImageUrl) || !File.Exists(g.CoverImageUrl));
 
                         if (!hasApiKey && stillMissing > 0)
                         {
                             ShowToast(GetResourceString("TxtMissingCoversConfigureApiKeyToast", "Missing covers: configure a SteamGridDB API key in Settings."));
-                            _ = HideToastAfterAsync(6500);
+                            SafeFireAndForget.Run(() => HideToastAfterAsync(6500), context: nameof(RunScanAsync));
                         }
                     });
                 }
                 else
                 {
-                    _persistenceService.SaveGames(_games);
+                    _persistenceService.SaveGames(_allGames);
                 }
             }
             catch (Exception ex)
             {
                 HideToast();
-                await new ConfirmDialog(this, "Error", ex.Message).ShowDialog<object>(this);
+                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                    UserErrorFormatter.Describe(ex)).ShowDialog<object>(this);
             }
             finally
             {
@@ -413,53 +402,61 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                try
                 {
-                    Title = GetResourceString("TxtSelectExe", "Select Game Executable"),
-                    AllowMultiple = false,
-                    FileTypeFilter = new List<FilePickerFileType>
+                    var files = await this.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
-                        new FilePickerFileType("Executable Files (*.exe)")
+                        Title = GetResourceString("TxtSelectExe", "Select Game Executable"),
+                        AllowMultiple = false,
+                        FileTypeFilter = new List<FilePickerFileType>
                         {
-                            Patterns = new List<string> { "*.exe" }
+                            new FilePickerFileType("Executable Files (*.exe)")
+                            {
+                                Patterns = new List<string> { "*.exe" }
+                            }
                         }
-                    }
-                });
+                    });
 
-                if (files != null && files.Count > 0)
-                {
-                    var filePath = files[0].Path.LocalPath;
-                    var fileName = System.IO.Path.GetFileNameWithoutExtension(filePath);
-                    var installDir = System.IO.Path.GetDirectoryName(filePath) ?? "";
-
-                    var newGame = new Game
+                    if (files != null && files.Count > 0)
                     {
-                        Name = fileName,
-                        InstallPath = installDir,
-                        ExecutablePath = filePath,
-                        Platform = GamePlatform.Manual,
-                        AppId = "Manual_" + Guid.NewGuid().ToString().Substring(0, 8)
-                    };
+                        var filePath = files[0].Path.LocalPath;
+                        var fileName = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                        var installDir = System.IO.Path.GetDirectoryName(filePath) ?? "";
 
-                    _analyzerService.AnalyzeGame(newGame);
-                    newGame.CoverImageUrl = await _metadataService.FetchAndCacheCoverImageAsync(newGame.Name, newGame.AppId);
-                    var folderName = !string.IsNullOrWhiteSpace(newGame.InstallPath)
-                        ? System.IO.Path.GetFileName(newGame.InstallPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar))
-                        : null;
-                    newGame.CoverImageUrl = await _metadataService.FetchAndCacheCoverImageAsync(newGame.Name, newGame.AppId, fallbackName: folderName, game: newGame);
-                    newGame.IconImagePath = await _metadataService.GetOrExtractIconAsync(newGame);
+                        var newGame = new Game
+                        {
+                            Name = fileName,
+                            InstallPath = installDir,
+                            ExecutablePath = filePath,
+                            Platform = GamePlatform.Manual,
+                            AppId = "Manual_" + Guid.NewGuid().ToString().Substring(0, 8)
+                        };
 
-                    _games.Insert(0, newGame);
-                    _allGames = _games.ToList();
-                    _persistenceService.SaveGames(_games);
+                        _analyzerService.AnalyzeGame(newGame);
+                        newGame.CoverImageUrl = await _metadataService.FetchAndCacheCoverImageAsync(newGame.Name, newGame.AppId);
+                        var folderName = !string.IsNullOrWhiteSpace(newGame.InstallPath)
+                            ? System.IO.Path.GetFileName(newGame.InstallPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar))
+                            : null;
+                        newGame.CoverImageUrl = await _metadataService.FetchAndCacheCoverImageAsync(newGame.Name, newGame.AppId, fallbackName: folderName, game: newGame);
+                        newGame.IconImagePath = await _metadataService.GetOrExtractIconAsync(newGame);
 
-                    RefreshGameLists();
-                    UpdateEmptyLibraryState();
+                        _allGames.Insert(0, newGame);
+                        ApplyFilter(_txtSearch?.Text);
+                        _persistenceService.SaveGames(_allGames);
+
+                        RefreshGameLists();
+                        UpdateEmptyLibraryState();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Describe(ex), isAlert: true).ShowDialog<object>(this);
                 }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), ex.Message, isAlert: true).ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnAddManual_Click));
             }
         }
 
@@ -467,50 +464,64 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                if (_games.Count == 0)
+                try
                 {
-                    await new ConfirmDialog(
-                        this,
-                        GetResourceString("TxtNoGames", "No Games"),
-                        GetResourceString("TxtNoGamesFound", "No games found. Please scan for games first."),
-                        isAlert: true
-                    ).ShowDialog<bool>(this);
-                    return;
+                    if (_allGames.Count == 0)
+                    {
+                        await new ConfirmDialog(
+                            this,
+                            GetResourceString("TxtNoGames", "No Games"),
+                            GetResourceString("TxtNoGamesFound", "No games found. Please scan for games first."),
+                            isAlert: true
+                        ).ShowDialog<bool>(this);
+                        return;
+                    }
+
+                    var installService = AppServices.Installations;
+                    var bulkWindow = new BulkInstallWindow(_componentService, installService, _allGames.ToList(), owner: this);
+                    await bulkWindow.ShowDialog<object>(this);
+
+                    // Persist state and refresh game list after bulk install
+                    _persistenceService.SaveGames(_allGames);
+                    GameAnalyzerService.FlushCacheToDisk();
+                    RefreshGameLists();
                 }
-
-                var installService = AppServices.Installations;
-                var bulkWindow = new BulkInstallWindow(_componentService, installService, _games.ToList(), owner: this);
-                await bulkWindow.ShowDialog<object>(this);
-
-                // Persist state and refresh game list after bulk install
-                _persistenceService.SaveGames(_games);
-                GameAnalyzerService.FlushCacheToDisk();
-                RefreshGameLists();
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Bulk install dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Bulk install dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnBulkInstall_Click));
+            }
         }
 
         internal async void BtnManage_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                if (sender is Button button && button.DataContext is Game selectedGame)
+                try
                 {
-                    var manageWindow = new ManageGameWindow(this, selectedGame);
-                    await manageWindow.ShowDialog<object>(this);
-
-                    var index = _games.IndexOf(selectedGame);
-                    if (index != -1)
+                    if (sender is Button button && button.DataContext is Game selectedGame)
                     {
-                        _games[index] = selectedGame;
-                        _persistenceService.SaveGames(_games);
-                        GameAnalyzerService.FlushCacheToDisk();
-                    }
+                        var manageWindow = new ManageGameWindow(this, selectedGame);
+                        await manageWindow.ShowDialog<object>(this);
 
-                    RefreshGameLists();
+                        var index = _allGames.IndexOf(selectedGame);
+                        if (index != -1)
+                        {
+                            _allGames[index] = selectedGame;
+                            _persistenceService.SaveGames(_allGames);
+                            GameAnalyzerService.FlushCacheToDisk();
+                        }
+
+                        RefreshGameLists();
+                    }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Manage game dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Manage game dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnManage_Click));
+            }
         }
 
         internal void BtnFastInstall_Loaded(object? sender, RoutedEventArgs e)
@@ -659,38 +670,45 @@ namespace OptiscalerClient.Views
 
         internal async void BtnFastInstall_Click(object? sender, RoutedEventArgs e)
         {
-            if (sender is not Button button || button.DataContext is not Game selectedGame) return;
             try
             {
-                // Always refresh install state from disk before deciding install/uninstall path.
-                GameAnalyzerService.InvalidateCacheForPath(selectedGame.InstallPath);
-                _analyzerService.AnalyzeGame(selectedGame, forceRefresh: true);
+                if (sender is not Button button || button.DataContext is not Game selectedGame) return;
+                try
+                {
+                    // Always refresh install state from disk before deciding install/uninstall path.
+                    GameAnalyzerService.InvalidateCacheForPath(selectedGame.InstallPath);
+                    _analyzerService.AnalyzeGame(selectedGame, forceRefresh: true);
 
-                if (selectedGame.IsOptiscalerInstalled)
-                {
-                    if (!await QuickUninstallAsync(selectedGame)) return;
+                    if (selectedGame.IsOptiscalerInstalled)
+                    {
+                        if (!await QuickUninstallAsync(selectedGame)) return;
+                    }
+                    else if (selectedGame.IsDlssNrOnAmdInstalled && selectedGame.InstalledDlssNrOnAmdMode == "daniel-only")
+                    {
+                        if (!await QuickUninstallDanielModAsync(selectedGame)) return;
+                    }
+                    else
+                    {
+                        await QuickInstallAsync(selectedGame, button);
+                    }
                 }
-                else if (selectedGame.IsDlssNrOnAmdInstalled && selectedGame.InstalledDlssNrOnAmdMode == "daniel-only")
+                catch (Exception ex)
                 {
-                    if (!await QuickUninstallDanielModAsync(selectedGame)) return;
+                    await new ConfirmDialog(
+                        this,
+                        GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Describe(ex),
+                        isAlert: true
+                    ).ShowDialog<bool>(this);
                 }
-                else
+                finally
                 {
-                    await QuickInstallAsync(selectedGame, button);
+                    ClearQuickInstallLoading(button, selectedGame);
                 }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                await new ConfirmDialog(
-                    this,
-                    GetResourceString("TxtError", "Error"),
-                    ex.Message,
-                    isAlert: true
-                ).ShowDialog<bool>(this);
-            }
-            finally
-            {
-                ClearQuickInstallLoading(button, selectedGame);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnFastInstall_Click));
             }
         }
 
@@ -768,7 +786,7 @@ namespace OptiscalerClient.Views
             // Refresh UI
             RefreshGameLists();
 
-            _persistenceService.SaveGames(_games);
+            _persistenceService.SaveGames(_allGames);
             GameAnalyzerService.FlushCacheToDisk();
 
             // Mirrors ManageGameWindow.BtnConfirmUninstallYes_Click: files that could be
@@ -810,7 +828,7 @@ namespace OptiscalerClient.Views
 
             RefreshGameLists();
 
-            _persistenceService.SaveGames(_games);
+            _persistenceService.SaveGames(_allGames);
             GameAnalyzerService.FlushCacheToDisk();
 
             return true;
@@ -868,7 +886,7 @@ namespace OptiscalerClient.Views
                         if (!_platform.IsWindows())
                             await LinuxNrInstallHelper.ApplyLaunchOptionsAsync(this, selectedGame);
                         RefreshGameLists();
-                        _persistenceService.SaveGames(_games);
+                        _persistenceService.SaveGames(_allGames);
                         ShowToast(GetResourceString("TxtSetupNrDanielInstalledDone", "danielblnc's mod installed successfully."));
                         await HideToastAfterAsync(1500);
                     }
@@ -958,7 +976,9 @@ namespace OptiscalerClient.Views
                     await new ConfirmDialog(
                         this,
                         GetResourceString("TxtError", "Error"),
-                        $"Failed to download OptiScaler {versionToInstall}: {downloadEx.Message}",
+                        string.Format(
+                            GetResourceString("TxtDownloadOptiScalerErrorFormat", "Failed to download OptiScaler {0}: {1}"),
+                            versionToInstall, UserErrorFormatter.Describe(downloadEx)),
                         isAlert: true
                     ).ShowDialog<bool>(this);
                     return false;
@@ -1000,7 +1020,8 @@ namespace OptiscalerClient.Views
                 catch (Exception downloadEx)
                 {
                     HideToast();
-                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), downloadEx.Message, isAlert: true)
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Describe(downloadEx), isAlert: true)
                         .ShowDialog<bool>(this);
                     return null;
                 }
@@ -1053,7 +1074,8 @@ namespace OptiscalerClient.Views
                 catch (Exception ex)
                 {
                     HideToast();
-                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), ex.Message, isAlert: true)
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        UserErrorFormatter.Describe(ex), isAlert: true)
                         .ShowDialog<bool>(this);
                     return null;
                 }
@@ -1062,23 +1084,29 @@ namespace OptiscalerClient.Views
             {
                 try
                 {
-                    ShowToast($"Downloading Fakenvapi v{configuredFakenvapi}...", showProgress: true, progressPercent: 0);
+                    ShowToast(string.Format(
+                        GetResourceString("TxtDownloadingFakenvapiFormat", "Downloading Fakenvapi v{0}..."),
+                        configuredFakenvapi), showProgress: true, progressPercent: 0);
                     var fakeProgress = new Progress<double>(p =>
-                        UpdateToastProgress($"Downloading Fakenvapi v{configuredFakenvapi}... {(int)p}%", p));
+                        UpdateToastProgress(string.Format(
+                            GetResourceString("TxtDownloadingFakenvapiPercentFormat", "Downloading Fakenvapi v{0}... {1}%"),
+                            configuredFakenvapi, (int)p), p));
                     fakeCacheDir = await _componentService.DownloadFakenvapiAsync(configuredFakenvapi!, fakeProgress);
                 }
                 catch (Exception ex)
                 {
                     HideToast();
                     await new ConfirmDialog(this, GetResourceString("TxtWarning", "Warning"),
-                        $"Failed to download Fakenvapi v{configuredFakenvapi}: {ex.Message}", isAlert: true)
+                        string.Format(
+                            GetResourceString("TxtDownloadFakenvapiErrorFormat", "Failed to download Fakenvapi v{0}: {1}"),
+                            configuredFakenvapi ?? "", UserErrorFormatter.Describe(ex)), isAlert: true)
                         .ShowDialog<bool>(this);
                     installFakenvapi = false;
                 }
             }
 
             // Resolve the configured default profile (null = built-in default → no .ini written)
-            var profileService = new ProfileManagementService();
+            var profileService = AppServices.Profiles;
             var defaultProfileName = _componentService.Config.DefaultProfileName ?? OptiScalerProfile.BuiltInDefaultName;
             OptiScalerProfile? defaultProfile = null;
             if (!string.Equals(defaultProfileName, OptiScalerProfile.BuiltInDefaultName, StringComparison.OrdinalIgnoreCase))
@@ -1110,29 +1138,25 @@ namespace OptiscalerClient.Views
             // whole file-copy/hash install step below, which looks stuck.
             ShowToast(string.Format(GetResourceString("TxtExtractingFormat", "Extracting and installing v{0}..."), versionToInstall), showProgress: true, progressPercent: null);
 
-            string? resolvedGameDir = null;
-            await Task.Run(() =>
-            {
-                resolvedGameDir = installService.InstallOptiScaler(
-                    selectedGame,
-                    optiCacheDir,
-                    injectionMethod,
-                    installFakenvapi: installFakenvapi,
-                    fakenvapiCachePath: fakeCacheDir,
-                    installNukemFG: installNukemFG,
-                    nukemFGCachePath: nukemCacheDir,
-                    optiscalerVersion: versionToInstall,
-                    profile: defaultProfile,
-                    isRdna4: isRdna4, isRdna2: isRdna2,
-                    installStreamline: installStreamline,
-                    streamlineCachePath: streamlineCacheDir,
-                    ensureFakenvapiIfMissing: isNightlyChannel,
-                    installDlssEnabler: mfgWithEnabler,
-                    dlssEnablerCachePath: quickInstallDlssEnablerCacheDir,
-                    gpu: preferredGpuForFsr4,
-                    dxgiSpoofing: _componentService.Config.DefaultDxgiSpoofing ?? "auto"
-                );
-            });
+            var resolvedGameDir = await installService.InstallOptiScalerAsync(
+                selectedGame,
+                optiCacheDir,
+                injectionMethod,
+                installFakenvapi: installFakenvapi,
+                fakenvapiCachePath: fakeCacheDir,
+                installNukemFG: installNukemFG,
+                nukemFGCachePath: nukemCacheDir,
+                optiscalerVersion: versionToInstall,
+                profile: defaultProfile,
+                isRdna4: isRdna4, isRdna2: isRdna2,
+                installStreamline: installStreamline,
+                streamlineCachePath: streamlineCacheDir,
+                ensureFakenvapiIfMissing: isNightlyChannel,
+                installDlssEnabler: mfgWithEnabler,
+                dlssEnablerCachePath: quickInstallDlssEnablerCacheDir,
+                gpu: preferredGpuForFsr4,
+                dxgiSpoofing: _componentService.Config.DefaultDxgiSpoofing ?? "auto"
+            );
 
             return new QuickInstallResult
             {

@@ -1,17 +1,20 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using OptiscalerClient.Services;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
 using System.Text;
+
+using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views
 {
-    public partial class DebugWindow : Window
+    /// <summary>
+    /// In-app log viewer. It is a consumer/sink of <see cref="AppLogger.Shared"/> rather than a
+    /// logging hub: entries already pass through masking, debug output and the rotating file. The
+    /// static <see cref="Log(string)"/> overloads are kept as thin legacy adapters forwarding to
+    /// the unified logger.
+    /// </summary>
+    public partial class DebugWindow : Window, ILogSink
     {
         private const int MaxLogLines = 2000;
         private readonly StringBuilder _logContent = new StringBuilder();
@@ -30,8 +33,13 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             _instance = this;
 
-            this.Closed += (s, e) => _instance = null;
+            this.Closed += (s, e) =>
+            {
+                AppLogger.Shared.RemoveSink(this);
+                if (ReferenceEquals(_instance, this)) _instance = null;
+            };
 
+            AppLogger.Shared.AddSink(this);
             Log("Debug Window Initialized");
         }
 
@@ -44,48 +52,51 @@ namespace OptiscalerClient.Views
             AvaloniaXamlLoader.Load(this);
         }
 
-        public static void Log(string message)
-        {
-            if (_instance == null) return;
+        /// <summary>Legacy adapter; forwards to the unified logger.</summary>
+        public static void Log(string message) => AppLogger.Shared.Info(message);
 
+        /// <summary>Legacy lazy adapter; forwards to the unified logger.</summary>
+        public static void Log(Func<string> messageFactory) =>
+            AppLogger.Shared.Log(LogLevel.Info, messageFactory);
+
+        public void Write(LogEntry entry)
+        {
             Dispatcher.UIThread.Post(() =>
             {
-                var txtLogs = _instance.FindControl<SelectableTextBlock>("TxtLogs");
-                var scroll = _instance.FindControl<ScrollViewer>("LogScrollViewer");
-
-                if (txtLogs != null)
-                {
-                    string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
-                    string line = $"[{timestamp}] {message}{Environment.NewLine}";
-                    _instance._logContent.Append(line);
-                    _instance._lineLengths.Enqueue(line.Length);
-
-                    while (_instance._lineLengths.Count > MaxLogLines)
-                    {
-                        var trimLength = _instance._lineLengths.Dequeue();
-                        if (_instance._logContent.Length >= trimLength)
-                        {
-                            _instance._logContent.Remove(0, trimLength);
-                        }
-                        else
-                        {
-                            _instance._logContent.Clear();
-                            _instance._lineLengths.Clear();
-                            break;
-                        }
-                    }
-
-                    txtLogs.Text = _instance._logContent.ToString();
-
-                    if (scroll != null) scroll.ScrollToEnd();
-                }
+                // The window may have closed (or been replaced) before this queued callback ran.
+                if (!ReferenceEquals(_instance, this)) return;
+                AppendLine(entry.FormatCompact());
             });
         }
 
-        public static void Log(Func<string> messageFactory)
+        private void AppendLine(string line)
         {
-            if (_instance == null) return;
-            Log(messageFactory());
+            var txtLogs = this.FindControl<SelectableTextBlock>("TxtLogs");
+            var scroll = this.FindControl<ScrollViewer>("LogScrollViewer");
+            if (txtLogs == null) return;
+
+            var formatted = line + Environment.NewLine;
+            _logContent.Append(formatted);
+            _lineLengths.Enqueue(formatted.Length);
+
+            while (_lineLengths.Count > MaxLogLines)
+            {
+                var trimLength = _lineLengths.Dequeue();
+                if (_logContent.Length >= trimLength)
+                {
+                    _logContent.Remove(0, trimLength);
+                }
+                else
+                {
+                    _logContent.Clear();
+                    _lineLengths.Clear();
+                    break;
+                }
+            }
+
+            txtLogs.Text = _logContent.ToString();
+
+            if (scroll != null) scroll.ScrollToEnd();
         }
 
         private void ChkManageResizable_Changed(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -93,7 +104,7 @@ namespace OptiscalerClient.Views
             MakeManageWindowResizable = (sender as CheckBox)?.IsChecked == true;
         }
 
-                private void BtnClear_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        private void BtnClear_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
             _logContent.Clear();
             _lineLengths.Clear();
@@ -105,11 +116,21 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var topLevel = TopLevel.GetTopLevel(this);
-                if (topLevel?.Clipboard != null)
-                    await topLevel.Clipboard.SetTextAsync(_logContent.ToString());
+                try
+                {
+                    var topLevel = TopLevel.GetTopLevel(this);
+                    if (topLevel?.Clipboard != null)
+                        await topLevel.Clipboard.SetTextAsync(_logContent.ToString());
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Shared.Warn($"Clipboard copy failed: {ex.Message}", "DebugWindow");
+                }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[DebugWindow] Clipboard copy failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnCopy_Click));
+            }
         }
 
         private void BtnOpenCacheFolder_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

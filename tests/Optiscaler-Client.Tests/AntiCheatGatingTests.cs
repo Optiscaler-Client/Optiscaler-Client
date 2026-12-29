@@ -11,23 +11,11 @@ namespace OptiscalerClient.Tests;
 /// </summary>
 public sealed class AntiCheatGatingTests : IDisposable
 {
-    private readonly HashSet<string> _tempDirs = new(StringComparer.Ordinal);
+    private readonly TempDirectoryFixture _fixture = new("anticheat-tests");
 
-    private string NewGameDir()
-    {
-        var dir = TestAppEnvironment.NewGameDir("anticheat");
-        Directory.CreateDirectory(dir);
-        _tempDirs.Add(dir);
-        return dir;
-    }
+    private string NewGameDir() => _fixture.NewDir("game");
 
-    public void Dispose()
-    {
-        foreach (var dir in _tempDirs)
-        {
-            try { Directory.Delete(dir, recursive: true); } catch { }
-        }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     [Fact]
     public void DetectCapabilities_DisablesFrameGenerationWhenSteamScriptDeclaresAntiCheat()

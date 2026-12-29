@@ -1,10 +1,10 @@
-using System.Collections.Generic;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using OptiscalerClient.Services;
+
+using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views;
 
@@ -26,9 +26,7 @@ public partial class DlssNrLinuxWrapperRunnerPickerWindow : Window
     {
         Owner = owner;
 
-        var titleBar = this.FindControl<Border>("TitleBar");
-        if (titleBar != null)
-            titleBar.PointerPressed += (_, e) => BeginMoveDrag(e);
+        DialogChromeHelper.AttachTitleBarDrag(this);
 
         var list = this.FindControl<ListBox>("LstRunners")!;
         foreach (var runner in runners.OrderByDescending(r => r.Compatible))
@@ -70,18 +68,25 @@ public partial class DlssNrLinuxWrapperRunnerPickerWindow : Window
 
     private async void BtnBrowse_Click(object? sender, RoutedEventArgs e)
     {
-        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        try
         {
-            Title = GetResourceString("TxtSetupNrLinuxWrapperRunnerBrowseTitle", "Select the Wine/Proton runner folder"),
-            AllowMultiple = false,
-        });
-        if (folders.Count == 0) return;
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = GetResourceString("TxtSetupNrLinuxWrapperRunnerBrowseTitle", "Select the Wine/Proton runner folder"),
+                AllowMultiple = false,
+            });
+            if (folders.Count == 0) return;
 
-        var path = folders[0].Path.IsAbsoluteUri ? folders[0].Path.LocalPath : folders[0].TryGetLocalPath();
-        if (string.IsNullOrEmpty(path)) return;
+            var path = folders[0].Path.IsAbsoluteUri ? folders[0].Path.LocalPath : folders[0].TryGetLocalPath();
+            if (string.IsNullOrEmpty(path)) return;
 
-        SelectedPath = path;
-        Close(true);
+            SelectedPath = path;
+            Close(true);
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(BtnBrowse_Click));
+        }
     }
 
     private void BtnClose_Click(object? sender, RoutedEventArgs e) => Close(false);

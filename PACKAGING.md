@@ -10,12 +10,79 @@ produces for its own version.
 | `dist/OptiscalerClient-<version>-win-x64.zip`, `-linux-x64.zip`, `-linux-arm64.zip` and Linux `.tar.gz` | `.github/workflows/release.yml` | csproj `<Version>` |
 | `dist/OptiscalerClient-<version>-x86_64.AppImage` | `packaging/appimage/build.sh` | csproj `<Version>` |
 | `dist/OptiscalerClient-<version>-x86_64.flatpak` | `packaging/flatpak/build.sh` | csproj `<Version>` |
+| `dist/sbom.cdx.json` | `.github/workflows/release.yml` (`package` job) | csproj `<Version>` |
+| `dist/nuget-packages.txt` | `.github/workflows/release.yml` (`package` job) | csproj `<Version>` |
+| `dist/SHA256SUMS` and `dist/SHA256SUMS.sigstore.json` | `.github/workflows/release.yml` (`package` + `release` jobs) | release tag |
 | AUR `optiscaler-client-bin` | `packaging/aur/PKGBUILD` (manual) | `pkgver` |
 | Flathub submission | `packaging/flatpak/flathub/*.yml` (manual) | source `tag` |
 | Nix package | `flake.nix` + `flake.lock` | `packages.default.version` |
 
-`SHA256SUMS` is still generated from the contents of `dist/` and uploaded alongside
-the artifacts; the release job publishes the same `dist/*` set as before.
+`SHA256SUMS` is generated inside `dist/` and uploaded together with the artifacts.
+The `package` job checksums the archives, AppImage and SBOM before uploading `dist`;
+the `release` job then merges the Flatpak bundle, recomputes `SHA256SUMS` and its
+Sigstore signature over the complete final asset set, and publishes every file in
+`dist/*` alongside the generated release notes.
+
+## SBOM
+
+Every release ships `dist/sbom.cdx.json`, a CycloneDX JSON SBOM generated from
+`OptiscalerClient.csproj` with the `CycloneDX` .NET tool. It covers direct and
+transitive NuGet dependencies. The plain output of
+`dotnet list OptiscalerClient.csproj package --include-transitive` is captured as
+`dist/nuget-packages.txt`. Both files are included in `SHA256SUMS` and in the
+GitHub build provenance attestation.
+
+## Release verification
+
+`dist/SHA256SUMS` lists every published artifact except itself and its signature.
+`dist/SHA256SUMS.sigstore.json` is a Sigstore keyless signature over `SHA256SUMS`,
+created by cosign from the GitHub Actions OIDC identity
+(`https://github.com/Optiscaler-Client/Optiscaler-Client/.github/workflows/release.yml@refs/heads/*`,
+issuer `https://token.actions.githubusercontent.com`). The `release` job also
+attests every file in `dist/*` with `actions/attest-build-provenance`.
+
+Download all release assets into one clean directory and verify manually:
+
+```bash
+sha256sum -c SHA256SUMS
+
+cosign verify-blob \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/Optiscaler-Client/Optiscaler-Client/\.github/workflows/release\.yml@refs/(heads|tags)/.*$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  SHA256SUMS
+
+for asset in OptiscalerClient-*; do
+  gh attestation verify "$asset" --repo Optiscaler-Client/Optiscaler-Client
+done
+```
+
+Or run the bundled helper, which downloads the assets, runs all three checks and
+verifies provenance for every file in the directory:
+
+```bash
+# Download a tag (a bare version is normalized to OptiscalerClient-<version>)
+scripts/verify-release.sh 1.2.0
+
+# Download into a specific directory
+scripts/verify-release.sh --tag OptiscalerClient-1.2.0 --dir ./release-assets
+
+# Verify assets already downloaded into a directory
+scripts/verify-release.sh --dir ./release-assets
+```
+
+`scripts/verify-release.sh --help` lists all options. It requires `gh`, `cosign` and
+`sha256sum` on `PATH`.
+
+## Windows Authenticode signing (optional)
+
+Windows release executables are Authenticode-signed when the repository has both
+`WINDOWS_CERTIFICATE_BASE64` (base64-encoded PKCS#12 `.pfx`) and
+`WINDOWS_CERTIFICATE_PASSWORD` configured as Actions secrets. The `publish` job
+signs the win-x64 executable on Linux with `osslsigncode`, including a DigiCert
+timestamp, before it is archived and uploaded. When either secret is missing the
+signing step logs a notice and is skipped, so releases continue to work with an
+unsigned executable.
 
 ## Publish-directory guard
 

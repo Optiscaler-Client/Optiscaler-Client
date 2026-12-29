@@ -1,57 +1,29 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using System.Collections.ObjectModel;
 using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
 using OptiscalerClient.Views.Presentation;
 using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 namespace OptiscalerClient.Views
 {
     public partial class MainWindow : Window, IGamepadInputHost
     {
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
-        private readonly GameScannerService _scannerService;
-        private readonly GamePersistenceService _persistenceService;
+        private IViewServices _viewServices = AppViewServices.Default;
+        private GameScannerService _scannerService => _viewServices.Scanner;
+        private GamePersistenceService _persistenceService => _viewServices.Persistence;
         private ObservableCollection<Game> _games;
         private List<Game> _allGames = new List<Game>();
         private readonly ComponentManagementService _componentService;
@@ -66,14 +38,15 @@ namespace OptiscalerClient.Views
         private readonly Dictionary<Button, double> _quickInstallDotPhases = new();
         private readonly Dictionary<Button, double> _quickInstallOriginalMinWidths = new();
         private readonly CancellationTokenSource _windowLifetimeCts = new();
+        private bool _suppressConfigSaveOnClose;
         // Started as soon as the window loads so it runs alongside the very first scan; awaited
         // after that scan finishes (see the first-run branch below) so the game list's compatibility
         // badges are available immediately instead of racing an unawaited background refresh.
         private Task? _compatibilityRefreshTask;
 
-        private readonly GameAnalyzerService _analyzerService = new();
+        private GameAnalyzerService _analyzerService => _viewServices.Analyzer;
         private GameMetadataService _metadataService = null!;
-        private readonly HelpPageService _helpPageService = new();
+        private HelpPageService _helpPageService => _viewServices.HelpPages;
         private GamepadNavigationHelper? _gamepadHelper;
 
         GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
@@ -296,25 +269,30 @@ namespace OptiscalerClient.Views
         /// Test-only constructor. Injects a custom <see cref="IGpuDetectionService"/> instead
         /// of the platform-default one so unit/headless tests can run without real hardware.
         /// </summary>
-        internal MainWindow(IGpuDetectionService? gpuService) : this(gpuService, null)
+        internal MainWindow(IGpuDetectionService? gpuService) : this(gpuService, null, null)
         {
         }
 
-        public MainWindow() : this(null, null)
+        /// <summary>Test/DI constructor: inject both the service bundle and a GPU detector.</summary>
+        internal MainWindow(IViewServices viewServices, IGpuDetectionService? gpuService = null)
+            : this(gpuService, null, viewServices)
         {
         }
 
-        private MainWindow(IGpuDetectionService? injectedGpuService, object? _)
+        public MainWindow() : this(null, null, null)
         {
+        }
+
+        private MainWindow(IGpuDetectionService? injectedGpuService, object? _, IViewServices? viewServices)
+        {
+            if (viewServices != null) _viewServices = viewServices;
             InitializeComponent();
             ViewNameScopeBridge.Install(this); // Expose extracted view control names to gamepad navigation.
-            Navigation = new NavigationService(ApplyView);
+            Navigation = _viewServices.CreateNavigationService(ApplyView);
             InitializeChrome();
             InitializeOsk();
-            _scannerService = new GameScannerService();
-            _persistenceService = new GamePersistenceService();
-            _componentService = AppServices.Components;
-            _metadataService = new GameMetadataService(_componentService, AppServices.NetworkClientFactory, AppServices.Diagnostics);
+            _componentService = _viewServices.Components;
+            _metadataService = _viewServices.CreateMetadataService();
             App.ChangeLanguage(_componentService.Config.Language);
             _gpuService = injectedGpuService ?? PlatformServiceFactory.CreateGpuDetectionService()!;
             _games = new ObservableCollection<Game>();
@@ -328,8 +306,8 @@ namespace OptiscalerClient.Views
             }
 
             _componentService.OnStatusChanged += ComponentStatusChanged;
-            CompatibilityListService.RefreshStarted += CompatibilityListService_RefreshStarted;
-            CompatibilityListService.RefreshCompleted += CompatibilityListService_RefreshCompleted;
+            _viewServices.CompatibilityList.RefreshStarted += CompatibilityListService_RefreshStarted;
+            _viewServices.CompatibilityList.RefreshCompleted += CompatibilityListService_RefreshCompleted;
             this.Loaded += MainWindow_Loaded;
             this.Closed += MainWindow_Closed;
 
@@ -338,7 +316,7 @@ namespace OptiscalerClient.Views
 
             // Handle window state changes
             this.PropertyChanged += MainWindow_PropertyChanged;
-            this.PositionChanged += (s, e) => SaveWindowState();
+            this.PositionChanged += (s, e) => ScheduleWindowStateSave();
             this.SizeChanged += MainWindow_SizeChanged;
             this.KeyDown += HandleEditorKeyCapture;
             this.AddHandler(InputElement.PointerMovedEvent, MainWindow_PointerMoved, handledEventsToo: true);
@@ -351,13 +329,16 @@ namespace OptiscalerClient.Views
 
         private void MainWindow_Closed(object? sender, EventArgs e)
         {
-            // Save final window state before closing
+            // Save final window state before closing, unless the user cleared app settings
+            // in this session (clearing deletes config.json/ui-state.json and closes the app;
+            // writing them back here would silently undo that reset).
             SaveWindowState();
 
-            CompatibilityListService.RefreshStarted -= CompatibilityListService_RefreshStarted;
-            CompatibilityListService.RefreshCompleted -= CompatibilityListService_RefreshCompleted;
+            _viewServices.CompatibilityList.RefreshStarted -= CompatibilityListService_RefreshStarted;
+            _viewServices.CompatibilityList.RefreshCompleted -= CompatibilityListService_RefreshCompleted;
 
             this.RemoveHandler(InputElement.PointerMovedEvent, MainWindow_PointerMoved);
+            _metadataService?.Dispose();
 
             if (_gamepadHelper != null)
             {
@@ -380,130 +361,137 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                _gameListScrollViewer = this.FindControl<ScrollViewer>("GameListScrollViewer");
-                _gameGridScrollViewer = this.FindControl<ScrollViewer>("GameGridScrollViewer");
-                _lstGames = this.FindControl<ListBox>("LstGames");
-                _lstGamesGrid = this.FindControl<ListBox>("LstGamesGrid");
-                if (_lstGames != null) _lstGames.ContainerPrepared += GameContainer_FavoriteIconPrepared;
-                if (_lstGamesGrid != null) _lstGamesGrid.ContainerPrepared += GameContainer_FavoriteIconPrepared;
-                // A touch tap anywhere outside the card whose actions were revealed by touch hides them.
-                AddHandler(Gestures.TappedEvent, MainWindow_TouchTappedOutsideGridCard, handledEventsToo: true);
-                _btnScan = this.FindControl<Button>("BtnScan");
-                _btnViewList = this.FindControl<Button>("BtnViewList");
-                _btnViewGrid = this.FindControl<Button>("BtnViewGrid");
-                _btnEditMode = this.FindControl<Button>("BtnEditMode");
-                _editModeBanner = this.FindControl<Border>("EditModeBanner");
-                _dragGhostCanvas = this.FindControl<Canvas>("DragGhostCanvas");
-                _overlayScanning = this.FindControl<Grid>("OverlayScanning");
-                _overlayLoading = this.FindControl<Grid>("OverlayLoading");
-                _txtSearch = this.FindControl<TextBox>("TxtSearch");
-                _txtSearchPlaceholder = this.FindControl<TextBlock>("TxtSearchPlaceholder");
-                _txtGpuInfo = this.FindControl<TextBlock>("TxtGpuInfo");
-                _txtGamepadIcon = this.FindControl<Avalonia.Controls.Shapes.Path>("TxtGamepadIcon");
-                _gamesHeaderGrid = this.FindControl<Grid>("GamesHeaderGrid");
-                _pnlHeaderActions = this.FindControl<WrapPanel>("PnlHeaderActions");
-                _pnlHeaderBadges = this.FindControl<WrapPanel>("PnlHeaderBadges");
-                _gamesSearchGrid = this.FindControl<Grid>("GamesSearchGrid");
-                _pnlNoUpscalersFound = this.FindControl<Border>("PnlNoUpscalersFound");
-                _pnlEmptyLibrary = this.FindControl<Border>("PnlEmptyLibrary");
-                _chkHideNoUpscaler = this.FindControl<CheckBox>("ChkHideNoUpscaler");
-                _chkOnlyInstalled = this.FindControl<CheckBox>("ChkOnlyInstalled");
-                _chkOnlyFavorites = this.FindControl<CheckBox>("ChkOnlyFavorites");
-                UpdateGamesHeaderLayout();
-
-                if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = _componentService.Config.HideGamesWithoutUpscaler;
-                if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = _componentService.Config.ShowOnlyInstalled;
-                if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = _componentService.Config.ShowOnlyFavorites;
-
-                if (_lstGames != null) _lstGames.ItemsSource = _games;
-                if (_lstGamesGrid != null) _lstGamesGrid.ItemsSource = _games;
-
-                _isGridView = _componentService.Config.PreferGridView;
-                ApplyGameViewMode();
-
-                _bdToast = this.FindControl<Border>("BdToast");
-                _prgToast = this.FindControl<ProgressBar>("PrgToast");
-                _txtToastMessage = this.FindControl<TextBlock>("TxtToastMessage");
-                _txtToastIcon = this.FindControl<TextBlock>("TxtToastIcon");
-                _bdToastSecondary = this.FindControl<Border>("BdToastSecondary");
-                _txtToastSecondaryMessage = this.FindControl<TextBlock>("TxtToastSecondaryMessage");
-
-                bool hadSavedGames = LoadSavedGames(_windowLifetimeCts.Token);
-                UpdateEmptyLibraryState();
-                _ = LoadGpuInfoAsync();
-                _compatibilityRefreshTask = RefreshCompatibilityListOnStartupAsync();
-                if (CompatibilityListService.IsRefreshInProgress)
+                try
                 {
-                    CompatibilityListService_RefreshStarted(null, EventArgs.Empty);
-                }
-                _ = ScheduleStartupUpdatesAsync(_windowLifetimeCts.Token);
+                    _gameListScrollViewer = this.FindControl<ScrollViewer>("GameListScrollViewer");
+                    _gameGridScrollViewer = this.FindControl<ScrollViewer>("GameGridScrollViewer");
+                    _lstGames = this.FindControl<ListBox>("LstGames");
+                    _lstGamesGrid = this.FindControl<ListBox>("LstGamesGrid");
+                    if (_lstGames != null) _lstGames.ContainerPrepared += GameContainer_FavoriteIconPrepared;
+                    if (_lstGamesGrid != null) _lstGamesGrid.ContainerPrepared += GameContainer_FavoriteIconPrepared;
+                    // A touch tap anywhere outside the card whose actions were revealed by touch hides them.
+                    AddHandler(Gestures.TappedEvent, MainWindow_TouchTappedOutsideGridCard, handledEventsToo: true);
+                    _btnScan = this.FindControl<Button>("BtnScan");
+                    _btnViewList = this.FindControl<Button>("BtnViewList");
+                    _btnViewGrid = this.FindControl<Button>("BtnViewGrid");
+                    _btnEditMode = this.FindControl<Button>("BtnEditMode");
+                    _editModeBanner = this.FindControl<Border>("EditModeBanner");
+                    _dragGhostCanvas = this.FindControl<Canvas>("DragGhostCanvas");
+                    _overlayScanning = this.FindControl<Grid>("OverlayScanning");
+                    _overlayLoading = this.FindControl<Grid>("OverlayLoading");
+                    _txtSearch = this.FindControl<TextBox>("TxtSearch");
+                    _txtSearchPlaceholder = this.FindControl<TextBlock>("TxtSearchPlaceholder");
+                    _txtGpuInfo = this.FindControl<TextBlock>("TxtGpuInfo");
+                    _txtGamepadIcon = this.FindControl<Avalonia.Controls.Shapes.Path>("TxtGamepadIcon");
+                    _gamesHeaderGrid = this.FindControl<Grid>("GamesHeaderGrid");
+                    _pnlHeaderActions = this.FindControl<WrapPanel>("PnlHeaderActions");
+                    _pnlHeaderBadges = this.FindControl<WrapPanel>("PnlHeaderBadges");
+                    _gamesSearchGrid = this.FindControl<Grid>("GamesSearchGrid");
+                    _pnlNoUpscalersFound = this.FindControl<Border>("PnlNoUpscalersFound");
+                    _pnlEmptyLibrary = this.FindControl<Border>("PnlEmptyLibrary");
+                    _chkHideNoUpscaler = this.FindControl<CheckBox>("ChkHideNoUpscaler");
+                    _chkOnlyInstalled = this.FindControl<CheckBox>("ChkOnlyInstalled");
+                    _chkOnlyFavorites = this.FindControl<CheckBox>("ChkOnlyFavorites");
+                    UpdateGamesHeaderLayout();
 
-                var linuxNotice = this.FindControl<Border>("LinuxNotice");
-                if (linuxNotice != null)
-                    linuxNotice.IsVisible = _platform.IsLinux();
+                    if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = _componentService.Config.HideGamesWithoutUpscaler;
+                    if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = _componentService.Config.ShowOnlyInstalled;
+                    if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = _componentService.Config.ShowOnlyFavorites;
 
-                UpdateAnimationsState(_componentService.Config.AnimationsEnabled);
+                    if (_lstGames != null) _lstGames.ItemsSource = _games;
+                    if (_lstGamesGrid != null) _lstGamesGrid.ItemsSource = _games;
 
-                var gamepadService = PlatformServiceFactory.CreateGamepadDetectionService();
-                _gamepadHelper = new GamepadNavigationHelper(this, gamepadService);
-                _gamepadHelper.GamepadConnectionChanged += GamepadHelper_GamepadConnectionChanged;
-                _gamepadHelper.GamepadActivity += GamepadHelper_GamepadActivity;
+                    _isGridView = _componentService.Config.PreferGridView;
+                    ApplyGameViewMode();
 
-                // Show welcome/changelog popup when the app version changes (or on first run)
-                if (_componentService.Config.LastSeenAppVersion != App.AppVersion)
-                {
-                    DebugWindow.Log($"[Startup] Showing welcome/changelog popup (LastSeenAppVersion={_componentService.Config.LastSeenAppVersion ?? "none"}, current={App.AppVersion}).");
-                    var welcome = new WelcomeWindow(this);
-                    await welcome.ShowDialog(this);
-                    _componentService.Config.LastSeenAppVersion = App.AppVersion;
-                    _componentService.SaveConfiguration();
-                }
+                    _bdToast = this.FindControl<Border>("BdToast");
+                    _prgToast = this.FindControl<ProgressBar>("PrgToast");
+                    _txtToastMessage = this.FindControl<TextBlock>("TxtToastMessage");
+                    _txtToastIcon = this.FindControl<TextBlock>("TxtToastIcon");
+                    _bdToastSecondary = this.FindControl<Border>("BdToastSecondary");
+                    _txtToastSecondaryMessage = this.FindControl<TextBlock>("TxtToastSecondaryMessage");
 
-                if (_componentService.Config.ForcedSoftwareRenderingActive && !_componentService.Config.NotifiedAboutSoftwareRendering)
-                {
-                    var title = GetResourceString("TxtSoftwareRenderingNoticeTitle", "Rendering Mode Changed");
-                    var msg = GetResourceString("TxtSoftwareRenderingNoticeMessage", "The program has switched to software rendering mode due to multiple recurring crashes.\n\nYou can return to hardware rendering (recommended) from Settings.");
-                    await new ConfirmDialog(this, title, msg, isAlert: true).ShowDialog<bool>(this);
-                    _componentService.Config.NotifiedAboutSoftwareRendering = true;
-                    _componentService.SaveConfiguration();
-                }
-
-                // Before the initial scan prompt, so first-time users see the tour before scanning.
-                await ShowQuickTourIfNeededAsync();
-
-                if (!hadSavedGames)
-                {
-                    if (_componentService.Config.HasCompletedInitialScan)
+                    bool hadSavedGames = LoadSavedGames(_windowLifetimeCts.Token);
+                    UpdateEmptyLibraryState();
+                    SafeFireAndForget.Run(() => LoadGpuInfoAsync(), context: nameof(MainWindow_Loaded));
+                    _compatibilityRefreshTask = RefreshCompatibilityListOnStartupAsync();
+                    if (_viewServices.CompatibilityList.IsRefreshInProgress)
                     {
-                        _componentService.Config.HasCompletedInitialScan = false;
+                        CompatibilityListService_RefreshStarted(null, EventArgs.Empty);
+                    }
+                    SafeFireAndForget.Run(() => ScheduleStartupUpdatesAsync(_windowLifetimeCts.Token), context: nameof(MainWindow_Loaded));
+
+                    var linuxNotice = this.FindControl<Border>("LinuxNotice");
+                    if (linuxNotice != null)
+                        linuxNotice.IsVisible = _platform.IsLinux();
+
+                    UpdateAnimationsState(_componentService.Config.AnimationsEnabled);
+
+                    var gamepadService = PlatformServiceFactory.CreateGamepadDetectionService();
+                    _gamepadHelper = new GamepadNavigationHelper(this, gamepadService);
+                    _gamepadHelper.GamepadConnectionChanged += GamepadHelper_GamepadConnectionChanged;
+                    _gamepadHelper.GamepadActivity += GamepadHelper_GamepadActivity;
+
+                    // Show welcome/changelog popup when the app version changes (or on first run)
+                    if (_componentService.Config.LastSeenAppVersion != App.AppVersion)
+                    {
+                        DebugWindow.Log($"[Startup] Showing welcome/changelog popup (LastSeenAppVersion={_componentService.Config.LastSeenAppVersion ?? "none"}, current={App.AppVersion}).");
+                        var welcome = new WelcomeWindow(this);
+                        await welcome.ShowDialog(this);
+                        _componentService.Config.LastSeenAppVersion = App.AppVersion;
                         _componentService.SaveConfiguration();
                     }
 
-                    DebugWindow.Log("[Startup] No saved games found — showing initial scan source prompt.");
-                    var prompt = new InitialScanPromptWindow(this, _componentService, isFirstTime: true);
-                    var options = await prompt.ShowDialog<InitialScanOptions?>(this);
-                    if (options != null)
+                    if (_componentService.Config.ForcedSoftwareRenderingActive && !_componentService.Config.NotifiedAboutSoftwareRendering)
                     {
-                        _componentService.Config.ScanSources = options.ScanSources;
-                        _componentService.Config.ScanDriveRoots = options.DriveRoots;
-                        _componentService.Config.HasCompletedInitialScan = true;
+                        var title = GetResourceString("TxtSoftwareRenderingNoticeTitle", "Rendering Mode Changed");
+                        var msg = GetResourceString("TxtSoftwareRenderingNoticeMessage", "The program has switched to software rendering mode due to multiple recurring crashes.\n\nYou can return to hardware rendering (recommended) from Settings.");
+                        await new ConfirmDialog(this, title, msg, isAlert: true).ShowDialog<bool>(this);
+                        _componentService.Config.NotifiedAboutSoftwareRendering = true;
                         _componentService.SaveConfiguration();
-                        await RunScanAsync(options.UpscalerFilter);
-
-                        // Make sure the Compatibility List has finished loading once the very
-                        // first scan completes, so the freshly-listed games get their compatibility
-                        // badges right away instead of waiting on the unrelated background refresh.
-                        if (_compatibilityRefreshTask != null) await _compatibilityRefreshTask;
                     }
 
-                    // Never auto-scan on startup when there are no cached games.
-                    return;
-                }
+                    // Before the initial scan prompt, so first-time users see the tour before scanning.
+                    await ShowQuickTourIfNeededAsync();
 
-                // If there are cached games, do not auto-scan on startup.
-                // Scans should only run when the user explicitly clicks Scan Games.
+                    if (!hadSavedGames)
+                    {
+                        if (_componentService.Config.HasCompletedInitialScan)
+                        {
+                            _componentService.Config.HasCompletedInitialScan = false;
+                            _componentService.SaveConfiguration();
+                        }
+
+                        DebugWindow.Log("[Startup] No saved games found — showing initial scan source prompt.");
+                        var prompt = new InitialScanPromptWindow(this, _componentService, isFirstTime: true);
+                        var options = await prompt.ShowDialog<InitialScanOptions?>(this);
+                        if (options != null)
+                        {
+                            _componentService.Config.ScanSources = options.ScanSources;
+                            _componentService.Config.ScanDriveRoots = options.DriveRoots;
+                            _componentService.Config.HasCompletedInitialScan = true;
+                            _componentService.SaveConfiguration();
+                            await RunScanAsync(options.UpscalerFilter);
+
+                            // Make sure the Compatibility List has finished loading once the very
+                            // first scan completes, so the freshly-listed games get their compatibility
+                            // badges right away instead of waiting on the unrelated background refresh.
+                            if (_compatibilityRefreshTask != null) await _compatibilityRefreshTask;
+                        }
+
+                        // Never auto-scan on startup when there are no cached games.
+                        return;
+                    }
+
+                    // If there are cached games, do not auto-scan on startup.
+                    // Scans should only run when the user explicitly clicks Scan Games.
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Loaded handler failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Loaded handler failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(MainWindow_Loaded));
+            }
         }
 
         private async Task ShowQuickTourIfNeededAsync()

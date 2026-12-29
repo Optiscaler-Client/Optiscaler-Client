@@ -6,7 +6,7 @@ namespace OptiscalerClient.Tests;
 
 public class GpuSelectionHelperTests
 {
-    private static GpuInfo Gpu(GpuVendor vendor, string name) => new() { Vendor = vendor, Name = name };
+    private static GpuInfo Gpu(GpuVendor vendor, string name) => TestModelFactories.Gpu(vendor, name);
 
     private sealed class FakeGpuService : IGpuDetectionService
     {

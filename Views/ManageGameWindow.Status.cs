@@ -1,31 +1,13 @@
 // Phase 3 presentation split: ManageGameWindow member group.
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
-using OptiscalerClient.Models;
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using Avalonia.Controls.Shapes;
-
-using Avalonia.Layout;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Input;
-using Avalonia.VisualTree;
 
 
 namespace OptiscalerClient.Views
@@ -366,7 +348,7 @@ namespace OptiscalerClient.Views
             if (lstComponents != null) lstComponents.ItemsSource = components;
 
             if (_game.IsOptiscalerInstalled)
-                _ = AppendFsrRuntimeEntryAsync(components, fsrDiskVersion);
+                SafeFireAndForget.Run(() => AppendFsrRuntimeEntryAsync(components, fsrDiskVersion), context: nameof(LoadComponents));
         }
 
         /// <summary>
@@ -404,10 +386,8 @@ namespace OptiscalerClient.Views
             if (_fsrVersionMap != null) return _fsrVersionMap;
             try
             {
-                var path = System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "configs", "fsr_version_map.json");
-                if (File.Exists(path))
+                if (AssetConfigLoader.Instance.TryRead("fsr_version_map.json", out var json))
                 {
-                    var json = File.ReadAllText(path);
                     _fsrVersionMap = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)
                                      ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 }
@@ -424,10 +404,8 @@ namespace OptiscalerClient.Views
             if (_dlssVersionMap != null) return _dlssVersionMap;
             try
             {
-                var path = System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "configs", "dlss_version_map.json");
-                if (File.Exists(path))
+                if (AssetConfigLoader.Instance.TryRead("dlss_version_map.json", out var json))
                 {
-                    var json = File.ReadAllText(path);
                     _dlssVersionMap = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)
                                       ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 }
@@ -444,10 +422,8 @@ namespace OptiscalerClient.Views
             if (_xessVersionMap != null) return _xessVersionMap;
             try
             {
-                var path = System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "configs", "xess_version_map.json");
-                if (File.Exists(path))
+                if (AssetConfigLoader.Instance.TryRead("xess_version_map.json", out var json))
                 {
-                    var json = File.ReadAllText(path);
                     _xessVersionMap = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)
                                       ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 }

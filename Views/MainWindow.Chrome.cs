@@ -1,6 +1,5 @@
-using System;
-using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -26,6 +25,7 @@ namespace OptiscalerClient.Views
         private PathIcon? _iconWindowMaximize;
         private PathIcon? _iconWindowRestore;
         private IDisposable? _maximizeTipBinding;
+        private IDisposable? _maximizeNameBinding;
 
         private void InitializeChrome()
         {
@@ -133,6 +133,9 @@ namespace OptiscalerClient.Views
             {
                 _maximizeTipBinding?.Dispose();
                 _maximizeTipBinding = _btnWindowMaximize.Bind(ToolTip.TipProperty,
+                    this.GetResourceObservable(maximized ? "TxtWindowRestore" : "TxtWindowMaximize"));
+                _maximizeNameBinding?.Dispose();
+                _maximizeNameBinding = _btnWindowMaximize.Bind(AutomationProperties.NameProperty,
                     this.GetResourceObservable(maximized ? "TxtWindowRestore" : "TxtWindowMaximize"));
             }
         }

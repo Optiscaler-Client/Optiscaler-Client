@@ -71,6 +71,14 @@ else
   warn "Missing Flathub manifest; Flathub tag could not be verified."
 fi
 
+metainfo="$repo_root/packaging/flatpak/flathub/io.github.optiscaler_client.Optiscaler_Client.metainfo.xml"
+if [[ -f "$metainfo" ]]; then
+  metainfo_version="$(sed -n 's:.*<release version="\([^"]*\)".*:\1:p' "$metainfo" | head -n 1)"
+  compare "Flathub metainfo latest release" "$metainfo_version"
+else
+  warn "Missing Flathub metainfo; AppStream version could not be verified."
+fi
+
 if [[ -f "$readme" ]]; then
   badge_version="$(sed -n 's|.*releases/tag/OptiscalerClient-\([0-9][^)]*\)).*|\1|p' "$readme" | head -n 1)"
   compare "README release badge version" "$badge_version"

@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Text.RegularExpressions;
 using Xunit;
@@ -56,7 +43,7 @@ public sealed class AssertionNameGuardTests
 
     private static IEnumerable<string> TestSourceFiles()
     {
-        var root = FindRepositoryRoot();
+        var root = TestRepositoryLayout.FindRepositoryRoot();
         var directories = new[] { "Optiscaler-Client.Tests", "Optiscaler-Client.AppTests" };
         foreach (var directory in directories)
         {
@@ -67,18 +54,6 @@ public sealed class AssertionNameGuardTests
                     !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
                     yield return file;
         }
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "OptiscalerClient.csproj")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-        throw new DirectoryNotFoundException("Could not locate OptiscalerClient.csproj above the test output directory.");
     }
 
     /// <summary>Extracts a method body without a full compiler: block bodies by brace counting,

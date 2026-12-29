@@ -1,25 +1,11 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using Xunit;
 
 namespace OptiscalerClient.Tests;
@@ -30,7 +16,7 @@ namespace OptiscalerClient.Tests;
 /// </summary>
 public class LocalizationTests
 {
-    private static string LanguageDirectory => Path.Combine(AppContext.BaseDirectory, "Languages");
+    private static string LanguageDirectory => TestRepositoryLayout.LanguageDirectory;
 
     private static string EnglishFile => Path.Combine(LanguageDirectory, "Strings.en.axaml");
 
@@ -127,7 +113,7 @@ public class LocalizationTests
             .Select(entry => entry.Key)
             .ToHashSet(StringComparer.Ordinal);
 
-        var sourceRoot = FindSourceRoot();
+        var sourceRoot = TestRepositoryLayout.FindRepositoryRoot();
         var dictionaries = new[] { Path.Combine(sourceRoot, "App.axaml") }
             .Concat(Directory.GetFiles(Path.Combine(sourceRoot, "Styles"), "*.axaml"))
             .Concat(Directory.GetFiles(Path.Combine(sourceRoot, "Views"), "*.axaml"));
@@ -175,6 +161,72 @@ public class LocalizationTests
             string.Join(", ", missing.OrderBy(entry => entry, StringComparer.Ordinal)));
     }
 
+    /// <summary>
+    /// help-pages.json drives the Help UI: every property ending in "Key" (titleKey, contentKey,
+    /// labelKey, textKey, linkLabelKey, ...) must resolve in English and in every language, and
+    /// the four formerly untitled About-page sections must keep their localized titles wired up.
+    /// </summary>
+    [Fact]
+    public void HelpPageKeyReferencesExistInEnglishAndAllLanguages()
+    {
+        var sourceRoot = TestRepositoryLayout.FindRepositoryRoot();
+        var helpPagesPath = Path.Combine(sourceRoot, "assets", "configs", "help-pages.json");
+        Assert.True(File.Exists(helpPagesPath), $"Missing {helpPagesPath}");
+
+        var references = new List<(string Path, string Key)>();
+        void Walk(System.Text.Json.JsonElement element, string trail)
+        {
+            switch (element.ValueKind)
+            {
+                case System.Text.Json.JsonValueKind.Object:
+                    foreach (var property in element.EnumerateObject())
+                    {
+                        var childTrail = $"{trail}.{property.Name}";
+                        if (property.Name.EndsWith("Key", StringComparison.Ordinal))
+                        {
+                            Assert.Equal(System.Text.Json.JsonValueKind.String, property.Value.ValueKind);
+                            var key = property.Value.GetString();
+                            if (!string.IsNullOrWhiteSpace(key))
+                                references.Add((childTrail, key));
+                        }
+                        else
+                        {
+                            Walk(property.Value, childTrail);
+                        }
+                    }
+                    break;
+                case System.Text.Json.JsonValueKind.Array:
+                    var index = 0;
+                    foreach (var item in element.EnumerateArray())
+                        Walk(item, $"{trail}[{index++}]");
+                    break;
+            }
+        }
+
+        using (var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(helpPagesPath)))
+            Walk(document.RootElement, "root");
+
+        Assert.NotEmpty(references);
+        var inputs = new[] { "TxtVersionMgmtInfoTitle", "TxtDonateTitle", "TxtHelpAppInfoTitle", "TxtHelpFeedbackTitle" };
+        foreach (var key in inputs)
+            Assert.Contains(references, reference => reference.Key == key);
+
+        var dictionaries = LanguageFiles().ToDictionary(
+            file => LanguageName(file),
+            file => ReadEntries(file).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal),
+            StringComparer.Ordinal);
+
+        var missing = new List<string>();
+        foreach (var (jsonPath, key) in references)
+            foreach (var (language, keys) in dictionaries)
+                if (!keys.Contains(key))
+                    missing.Add($"{language}: {key} ({jsonPath})");
+
+        Assert.True(missing.Count == 0,
+            "help-pages.json references missing localization keys: " +
+            string.Join("; ", missing.OrderBy(entry => entry, StringComparer.Ordinal)));
+    }
+
     private static readonly Regex XamlResourcePattern = new(
         @"\{(?:StaticResource|DynamicResource)\s+(?<key>[A-Za-z_][\w.]*)\s*\}",
         RegexOptions.Compiled);
@@ -182,27 +234,13 @@ public class LocalizationTests
     // Localization helpers used in code-behind: FindResource/TryFindResource,
     // GetResourceString and the short Resource/Res aliases.
     private static readonly Regex CodeResourceLookupPattern = new(
-        @"\b(?:FindResource|TryFindResource|GetResourceString|Resource|Res)\s*\(\s*""(?<key>Txt[A-Za-z0-9_]+)""",
+        @"\b(?:FindResource|TryFindResource|GetResourceString|GetString|Resource|Res)\s*\(\s*""(?<key>Txt[A-Za-z0-9_]+)""",
         RegexOptions.Compiled);
 
     private static bool IsResourceKey(string key)
         => key.StartsWith("Txt", StringComparison.Ordinal) ||
            key.StartsWith("Br", StringComparison.Ordinal) ||
            key.StartsWith("Icon.", StringComparison.Ordinal);
-
-    private static string FindSourceRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "OptiscalerClient.csproj")))
-                return directory.FullName;
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException(
-            $"Could not locate OptiscalerClient.csproj above {AppContext.BaseDirectory}.");
-    }
 
     private static string[] Placeholders(string value)
         => Regex.Matches(value, @"\{\d+\}")
@@ -215,13 +253,5 @@ public class LocalizationTests
         => Path.GetFileNameWithoutExtension(file)["Strings.".Length..];
 
     private static List<(string Key, string Value)> ReadEntries(string path)
-    {
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var document = XDocument.Load(path);
-
-        return document.Descendants()
-            .Where(element => element.Attribute(x + "Key") is not null)
-            .Select(element => (Key: element.Attribute(x + "Key")!.Value, Value: element.Value))
-            .ToList();
-    }
+        => TestRepositoryLayout.ReadLocalizationEntries(path);
 }

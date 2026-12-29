@@ -1,7 +1,5 @@
-using System;
 using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
+using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using System.Runtime.Versioning;
 
@@ -12,7 +10,7 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
 {
     public event EventHandler<GamepadEventArgs>? GamepadInputReceived;
     public event EventHandler<bool>? GamepadConnectionChanged;
-    
+
     private CancellationTokenSource? _cts;
     private Task? _pollingTask;
     private ushort _lastButtons = 0;
@@ -57,34 +55,47 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
     private static extern int XInputGetStateFallback(int dwUserIndex, out XINPUT_STATE pState);
 
     private bool _useFallback = false;
+    private readonly object _sync = new();
 
     public void StartListening()
     {
-        if (_cts != null) return;
-        _cts = new CancellationTokenSource();
-        _pollingTask = Task.Run(() => PollLoop(_cts.Token), _cts.Token);
+        lock (_sync)
+        {
+            if (_cts != null) return;
+            var cts = new CancellationTokenSource();
+            _cts = cts;
+            _pollingTask = Task.Run(() => PollLoop(cts.Token), cts.Token);
+        }
     }
 
     public void StopListening()
     {
-        if (_cts == null) return;
+        CancellationTokenSource? cts;
+        Task? task;
+        lock (_sync)
+        {
+            cts = _cts;
+            task = _pollingTask;
+            if (cts == null) return;
+            _cts = null;
+            _pollingTask = null;
+        }
 
-        _cts.Cancel();
-        try
+        try { cts.Cancel(); } catch { }
+
+        // Don't block the UI thread joining the poll loop, and only dispose the CTS once the
+        // loop has actually finished so it can't race a newly started loop on the old token.
+        if (task == null || task.IsCompleted)
         {
-            if (_pollingTask != null && !_pollingTask.Wait(TimeSpan.FromSeconds(2)))
+            try { cts.Dispose(); } catch { }
+        }
+        else
+        {
+            SafeFireAndForget.Run(() => task.ContinueWith(t =>
             {
-                System.Diagnostics.Debug.WriteLine("[WindowsGamepadDetectionService] Polling task did not complete within 2s after cancellation.");
-            }
+                try { cts.Dispose(); } catch { }
+            }, TaskScheduler.Default), context: nameof(StopListening));
         }
-        catch (Exception ex)
-        {
-            // join completed or faulted after cancellation
-            System.Diagnostics.Debug.WriteLine($"[WindowsGamepadDetectionService] Polling task threw during stop: {ex.Message}");
-        }
-        _cts.Dispose();
-        _cts = null;
-        _pollingTask = null;
     }
 
     private async Task PollLoop(CancellationToken token)
@@ -93,8 +104,8 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
         {
             XINPUT_STATE state;
             int result = 1;
-            
-            try 
+
+            try
             {
                 if (!_useFallback)
                     result = XInputGetState(0, out state);
@@ -171,7 +182,7 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
                     GamepadConnectionChanged?.Invoke(this, false);
                 }
             }
-            
+
             try
             {
                 await Task.Delay(pollDelay, token);
@@ -199,24 +210,24 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
     private void PrimeThumbSticks(XINPUT_GAMEPAD gamepad)
     {
         _tlRight = gamepad.sThumbLX > ThumbDeadzone;
-        _tlLeft  = gamepad.sThumbLX < -ThumbDeadzone;
-        _tlUp    = gamepad.sThumbLY > ThumbDeadzone;
-        _tlDown  = gamepad.sThumbLY < -ThumbDeadzone;
+        _tlLeft = gamepad.sThumbLX < -ThumbDeadzone;
+        _tlUp = gamepad.sThumbLY > ThumbDeadzone;
+        _tlDown = gamepad.sThumbLY < -ThumbDeadzone;
 
         _trRight = gamepad.sThumbRX > ThumbDeadzone;
-        _trLeft  = gamepad.sThumbRX < -ThumbDeadzone;
-        _trUp    = gamepad.sThumbRY > ThumbDeadzone;
-        _trDown  = gamepad.sThumbRY < -ThumbDeadzone;
+        _trLeft = gamepad.sThumbRX < -ThumbDeadzone;
+        _trUp = gamepad.sThumbRY > ThumbDeadzone;
+        _trDown = gamepad.sThumbRY < -ThumbDeadzone;
     }
 
     private void CheckThumbSticks(XINPUT_GAMEPAD gamepad)
     {
         // Left stick
-        CheckThumbAxis(gamepad.sThumbLX,  ref _tlRight, ref _tlLeft,  GamepadButton.ThumbLeftRight,  GamepadButton.ThumbLeftLeft);
-        CheckThumbAxis(gamepad.sThumbLY,  ref _tlUp,    ref _tlDown,  GamepadButton.ThumbLeftUp,     GamepadButton.ThumbLeftDown);
+        CheckThumbAxis(gamepad.sThumbLX, ref _tlRight, ref _tlLeft, GamepadButton.ThumbLeftRight, GamepadButton.ThumbLeftLeft);
+        CheckThumbAxis(gamepad.sThumbLY, ref _tlUp, ref _tlDown, GamepadButton.ThumbLeftUp, GamepadButton.ThumbLeftDown);
         // Right stick
-        CheckThumbAxis(gamepad.sThumbRX,  ref _trRight, ref _trLeft,  GamepadButton.ThumbRightRight, GamepadButton.ThumbRightLeft);
-        CheckThumbAxis(gamepad.sThumbRY,  ref _trUp,    ref _trDown,  GamepadButton.ThumbRightUp,    GamepadButton.ThumbRightDown);
+        CheckThumbAxis(gamepad.sThumbRX, ref _trRight, ref _trLeft, GamepadButton.ThumbRightRight, GamepadButton.ThumbRightLeft);
+        CheckThumbAxis(gamepad.sThumbRY, ref _trUp, ref _trDown, GamepadButton.ThumbRightUp, GamepadButton.ThumbRightDown);
     }
 
     // Fires pressed/released events when an axis crosses (+/-) the deadzone.
@@ -225,7 +236,7 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
         ref bool positiveActive, ref bool negativeActive,
         GamepadButton positiveBtn, GamepadButton negativeBtn)
     {
-        bool pos = value >  ThumbDeadzone;
+        bool pos = value > ThumbDeadzone;
         bool neg = value < -ThumbDeadzone;
 
         if (pos && !positiveActive)

@@ -1,29 +1,14 @@
 // Phase 3 presentation split: ManageGameWindow member group.
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
 
 using Avalonia.Layout;
-using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 
@@ -783,7 +768,8 @@ namespace OptiscalerClient.Views
                     return true;
             }
 
-            return true;
+            // Unhandled buttons must fall through to normal navigation instead of being swallowed.
+            return false;
         }
 
         private ComboBox? GetOpenedComboBox()
@@ -806,6 +792,14 @@ namespace OptiscalerClient.Views
                 if (ancestorCombo != null)
                     return ancestorCombo;
             }
+
+            // Generic scan covers every ComboBox in the window (including ones not in the legacy
+            // name list below, e.g. CmbSpoofing/CmbRenodxVersion/CmbSetupNr/CmbFgRoute).
+            var anyOpen = this.GetVisualDescendants()
+                .OfType<ComboBox>()
+                .FirstOrDefault(c => c.IsVisible && c.IsEnabled && c.IsDropDownOpen);
+            if (anyOpen != null)
+                return anyOpen;
 
             var comboNames = new[]
             {
@@ -832,7 +826,7 @@ namespace OptiscalerClient.Views
         {
             if (!IsAnyModalVisible())
             {
-                _ = CloseAnimated();
+                SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(HandleBackAction));
                 return;
             }
 
@@ -841,7 +835,7 @@ namespace OptiscalerClient.Views
             if (TryActivateButton("BtnConfirmFolderCleanupNo")) return;
             if (TryActivateButton("BtnConfirmUninstallNo")) return;
 
-            _ = CloseAnimated();
+            SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(HandleBackAction));
         }
 
         private bool IsAnyModalVisible()

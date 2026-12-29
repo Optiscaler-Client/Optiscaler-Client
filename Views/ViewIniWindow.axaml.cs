@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -52,9 +48,9 @@ namespace OptiscalerClient.Views
 
         private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
-        public ViewIniWindow() 
+        public ViewIniWindow()
         {
-            InitializeComponent(); 
+            InitializeComponent();
             _schemaLookup = new Dictionary<(string, string), Views.SchemaSetting>();
         }
 
@@ -65,7 +61,7 @@ namespace OptiscalerClient.Views
             _currentProfile = currentProfile;
             _profileService = profileService;
             _onProfilePersisted = onProfilePersisted;
-            
+
             _schemaLookup = SchemaSettingControlFactory.LoadCanonicalSchemaLookup();
 
             DialogDimHelper.Register(this);
@@ -83,19 +79,8 @@ namespace OptiscalerClient.Views
             var subtitle = this.FindControl<TextBlock>("TxtSubtitle");
             if (subtitle != null) subtitle.Text = gameName;
 
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null) titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-            };
+            DialogChromeHelper.AttachTitleBarDrag(this);
+            DialogChromeHelper.AttachFadeIn(this);
 
             this.KeyDown += _keybindController.HandleKeyDown;
         }
@@ -106,29 +91,29 @@ namespace OptiscalerClient.Views
             if (cmbSave != null)
             {
                 cmbSave.Items.Clear();
-                
-                var overrideItem = new ComboBoxItem 
-                { 
-                    Content = GetResourceString("TxtViewIniSaveOverride", "Override current profile"), 
-                    Tag = "override" 
+
+                var overrideItem = new ComboBoxItem
+                {
+                    Content = GetResourceString("TxtViewIniSaveOverride", "Override current profile"),
+                    Tag = "override"
                 };
-                
+
                 if (_currentProfile != null && _currentProfile.IsBuiltIn)
                 {
                     overrideItem.IsEnabled = false;
                     ToolTip.SetTip(overrideItem, GetResourceString("TxtViewIniSaveOverrideDisabledTooltip", "Cannot overwrite built-in profile"));
                 }
-                
+
                 cmbSave.Items.Add(overrideItem);
-                cmbSave.Items.Add(new ComboBoxItem 
-                { 
-                    Content = GetResourceString("TxtViewIniSaveAsNew", "As new profile"), 
-                    Tag = "as_new" 
+                cmbSave.Items.Add(new ComboBoxItem
+                {
+                    Content = GetResourceString("TxtViewIniSaveAsNew", "As new profile"),
+                    Tag = "as_new"
                 });
-                
+
                 cmbSave.SelectedIndex = -1;
             }
-            
+
             UpdateSaveButtonState();
         }
 
@@ -162,7 +147,8 @@ namespace OptiscalerClient.Views
             {
                 panel.Children.Add(new TextBlock
                 {
-                    Text = $"Couldn't read {iniPath}:\n{ex.Message}",
+                    Text = string.Format(GetResourceString("TxtViewIniReadErrorFormat", "Couldn't read {0}:\n{1}"),
+                        iniPath, UserErrorFormatter.Describe(ex)),
                     Foreground = ResBrush("BrTextSecondary", Brushes.Gray),
                     TextWrapping = TextWrapping.Wrap
                 });
@@ -280,7 +266,7 @@ namespace OptiscalerClient.Views
                     TextWrapping = TextWrapping.Wrap,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                
+
                 var rowObj = new IniRow
                 {
                     Section = section,
@@ -292,10 +278,10 @@ namespace OptiscalerClient.Views
                 _schemaLookup.TryGetValue((section, itemKey), out var setting);
 
                 var controlResult = SchemaSettingControlFactory.BuildControl(setting, itemValue, _keybindController, () => MarkRowDirty(rowObj));
-                
+
                 var valueControl = controlResult.Control;
                 valueControl.VerticalAlignment = VerticalAlignment.Center;
-                
+
                 rowObj.ValueControl = valueControl;
                 rowObj.ValueGetter = controlResult.ValueGetter;
                 rowObj.ValueSetter = controlResult.ValueSetter;
@@ -306,8 +292,11 @@ namespace OptiscalerClient.Views
                     FontFamily = (Application.Current?.FindResource("FontIcons") as FontFamily)!,
                     Classes = { "IconGhost" },
                     Margin = new Thickness(8, 0, 0, 0),
-                    Width = 24, Height = 24, Padding = new Thickness(0),
-                    FontSize = 14, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+                    Width = 24,
+                    Height = 24,
+                    Padding = new Thickness(0),
+                    FontSize = 14,
+                    Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
                     IsVisible = false
                 };
                 ToolTip.SetTip(restoreBtn, GetResourceString("TxtViewIniRestoreRowTooltip", "Restore original value"));
@@ -371,7 +360,7 @@ namespace OptiscalerClient.Views
             {
                 if (!dict.ContainsKey(section.SectionName))
                     dict[section.SectionName] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                
+
                 foreach (var row in section.Rows)
                 {
                     dict[section.SectionName][row.Key] = row.ValueGetter();
@@ -394,48 +383,55 @@ namespace OptiscalerClient.Views
 
         private async void CmbSave_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ComboBox cmb || cmb.SelectedItem is not ComboBoxItem item) return;
-            var tag = item.Tag as string;
-            cmb.SelectedIndex = -1; // Reset right away
-
-            if (_game == null || _profileService == null || _currentProfile == null) return;
-
-            if (tag == "override")
+            try
             {
-                _currentProfile.IniSettings = GetCurrentIniSettings();
-                _profileService.SaveProfile(_currentProfile, _currentProfile.IsBuiltIn);
-                
-                ClearDirtyStates();
-                _onProfilePersisted?.Invoke(_currentProfile);
-                Close();
-            }
-            else if (tag == "as_new")
-            {
-                var defaultName = _profileService.GetUniqueProfileName(_game.Name);
-                var prompt = new PromptDialog(
-                    GetResourceString("TxtPromptNewProfileTitle", "New Profile"),
-                    GetResourceString("TxtPromptNewProfileLabel", "Profile Name:"),
-                    defaultName
-                );
+                if (sender is not ComboBox cmb || cmb.SelectedItem is not ComboBoxItem item) return;
+                var tag = item.Tag as string;
+                cmb.SelectedIndex = -1; // Reset right away
 
-                var newName = await prompt.ShowDialog<string?>(this);
-                if (!string.IsNullOrWhiteSpace(newName))
+                if (_game == null || _profileService == null || _currentProfile == null) return;
+
+                if (tag == "override")
                 {
-                    var newProfile = new Models.OptiScalerProfile
-                    {
-                        Name = newName.Trim(),
-                        IsBuiltIn = false,
-                        CreatedBy = "User",
-                        CreatedDate = DateTime.Now,
-                        Description = "",
-                        IniSettings = GetCurrentIniSettings()
-                    };
+                    _currentProfile.IniSettings = GetCurrentIniSettings();
+                    _profileService.SaveProfile(_currentProfile, _currentProfile.IsBuiltIn);
 
-                    _profileService.SaveProfile(newProfile, false);
                     ClearDirtyStates();
-                    _onProfilePersisted?.Invoke(newProfile);
+                    _onProfilePersisted?.Invoke(_currentProfile);
                     Close();
                 }
+                else if (tag == "as_new")
+                {
+                    var defaultName = _profileService.GetUniqueProfileName(_game.Name);
+                    var prompt = new PromptDialog(
+                        GetResourceString("TxtPromptNewProfileTitle", "New Profile"),
+                        GetResourceString("TxtPromptNewProfileLabel", "Profile Name:"),
+                        defaultName
+                    );
+
+                    var newName = await prompt.ShowDialog<string?>(this);
+                    if (!string.IsNullOrWhiteSpace(newName))
+                    {
+                        var newProfile = new Models.OptiScalerProfile
+                        {
+                            Name = newName.Trim(),
+                            IsBuiltIn = false,
+                            CreatedBy = "User",
+                            CreatedDate = DateTime.Now,
+                            Description = "",
+                            IniSettings = GetCurrentIniSettings()
+                        };
+
+                        _profileService.SaveProfile(newProfile, false);
+                        ClearDirtyStates();
+                        _onProfilePersisted?.Invoke(newProfile);
+                        Close();
+                    }
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbSave_SelectionChanged));
             }
         }
 

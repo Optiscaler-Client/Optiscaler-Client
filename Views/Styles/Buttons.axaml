@@ -1,0 +1,181 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Shared button styles (migrated from dev XAML views; selectors and values unchanged). -->
+        <Style Selector="Button.InvisibleBtn">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Button.InvisibleBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="Button.InvisibleBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style Selector="Button.IconBtn">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <!-- Unlike IconBtn, this one needs a border visible at rest (not only on hover/press),
+             so it can't reuse the transparent/borderless IconBtn chrome. -->
+        <Style Selector="Button.SidebarToggleBtn">
+            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Button.SidebarToggleBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrAccentTint16}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+        </Style>
+        <Style Selector="Button.SidebarToggleBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrAccentTint24}"/>
+        </Style>
+
+        <!-- These two open an external browser via Process.Start, which hands OS focus to that
+             other app; Avalonia's own focus tracking never gets a "clicked elsewhere" signal to
+             clear it, so the global Button:focus accent ring (App.axaml) stays stuck on the
+             button until the window closes. Narrowed to :focus-visible (keyboard/gamepad only)
+             just for these two so a plain click settles back to the resting border instead. -->
+        <Style Selector="Button#BtnCompatSidebarLinkCollapsed:focus /template/ ContentPresenter#PART_ContentPresenter,
+                         Button#BtnGameWikiLinkCollapsed:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button#BtnCompatSidebarLinkCollapsed:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                         Button#BtnGameWikiLinkCollapsed:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <Style Selector="Button.LinkInlineButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource BrLinkBlue}"/>
+        </Style>
+        <Style Selector="Button.LinkInlineButton:pointerover">
+            <Setter Property="Foreground" Value="{StaticResource BrBlueLight}"/>
+        </Style>
+
+        <Style Selector="Button#BtnToggleAdvanced:focus /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+        </Style>
+
+        <!-- Window chrome buttons (custom title bar, SystemDecorations="None") -->
+        <Style Selector="Button.WindowBtn">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+        </Style>
+        <Style Selector="Button.WindowBtn PathIcon">
+            <Setter Property="Width" Value="11"/>
+            <Setter Property="Height" Value="11"/>
+        </Style>
+        <Style Selector="Button.WindowBtn /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource BrTextSecondary}"/>
+        </Style>
+        <Style Selector="Button.WindowBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
+        </Style>
+        <Style Selector="Button.WindowBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrBorderSubtle}"/>
+        </Style>
+        <Style Selector="Button.WindowBtn.Close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrDangerStrong}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrWhite}"/>
+        </Style>
+        <Style Selector="Button.WindowBtn.Close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrDangerDeep}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrWhite}"/>
+        </Style>
+
+        <!-- Contextual "?" button in view headers: opens the related Help page (Tag = help page id) -->
+        <Style Selector="Button.ContextHelpBtn">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="{StaticResource BrBgSurface}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrTextSecondary}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <PathIcon Data="{StaticResource Icon.Help}" Width="15" Height="15" Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.ContextHelpBtn:pointerover">
+            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
+        </Style>
+
+        <Style Selector="RadioButton.NavBtnStyle">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource BrTextSecondary}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="Margin" Value="0,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontFamily" Value="{StaticResource FontIcons}"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="RootBorder" Background="{TemplateBinding Background}" CornerRadius="8">
+                        <Grid>
+                            <Border Name="Indicator" Width="3" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{StaticResource BrAccent}" IsVisible="False" CornerRadius="1.5" Margin="2,0,0,0"/>
+                            <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource FontIcons}" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{TemplateBinding ToolTip.Tip}"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.NavBtnStyle:checked /template/ Border#Indicator">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="RadioButton.NavBtnStyle:checked">
+            <Setter Property="Foreground" Value="{StaticResource BrAccent}"/>
+            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+        </Style>
+        <Style Selector="RadioButton.NavBtnStyle:pointerover">
+            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
+            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <!-- Gamepad / keyboard focus ring for sidebar nav buttons.
+             Inset BoxShadow is never clipped by parent containers. -->
+        <Style Selector="RadioButton.NavBtnStyle:focus /template/ Border#RootBorder">
+            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+            <Setter Property="BoxShadow" Value="{StaticResource BrShadowFocusAccent}"/>
+        </Style>
+        <Style Selector="RadioButton.NavBtnStyle:checked:focus /template/ Border#RootBorder">
+            <Setter Property="BoxShadow" Value="{StaticResource BrShadowFocusAccentHover}"/>
+        </Style>
+</Styles>

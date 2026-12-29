@@ -1,23 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-using System;
-using System.IO;
-using System.Net.Http;
-using OptiscalerClient.Helpers;
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 namespace OptiscalerClient.Services.Components;
 
@@ -29,8 +11,20 @@ namespace OptiscalerClient.Services.Components;
 /// </summary>
 public sealed class ComponentServiceDependencies
 {
+    private readonly string? _appDataRoot;
+
     /// <summary>Root used for config, versions and component caches.</summary>
-    public string AppDataRoot { get; init; } = AppPaths.GetAppDataRoot();
+    public string AppDataRoot
+    {
+        get => _appDataRoot ?? RuntimeState?.AppDataRoot.RootPath ?? AppPaths.GetAppDataRoot();
+        init => _appDataRoot = value;
+    }
+
+    /// <summary>Runtime context (clock/cache registry/AppData root); isolated tests can supply their own.</summary>
+    public IRuntimeState? RuntimeState { get; init; }
+
+    /// <summary>Persistence policy passed to the config store built when <see cref="ConfigStore"/> is omitted.</summary>
+    public IConfigPersistencePolicy? ConfigPersistencePolicy { get; init; }
 
     /// <summary>Shared, proxy-aware HTTP client factory (phase 2 seam).</summary>
     public INetworkClientFactory NetworkClients { get; init; } = AppServices.NetworkClientFactory;

@@ -30,21 +30,27 @@ public sealed class GameInstallationServiceUninstallLayoutTests : IDisposable
     private static readonly byte[] OriginalDxgiBytes = [9, 9, 9, 9];
 
     private readonly BackupStoreService _store = new();
-    private readonly string _root;
-    private readonly string _gameRoot;
+    private readonly GameInstallationTestFixture _fixture;
     private readonly string _installDir;
-    private readonly string _cache;
-    private readonly Game _game;
+
+    private string _root => _fixture.Root;
+    private string _gameRoot => _fixture.GameDir;
+    private string _cache => _fixture.CacheDir;
+    private Game _game => _fixture.Game;
 
     public GameInstallationServiceUninstallLayoutTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"UninstallLayoutTest_{Guid.NewGuid():N}");
-        _gameRoot = Path.Combine(_root, "Cyberpunk 2077");
+        // ExecutablePath deliberately left empty: that is the state that leaves the game root as
+        // the only thing uninstall has to work from.
+        _fixture = new GameInstallationTestFixture(
+            "uninstall-layout",
+            gameFolder: "Cyberpunk 2077",
+            gameName: "Cyberpunk 2077",
+            executablePath: "");
+        _fixture.TrackBackup(_gameRoot);
         _installDir = Path.Combine(_gameRoot, "bin", "x64");
-        _cache = Path.Combine(_root, "cache");
-
         Directory.CreateDirectory(_installDir);
-        Directory.CreateDirectory(_cache);
+        _fixture.TrackBackup(_installDir);
 
         File.WriteAllBytes(Path.Combine(_cache, "OptiScaler.dll"), [1, 2, 3]);
         File.WriteAllText(Path.Combine(_cache, "OptiScaler.ini"), "[Render]\r\nUpscalerBackend=fsr\r\n");
@@ -52,32 +58,9 @@ public sealed class GameInstallationServiceUninstallLayoutTests : IDisposable
         // The game's own files, which the install overwrites and the uninstall must put back.
         File.WriteAllBytes(Path.Combine(_installDir, "dxgi.dll"), OriginalDxgiBytes);
         File.WriteAllBytes(Path.Combine(_installDir, "Cyberpunk 2077.exe"), [0]);
-
-        // ExecutablePath deliberately left empty: that is the state that leaves the game root as
-        // the only thing uninstall has to work from.
-        _game = new Game { Name = "Cyberpunk 2077", InstallPath = _gameRoot, ExecutablePath = "" };
     }
 
-    public void Dispose()
-    {
-        foreach (var key in new[] { _gameRoot, _installDir })
-        {
-            try
-            {
-                var dir = _store.GetBackupRoot(key);
-                if (Directory.Exists(dir))
-                    Directory.Delete(dir, recursive: true);
-            }
-            catch { /* best-effort cleanup */ }
-        }
-
-        try
-        {
-            if (Directory.Exists(_root))
-                Directory.Delete(_root, recursive: true);
-        }
-        catch { /* best-effort cleanup */ }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private void Install()
     {

@@ -1,26 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Collections.Generic;
-using System.Globalization;
 using System.Text.Json;
-using System.Threading;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services.Installation;
@@ -42,7 +23,6 @@ namespace OptiscalerClient.Services
         private readonly IResidualArtifactCleaner _cleaner;
 
         private static readonly string[] KnownOptiscalerArtifacts = InstallationArtifactCatalog.KnownOptiscalerArtifacts;
-        private static readonly string[] KnownPluginAsiFileNames = InstallationArtifactCatalog.KnownPluginAsiFileNames;
         private static readonly string[] KnownOptiscalerDirectories = InstallationArtifactCatalog.KnownOptiscalerDirectories;
         private const string AgilitySdkDirectoryName = InstallationArtifactCatalog.AgilitySdkDirectoryName;
 
@@ -88,23 +68,12 @@ namespace OptiscalerClient.Services
         private static bool IsProvablyOurFfxCopy(InstallationManifest? manifest, string gameDir, string relativePath) =>
             GameLayoutResolver.IsProvablyOurFfxCopy(manifest, gameDir, relativePath);
 
-        /// <summary>Installs OptiScaler and returns the resolved game directory the files were placed in,
-        /// so callers installing additional components (FSR 4 Swap, OptiPatcher) reuse the same directory
-        /// instead of re-running directory detection independently.</summary>
-        public string InstallOptiScaler(Game game, string cachePath, string injectionDllName = "dxgi.dll",
-                                     bool installFakenvapi = false, string fakenvapiCachePath = "",
-                                     bool installNukemFG = false, string nukemFGCachePath = "",
-                                     string? optiscalerVersion = null,
-                                     string? overrideGameDir = null,
-                                     OptiScalerProfile? profile = null,
-                                     bool isRdna4 = false, bool isRdna2 = false,
-                                     bool installStreamline = false, string streamlineCachePath = "",
-                                     bool ensureFakenvapiIfMissing = false,
-                                     bool installDlssEnabler = false, string dlssEnablerCachePath = "",
-                                     bool installRenodx = false, string renodxAddonCachePath = "",
-                                     GpuInfo? gpu = null, string dxgiSpoofing = "auto")
-        {
-            var plan = new InstallationPlan
+        private static InstallationPlan CreateInstallPlan(Game game, string cachePath, string injectionDllName,
+            bool installFakenvapi, string fakenvapiCachePath, bool installNukemFG, string nukemFGCachePath,
+            string? optiscalerVersion, string? overrideGameDir, OptiScalerProfile? profile,
+            bool isRdna4, bool isRdna2, bool installStreamline, string streamlineCachePath,
+            bool ensureFakenvapiIfMissing, bool installDlssEnabler, string dlssEnablerCachePath,
+            bool installRenodx, string renodxAddonCachePath, GpuInfo? gpu, string dxgiSpoofing) => new()
             {
                 Game = game,
                 CachePath = cachePath,
@@ -129,9 +98,67 @@ namespace OptiscalerClient.Services
                 DxgiSpoofing = dxgiSpoofing
             };
 
-            // The orchestrator is async so a test can drive the ordered steps with a cancellation
-            // token; the View-facing API stays synchronous and propagates the original exception.
+        /// <summary>Installs OptiScaler and returns the resolved game directory the files were placed in,
+        /// so callers installing additional components (FSR 4 Swap, OptiPatcher) reuse the same directory
+        /// instead of re-running directory detection independently.</summary>
+        public string InstallOptiScaler(Game game, string cachePath, string injectionDllName = "dxgi.dll",
+                                     bool installFakenvapi = false, string fakenvapiCachePath = "",
+                                     bool installNukemFG = false, string nukemFGCachePath = "",
+                                     string? optiscalerVersion = null,
+                                     string? overrideGameDir = null,
+                                     OptiScalerProfile? profile = null,
+                                     bool isRdna4 = false, bool isRdna2 = false,
+                                     bool installStreamline = false, string streamlineCachePath = "",
+                                     bool ensureFakenvapiIfMissing = false,
+                                     bool installDlssEnabler = false, string dlssEnablerCachePath = "",
+                                     bool installRenodx = false, string renodxAddonCachePath = "",
+                                     GpuInfo? gpu = null, string dxgiSpoofing = "auto")
+        {
+            var plan = CreateInstallPlan(game, cachePath, injectionDllName, installFakenvapi,
+                fakenvapiCachePath, installNukemFG, nukemFGCachePath, optiscalerVersion,
+                overrideGameDir, profile, isRdna4, isRdna2, installStreamline,
+                streamlineCachePath, ensureFakenvapiIfMissing, installDlssEnabler,
+                dlssEnablerCachePath, installRenodx, renodxAddonCachePath, gpu, dxgiSpoofing);
+
+            // Synchronous compatibility shim for existing tests/callers. UI code must await
+            // InstallOptiScalerAsync so a long install never blocks the dispatcher thread.
             return _orchestrator.InstallAsync(plan).GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Async variant of <see cref="InstallOptiScaler"/> for UI callers. Prefer this from
+        /// event handlers/presenters so the dispatcher thread is not blocked during file work.
+        /// </summary>
+        public Task<string> InstallOptiScalerAsync(Game game, string cachePath, string injectionDllName = "dxgi.dll",
+                                     bool installFakenvapi = false, string fakenvapiCachePath = "",
+                                     bool installNukemFG = false, string nukemFGCachePath = "",
+                                     string? optiscalerVersion = null,
+                                     string? overrideGameDir = null,
+                                     OptiScalerProfile? profile = null,
+                                     bool isRdna4 = false, bool isRdna2 = false,
+                                     bool installStreamline = false, string streamlineCachePath = "",
+                                     bool ensureFakenvapiIfMissing = false,
+                                     bool installDlssEnabler = false, string dlssEnablerCachePath = "",
+                                     bool installRenodx = false, string renodxAddonCachePath = "",
+                                     GpuInfo? gpu = null, string dxgiSpoofing = "auto")
+        {
+            var plan = CreateInstallPlan(game, cachePath, injectionDllName, installFakenvapi,
+                fakenvapiCachePath, installNukemFG, nukemFGCachePath, optiscalerVersion,
+                overrideGameDir, profile, isRdna4, isRdna2, installStreamline,
+                streamlineCachePath, ensureFakenvapiIfMissing, installDlssEnabler,
+                dlssEnablerCachePath, installRenodx, renodxAddonCachePath, gpu, dxgiSpoofing);
+
+            // The orchestrator's steps still perform synchronous file/hash work inline, so run the
+            // whole plan off the dispatcher thread; awaiting the returned task keeps the UI responsive.
+            return Task.Run(() => _orchestrator.InstallAsync(plan));
+        }
+
+        private string ResolveRequiredGameDir(Game game, string? resolvedGameDir)
+        {
+            var gameDir = resolvedGameDir ?? DetermineInstallDirectory(game);
+            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
+                throw new DirectoryNotFoundException("The game installation directory could not be resolved.");
+            return gameDir;
         }
 
         /// <summary>
@@ -144,9 +171,7 @@ namespace OptiscalerClient.Services
             if (game.FrameGenerationSettings == null)
                 throw new InvalidOperationException("No per-game frame generation setting has been selected.");
 
-            var gameDir = resolvedGameDir ?? DetermineInstallDirectory(game);
-            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
-                throw new DirectoryNotFoundException("The game installation directory could not be resolved.");
+            var gameDir = ResolveRequiredGameDir(game, resolvedGameDir);
 
             InstallationComponentSettings.ApplyFrameGeneration(_ini, _backups, game, gameDir, gpu, optiscalerVersion);
         }
@@ -160,9 +185,7 @@ namespace OptiscalerClient.Services
             if (game.UpscalingQualitySettings == null)
                 throw new InvalidOperationException("No per-game upscaling quality setting has been selected.");
 
-            var gameDir = resolvedGameDir ?? DetermineInstallDirectory(game);
-            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
-                throw new DirectoryNotFoundException("The game installation directory could not be resolved.");
+            var gameDir = ResolveRequiredGameDir(game, resolvedGameDir);
 
             InstallationComponentSettings.ApplyUpscalingQuality(_ini, _backups, game, gameDir);
         }
@@ -177,9 +200,7 @@ namespace OptiscalerClient.Services
             if (game.OutputUpscalerSettings == null)
                 throw new InvalidOperationException("No per-game output upscaler setting has been selected.");
 
-            var gameDir = resolvedGameDir ?? DetermineInstallDirectory(game);
-            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
-                throw new DirectoryNotFoundException("The game installation directory could not be resolved.");
+            var gameDir = ResolveRequiredGameDir(game, resolvedGameDir);
 
             InstallationComponentSettings.ApplyOutputUpscaler(_ini, _backups, _layout, game, gameDir);
         }
@@ -192,9 +213,7 @@ namespace OptiscalerClient.Services
         /// </summary>
         public void ApplyProfileSettings(Game game, OptiScalerProfile profile, string? resolvedGameDir = null)
         {
-            var gameDir = resolvedGameDir ?? DetermineInstallDirectory(game);
-            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
-                throw new DirectoryNotFoundException("The game installation directory could not be resolved.");
+            var gameDir = ResolveRequiredGameDir(game, resolvedGameDir);
 
             AppServices.Profiles.WriteOptiScalerIniToFile(gameDir, profile);
 
@@ -220,9 +239,7 @@ namespace OptiscalerClient.Services
         /// </summary>
         public void ApplySpoofingSettings(Game game, string spoofingValue, string? resolvedGameDir = null)
         {
-            var gameDir = resolvedGameDir ?? DetermineInstallDirectory(game);
-            if (string.IsNullOrWhiteSpace(gameDir) || !Directory.Exists(gameDir))
-                throw new DirectoryNotFoundException("The game installation directory could not be resolved.");
+            var gameDir = ResolveRequiredGameDir(game, resolvedGameDir);
 
             InstallationComponentSettings.ApplySpoofing(_ini, _layout, game, spoofingValue, gameDir);
         }
@@ -317,10 +334,7 @@ namespace OptiscalerClient.Services
             game.Fsr4ExtraVersion = extrasVersion;
 
             // Re-analyze so the UI reflects the swap immediately, same as InstallOptiScaler does.
-            var analyzer = AppServices.Analyzer;
-            GameAnalyzerService.InvalidateCacheForPath(game.InstallPath);
-            analyzer.AnalyzeGame(game, forceRefresh: true);
-            GameAnalyzerService.FlushCacheToDisk();
+            GameAnalyzerService.RefreshGameAnalysis(game);
 
             _diagnostics.Log($"[DllSwap] Swapped [{manifest.DllSwapTargetFileName}] for '{game.Name}' with FSR4 v{extrasVersion}");
             return new DllSwapResult(targetFileNames, extrasVersion);
@@ -372,14 +386,6 @@ namespace OptiscalerClient.Services
 
         private void CopyWithBackupTracking(InstallationManifest manifest, string storeKey, string gameDir, string destPath, string sourceContentPath) =>
             InstallationFileCopier.CopyWithBackupTracking(_backups, manifest, storeKey, gameDir, destPath, sourceContentPath);
-
-        private void InstallFileWithBackupTracking(
-            InstallationManifest manifest, string storeKey, string gameDir, string sourcePath, string destPath,
-            string relativePath, ITransactionJournal rollbackJournal,
-            HashSet<string> priorBackedUpOriginals, HashSet<string> priorCreatedByOptiScaler) =>
-            InstallationFileCopier.InstallFileWithBackupTracking(
-                _backups, manifest, storeKey, gameDir, sourcePath, destPath, relativePath, rollbackJournal,
-                priorBackedUpOriginals, priorCreatedByOptiScaler);
 
         public sealed record UninstallResult(
             bool UsedLegacyFallback,
@@ -785,10 +791,7 @@ namespace OptiscalerClient.Services
             game.Fsr4DllSwapTargetFileName = null;
 
             // Re-analyze to refresh DLSS/FSR/XeSS detection after files were removed/restored
-            var analyzer = AppServices.Analyzer;
-            GameAnalyzerService.InvalidateCacheForPath(game.InstallPath);
-            analyzer.AnalyzeGame(game, forceRefresh: true);
-            GameAnalyzerService.FlushCacheToDisk();
+            GameAnalyzerService.RefreshGameAnalysis(game);
 
             // Files that could be native game files were left behind on purpose (we can't tell
             // without a manifest whether the game shipped them) - surface that to the caller
@@ -876,18 +879,7 @@ namespace OptiscalerClient.Services
         private static void RemovePluginsDirIfEmpty(string dir, ITransactionJournal? rollbackJournal = null) =>
             AppServices.CreateResidualCleaner().RemovePluginsDirIfEmpty(dir, rollbackJournal);
 
-        private List<KeyFileSnapshot> CapturePreInstallKeySnapshot(string gameDir, string injectionDllName) =>
-            _cleaner.CapturePreInstallKeySnapshot(gameDir, injectionDllName);
-
         private static string? ComputeSha256(string filePath) => InstallationFileOps.ComputeSha256(filePath);
-
-        private static bool LooksLikeReshadeDll(string path) => InstallationFileOps.LooksLikeReshadeDll(path);
-
-        private static void SaveManifest(string manifestPath, InstallationManifest manifest)
-        {
-            var manifestJson = JsonSerializer.Serialize(manifest, OptimizerContext.Default.InstallationManifest);
-            File.WriteAllText(manifestPath, manifestJson);
-        }
 
         private RollbackResult RollbackFailedInstall(string gameDir, string backupDir, InstallationManifest manifest) =>
             _backups.RollbackFailedInstall(gameDir, backupDir, manifest);
@@ -1063,9 +1055,7 @@ namespace OptiscalerClient.Services
             game.HelixSRVersion = null;
             game.Fsr4ExtraVersion = null;
 
-            var analyzer = AppServices.Analyzer;
-            GameAnalyzerService.InvalidateCacheForPath(game.InstallPath);
-            analyzer.AnalyzeGame(game, forceRefresh: true);
+            GameAnalyzerService.RefreshGameAnalysis(game, flushCache: false);
 
             // Override any OptiScaler re-detection from the analyser — files that remain
             // are sensitive ones the user explicitly chose to keep, not a live installation.
@@ -1079,7 +1069,7 @@ namespace OptiscalerClient.Services
 
             _diagnostics.Log($"[FolderCleanup] Completed for '{game.Name}'.");
         }
-        
+
         /// <summary>
         /// Returns true if the given directory contains files that indicate a leftover or
         /// corrupted OptiScaler installation (i.e. game is "not installed" but artifacts remain).
@@ -1210,122 +1200,6 @@ namespace OptiscalerClient.Services
             _diagnostics.Log($"[Uninstall][ForceClean] Final sweep completed. Files removed: {deletedCount}");
         }
 
-        /// <summary>
-        /// Compares the actual files in the cached OptiScaler version (and component caches)
-        /// against what remains in the game directory. Any file whose name matches a cached
-        /// file is deleted unconditionally. This catches files not in KnownOptiscalerArtifacts
-        /// (e.g. new DLLs added in future OptiScaler versions, setup scripts, readme files,
-        /// subdirectories like D3D12_Optiscaler/, Licenses/, etc.).
-        /// </summary>
-        private void SweepResidualFilesFromCache(string gameDir, InstallationManifest? manifest)
-        {
-            var componentService = AppServices.Components;
-            var cacheDirs = new List<string>();
-
-            // Resolve the OptiScaler version cache directory
-            var version = manifest?.OptiscalerVersion;
-            if (!string.IsNullOrEmpty(version))
-            {
-                var optiCachePath = componentService.GetOptiScalerCachePath(version);
-                if (Directory.Exists(optiCachePath))
-                    cacheDirs.Add(optiCachePath);
-            }
-
-            // Also check Fakenvapi, NukemFG, Extras and OptiPatcher caches
-            var fakenvapiCache = componentService.GetFakenvapiCachePath();
-            if (Directory.Exists(fakenvapiCache))
-                cacheDirs.Add(fakenvapiCache);
-
-            var nukemCache = componentService.GetNukemFGCachePath();
-            if (Directory.Exists(nukemCache))
-                cacheDirs.Add(nukemCache);
-
-            if (cacheDirs.Count == 0)
-            {
-                _diagnostics.Log("[Uninstall][CacheSweep] No cache directories found — skipping cache-based sweep.");
-                return;
-            }
-
-            // Build the set of relative paths from all cache directories
-            var cachedRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var cacheDir in cacheDirs)
-            {
-                try
-                {
-                    foreach (var entry in Directory.GetFileSystemEntries(cacheDir, "*", SearchOption.AllDirectories))
-                    {
-                        var relativePath = Path.GetRelativePath(cacheDir, entry);
-                        cachedRelativePaths.Add(relativePath);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _diagnostics.Log($"[Uninstall][CacheSweep] Error enumerating cache dir '{cacheDir}': {ex.Message}");
-                }
-            }
-
-            if (cachedRelativePaths.Count == 0)
-            {
-                _diagnostics.Log("[Uninstall][CacheSweep] Cache directories are empty — skipping.");
-                return;
-            }
-
-            // Collect all game directories to scan (main + Phoenix/UE5 subdirs)
-            var dirsToScan = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { gameDir };
-            var phoenixDir = DetectCorrectInstallDirectory(gameDir);
-            if (!phoenixDir.Equals(gameDir, StringComparison.OrdinalIgnoreCase))
-                dirsToScan.Add(phoenixDir);
-
-            var deletedCount = 0;
-
-            foreach (var dir in dirsToScan)
-            {
-                foreach (var relativePath in cachedRelativePaths)
-                {
-                    var fullPath = Path.Combine(dir, relativePath);
-
-                    // Delete files
-                    try
-                    {
-                        if (File.Exists(fullPath))
-                        {
-                            File.Delete(fullPath);
-                            deletedCount++;
-                            _diagnostics.Log($"[Uninstall][CacheSweep] Deleted residual file: {relativePath}");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _diagnostics.Log($"[Uninstall][CacheSweep] Could not delete '{relativePath}': {ex.Message}");
-                    }
-                }
-
-                // Delete directories that came from the cache (deepest first)
-                var cachedDirs = cachedRelativePaths
-                    .Select(p => Path.Combine(dir, p))
-                    .Where(p => Directory.Exists(p))
-                    .OrderByDescending(p => p.Length);
-
-                foreach (var dirPath in cachedDirs)
-                {
-                    try
-                    {
-                        if (Directory.Exists(dirPath) && !Directory.EnumerateFileSystemEntries(dirPath).Any())
-                        {
-                            Directory.Delete(dirPath, false);
-                            _diagnostics.Log($"[Uninstall][CacheSweep] Removed empty directory: {Path.GetRelativePath(dir, dirPath)}");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _diagnostics.Log($"[Uninstall][CacheSweep] Could not remove directory: {ex.Message}");
-                    }
-                }
-            }
-
-            _diagnostics.Log($"[Uninstall][CacheSweep] Cache comparison sweep completed. Residual files removed: {deletedCount}");
-        }
-
         /// <summary>Compatibility alias retained for the uninstall/HelixSR call sites; the real
         /// transaction journal is now a collaborator shared with the install orchestrator.</summary>
         private sealed class InstallationRollbackJournal : TransactionJournal
@@ -1337,17 +1211,6 @@ namespace OptiscalerClient.Services
             InstallationFileOps.TryRestoreFromBackup(gameDir, backupDir, relativePath, backupRelativePath);
 
         private static bool TryDeleteFileIfExists(string fullPath) => InstallationFileOps.TryDeleteFileIfExists(fullPath);
-
-        /// <summary>
-        /// Determines the correct installation directory for games based on user rules.
-        /// </summary>
-        /// <summary>
-        /// Checks whether an executable sits directly under a "Binaries/Win64" folder (Unreal Engine's
-        /// shipping layout), independent of the OS path separator. Directory.GetFiles returns '\' on
-        /// Windows and '/' on Linux, so a literal @"Binaries\Win64" substring check never matches on
-        /// Linux/SteamOS — comparing folder names instead keeps this working on both.
-        /// </summary>
-        private static bool IsUnderBinariesWin64(string exePath) => GameLayoutResolver.IsUnderBinariesWin64(exePath);
 
         public string? DetermineInstallDirectory(Game game) => _layout.DetermineInstallDirectory(game);
 
@@ -1544,23 +1407,8 @@ namespace OptiscalerClient.Services
                 // Empty on purpose, same as InstallOptiScaler: CleanupPriorInstallForUpdate already
                 // restored/removed the previous install, so anything still on disk is a game original.
                 var noPriorFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var (destRel, src) in plan)
-                {
-                    var destPath = Path.Combine(gameDir, destRel);
-                    var destDir = Path.GetDirectoryName(destPath);
-                    if (destDir != null && !Directory.Exists(destDir))
-                    {
-                        rollbackJournal.CaptureDirectoryChain(destDir);
-                        Directory.CreateDirectory(destDir);
-                        var relDir = Path.GetRelativePath(gameDir, destDir);
-                        if (!manifest.InstalledDirectories.Contains(relDir))
-                            manifest.InstalledDirectories.Add(relDir);
-                    }
-
-                    InstallFileWithBackupTracking(
-                        manifest, storeKey, gameDir, src, destPath, destRel,
-                        rollbackJournal, noPriorFiles, noPriorFiles);
-                }
+                InstallationFileCopier.InstallTree(_backups, manifest, storeKey, gameDir, rollbackJournal,
+                    plan, noPriorFiles, noPriorFiles);
 
                 manifest.OperationStatus = "committed";
                 manifest.FinishedAtUtc = DateTime.UtcNow.ToString("O");
@@ -1572,10 +1420,7 @@ namespace OptiscalerClient.Services
                 game.HelixSRVersion = helixsrVersion;
 
                 // Post-Install: Re-analyze to refresh component information.
-                var analyzer = AppServices.Analyzer;
-                GameAnalyzerService.InvalidateCacheForPath(game.InstallPath);
-                analyzer.AnalyzeGame(game, forceRefresh: true);
-                GameAnalyzerService.FlushCacheToDisk();
+                GameAnalyzerService.RefreshGameAnalysis(game);
 
                 _diagnostics.Log($"[Install][HelixSR] Installation completed: {plan.Count} file(s), {manifest.FilesOverwritten.Count} original(s) backed up");
                 return gameDir;

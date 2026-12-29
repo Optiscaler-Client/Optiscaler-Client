@@ -26,7 +26,7 @@ public class PathContainmentTests
         Assert.Throws<ArgumentException>(() => PathContainment.ResolveUnderRoot(Root, "sub/../../evil.dll"));
         Assert.Throws<ArgumentException>(() =>
             PathContainment.ResolveUnderRoot(Root, Path.Combine(Path.GetPathRoot(Root)!, "etc", "passwd")));
-        Assert.Throws<ArgumentException>(() => PathContainment.ResolveUnderRoot(Root, "." , allowRoot: false));
+        Assert.Throws<ArgumentException>(() => PathContainment.ResolveUnderRoot(Root, ".", allowRoot: false));
     }
 
     [Fact]

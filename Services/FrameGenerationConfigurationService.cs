@@ -123,12 +123,23 @@ public sealed class FrameGenerationConfigurationService : IFrameGenerationConfig
         if (arc) { mfg.Add(MultiFrameGenerationMode.X3); mfg.Add(MultiFrameGenerationMode.X4); }
         var capabilities = new FrameGenerationCapabilities
         {
-            IsDirectX12 = dx12, IsVulkan = vulkan, HasNativeDlssG = hasDlssG, HasNativeFsr3 = hasFsr3,
-            HasStreamline = hasStreamline, HasXeFgDependencies = hasXeFg, HasFsrFgDependencies = hasFsrFg,
+            IsDirectX12 = dx12,
+            IsVulkan = vulkan,
+            HasNativeDlssG = hasDlssG,
+            HasNativeFsr3 = hasFsr3,
+            HasStreamline = hasStreamline,
+            HasXeFgDependencies = hasXeFg,
+            HasFsrFgDependencies = hasFsrFg,
             // NukemFG ships bundled with OptiScaler, so its own availability now just mirrors
             // native DLSS-G — see the Route/Output.Nukem gating above.
-            HasNukem = hasDlssG, IsIntelArc = arc, IsAntiCheatDetected = antiCheat, SupportsDynamicMfg = supportsDynamicMfg,
-            AvailableRoutes = routes, AvailableOutputs = outputs, AvailableMfgModes = mfg, Warnings = warnings
+            HasNukem = hasDlssG,
+            IsIntelArc = arc,
+            IsAntiCheatDetected = antiCheat,
+            SupportsDynamicMfg = supportsDynamicMfg,
+            AvailableRoutes = routes,
+            AvailableOutputs = outputs,
+            AvailableMfgModes = mfg,
+            Warnings = warnings
         };
         _capabilitiesCache[cacheKey] = (stamp, capabilities);
         return capabilities;

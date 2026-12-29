@@ -1,8 +1,4 @@
-using System;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -12,6 +8,7 @@ using SharpCompress.Archives;
 using Avalonia.Markup.Xaml;
 using Avalonia.Input;
 using OptiscalerClient.Helpers;
+using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Views
 {
@@ -54,23 +51,8 @@ namespace OptiscalerClient.Views
             // 100% Flicker-free startup strategy:
             this.Opacity = 0;
 
-            // Re-bind TitleBar dragging
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-            }
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-            };
+            DialogChromeHelper.AttachTitleBarDrag(this);
+            DialogChromeHelper.AttachFadeIn(this);
 
             SetupText();
         }
@@ -114,49 +96,56 @@ namespace OptiscalerClient.Views
                     UseShellExecute = true
                 });
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[ManualDownload] Failed to open NexusMods URL: {ex.Message}"); }
+            catch (Exception ex) { AppLogger.Shared.Warn($"[ManualDownload] Failed to open NexusMods URL: {ex.Message}"); }
         }
 
         private async void BtnBrowse_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                try
                 {
-                    Title = $"Select {_requiredFileName}",
-                    AllowMultiple = false,
-                    FileTypeFilter = new[]
+                    var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
-                        new FilePickerFileType("NukemFG DLL") { Patterns = new[] { RequiredDllName } },
-                        new FilePickerFileType("ZIP Archive") { Patterns = new[] { "*.zip" } },
-                        new FilePickerFileType("All files") { Patterns = new[] { "*.*" } }
-                    }
-                });
+                        Title = string.Format(GetResourceString("TxtManualSelectFileTitleFormat", "Select {0}"), _requiredFileName),
+                        AllowMultiple = false,
+                        FileTypeFilter = new[]
+                        {
+                            new FilePickerFileType(GetResourceString("TxtFilterNukemFgDll", "NukemFG DLL")) { Patterns = new[] { RequiredDllName } },
+                            new FilePickerFileType(GetResourceString("TxtFilterZipArchive", "ZIP Archive")) { Patterns = new[] { "*.zip" } },
+                            new FilePickerFileType(GetResourceString("TxtFilterAllFiles", "All files")) { Patterns = new[] { "*.*" } }
+                        }
+                    });
 
-                if (files != null && files.Count > 0)
-                {
-                    var selectedPath = files[0].Path.LocalPath;
-
-                    if (ValidateSelection(selectedPath, out string? errorMsg))
+                    if (files != null && files.Count > 0)
                     {
-                        var txtSelectedPath = this.FindControl<TextBox>("TxtSelectedPath");
-                        if (txtSelectedPath != null) txtSelectedPath.Text = selectedPath;
+                        var selectedPath = files[0].Path.LocalPath;
 
-                        SelectedPath = selectedPath;
-                        var btnConfirm = this.FindControl<Button>("BtnConfirm");
-                        if (btnConfirm != null) btnConfirm.IsEnabled = true;
-                    }
-                    else
-                    {
-                        var title = GetResourceString("TxtError", "Error");
-                        await new ConfirmDialog(this, title, errorMsg ?? "Unknown error").ShowDialog<object>(this);
+                        if (ValidateSelection(selectedPath, out string? errorMsg))
+                        {
+                            var txtSelectedPath = this.FindControl<TextBox>("TxtSelectedPath");
+                            if (txtSelectedPath != null) txtSelectedPath.Text = selectedPath;
 
-                        var btnConfirm = this.FindControl<Button>("BtnConfirm");
-                        if (btnConfirm != null) btnConfirm.IsEnabled = false;
+                            SelectedPath = selectedPath;
+                            var btnConfirm = this.FindControl<Button>("BtnConfirm");
+                            if (btnConfirm != null) btnConfirm.IsEnabled = true;
+                        }
+                        else
+                        {
+                            var title = GetResourceString("TxtError", "Error");
+                            await new ConfirmDialog(this, title, errorMsg ?? GetResourceString("TxtUnknownError", "Unknown error")).ShowDialog<object>(this);
+
+                            var btnConfirm = this.FindControl<Button>("BtnConfirm");
+                            if (btnConfirm != null) btnConfirm.IsEnabled = false;
+                        }
                     }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ManualDownload] Browse failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ManualDownload] Browse failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnBrowse_Click));
+            }
         }
 
         private bool ValidateSelection(string path, out string? errorMsg)
@@ -169,7 +158,7 @@ namespace OptiscalerClient.Views
                     if (Path.GetFileName(path).Equals(RequiredDllName, StringComparison.OrdinalIgnoreCase))
                         return true;
 
-                    errorMsg = "Invalid file selected.";
+                    errorMsg = GetResourceString("TxtManualInvalidFileSelected", "Invalid file selected.");
                     return false;
                 }
 
@@ -181,81 +170,79 @@ namespace OptiscalerClient.Views
                         Path.GetFileName(e.Key ?? "").Equals(RequiredDllName, StringComparison.OrdinalIgnoreCase));
 
                     if (!found)
-                        errorMsg = "Required file not found in ZIP.";
+                        errorMsg = GetResourceString("TxtManualRequiredFileNotFound", "Required file not found in ZIP.");
 
                     return found;
                 }
 
-                errorMsg = "Unrecognized file type.";
+                errorMsg = GetResourceString("TxtManualUnrecognizedFileType", "Unrecognized file type.");
                 return false;
             }
             catch (Exception ex)
             {
-                errorMsg = $"Failed to read file: {ex.Message}";
+                errorMsg = string.Format(
+                    GetResourceString("TxtManualReadFileErrorFormat", "Failed to read file: {0}"),
+                    UserErrorFormatter.Describe(ex));
                 return false;
             }
         }
 
         private async void BtnConfirm_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(SelectedPath))
-                return;
-
             try
             {
-                if (!Directory.Exists(_targetCachePath))
-                    Directory.CreateDirectory(_targetCachePath);
+                if (string.IsNullOrEmpty(SelectedPath))
+                    return;
 
-                var destDllPath = Path.Combine(_targetCachePath, RequiredDllName);
-
-                if (SelectedPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    File.Copy(SelectedPath, destDllPath, overwrite: true);
+                    if (!Directory.Exists(_targetCachePath))
+                        Directory.CreateDirectory(_targetCachePath);
+
+                    var destDllPath = Path.Combine(_targetCachePath, RequiredDllName);
+
+                    if (SelectedPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(SelectedPath, destDllPath, overwrite: true);
+                    }
+                    else if (SelectedPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using var archive = ArchiveFactory.OpenArchive(SelectedPath);
+                        var entry = archive.Entries.FirstOrDefault(e =>
+                            !e.IsDirectory &&
+                            Path.GetFileName(e.Key ?? "").Equals(RequiredDllName, StringComparison.OrdinalIgnoreCase));
+
+                        if (entry == null)
+                            throw new FileNotFoundException("Required file not found in ZIP.");
+
+                        entry.WriteToFile(destDllPath, new ExtractionOptions { Overwrite = true });
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException("Unsupported file type.");
+                    }
+
+                    WasSuccessful = true;
+                    SafeFireAndForget.Run(() => CloseAnimated(true), context: nameof(BtnConfirm_Click));
                 }
-                else if (SelectedPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                catch (Exception ex)
                 {
-                    using var archive = ArchiveFactory.OpenArchive(SelectedPath);
-                    var entry = archive.Entries.FirstOrDefault(e =>
-                        !e.IsDirectory &&
-                        Path.GetFileName(e.Key ?? "").Equals(RequiredDllName, StringComparison.OrdinalIgnoreCase));
-
-                    if (entry == null)
-                        throw new FileNotFoundException("Required file not found in ZIP.");
-
-                    entry.WriteToFile(destDllPath, new ExtractionOptions { Overwrite = true });
+                    var title = GetResourceString("TxtError", "Error");
+                    await new ConfirmDialog(this, title, UserErrorFormatter.Describe(ex)).ShowDialog<object>(this);
                 }
-                else
-                {
-                    throw new InvalidOperationException("Unsupported file type.");
-                }
-
-                WasSuccessful = true;
-                _ = CloseAnimated(true);
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                var title = GetResourceString("TxtError", "Error");
-                await new ConfirmDialog(this, title, ex.Message).ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnConfirm_Click));
             }
         }
 
-        private bool _isAnimatingClose = false;
-
-        private async Task CloseAnimated(bool result)
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            DialogDimHelper.HideDimNow(this);
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            Close(result);
-        }
+        private Task CloseAnimated(bool result) => DialogChromeHelper.CloseAnimatedAsync(this, result);
 
         private void BtnSkip_Click(object sender, RoutedEventArgs e)
         {
             WasSuccessful = false;
-            _ = CloseAnimated(false);
+            SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(BtnSkip_Click));
         }
 
         private string GetResourceString(string key, string fallback)

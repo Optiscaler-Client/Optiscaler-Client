@@ -10,10 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
-    <PackageReference Include="coverlet.collector" Version="6.0.4">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -42,6 +42,7 @@
     <Compile Include="../../Helpers/Fsr4VariantHelper.cs" Link="Helpers/Fsr4VariantHelper.cs" />
     <Compile Include="../../Services/GitHubRateLimitException.cs" Link="Services/GitHubRateLimitException.cs" />
     <Compile Include="../../Services/AppPaths.cs" Link="Services/AppPaths.cs" />
+    <Compile Include="../../Services/State/RuntimeState.cs" Link="Services/State/RuntimeState.cs" />
     <Compile Include="../../Services/BackupStoreService.cs" Link="Services/BackupStoreService.cs" />
     <Compile Include="../../Services/GamePersistenceService.cs" Link="Services/GamePersistenceService.cs" />
     <Compile Include="../../Services/SteamLaunchOptionsService.cs" Link="Services/SteamLaunchOptionsService.cs" />
@@ -62,6 +63,14 @@
     <Compile Include="../../Helpers/PureIniTemplateMergeHelper.cs" Link="Helpers/PureIniTemplateMergeHelper.cs" />
     <Compile Include="../../Helpers/ScanAnalysisCacheEntry.cs" Link="Helpers/ScanAnalysisCacheEntry.cs" />
     <Compile Include="../../Helpers/ScanGameListHelper.cs" Link="Helpers/ScanGameListHelper.cs" />
+    <Compile Include="../../Helpers/ItchReceiptHelper.cs" Link="Helpers/ItchReceiptHelper.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/FakeHttpHandler.cs" Link="Shared/FakeHttpHandler.cs" />
+    <Compile Include="../Shared/TestHttp.cs" Link="Shared/TestHttp.cs" />
+    <Compile Include="../Shared/TestJsonAssertions.cs" Link="Shared/TestJsonAssertions.cs" />
+    <Compile Include="../Shared/TestModelFactories.cs" Link="Shared/TestModelFactories.cs" />
   </ItemGroup>
 
   <!-- Copy the translations next to the test assembly so key parity can be verified on any OS. -->

@@ -5,18 +5,14 @@
     <x:String x:Key="TxtSettingsTitle">Ayarlar</x:String>
     <x:String x:Key="TxtGamepadConnected">Gamepad bağlı</x:String>
     <x:String x:Key="TxtGamepadDisconnected">Gamepad bağlantısı kesildi</x:String>
-    <x:String x:Key="TxtSettingsDesc">Uygulama tercihlerini yönet</x:String>
     <x:String x:Key="TxtAppPrefs">Uygulama Tercihleri</x:String>
     <x:String x:Key="TxtCacheMgmt">Yerel Sürümleri Yönet</x:String>
     <x:String x:Key="TxtCacheDesc">İndirilen bileşen sürümlerini görüntüleyin, içe aktarın ve silin, yerel depolama alanı açın.</x:String>
-    <x:String x:Key="TxtManage">&#xE8B7;  Yönet</x:String>
     <x:String x:Key="TxtLanguage">Uygulama Dili</x:String>
     <x:String x:Key="TxtLanguageDesc">Kullanıcı arayüzü dilini değiştir.</x:String>
     <x:String x:Key="TxtClose">Kapat</x:String>
     <x:String x:Key="TxtGotIt">Anladım</x:String>
     <x:String x:Key="TxtCopy">Kopyala</x:String>
-    <x:String x:Key="TxtAppRepoTitle">Uygulama Deposu</x:String>
-    <x:String x:Key="TxtAppRepoDesc">Güncellemeler ve geri bildirim için hedef GitHub deposu (Sahip/DepoAdı).</x:String>
     <!-- Guide Window -->
     <x:String x:Key="TxtGuideTitle">Kılavuz</x:String>
     <x:String x:Key="TxtGuideHeader">Optiscaler Client Nasıl Kullanılır</x:String>
@@ -38,10 +34,6 @@
     <x:String x:Key="TxtWindowClose">Kapat</x:String>
     <x:String x:Key="TxtBtnScan">Oyunları Tara</x:String>
     <x:String x:Key="TxtBtnAddManual">Manuel Ekle</x:String>
-    <x:String x:Key="TxtTipSettings">Ayarlar</x:String>
-    <x:String x:Key="TxtTipComponent">Bileşen Sürümleri</x:String>
-    <x:String x:Key="TxtUpdateNukem">↑  NukemFG'yi Güncelle</x:String>
-    <x:String x:Key="TxtTipUpdateNukem">Yeni NukemFG sürümü mevcut. Güncellenmiş DLL'yi sağlamak için tıklayın.</x:String>
     <x:String x:Key="TxtDefaultGpu">GPU algılanıyor…</x:String>
     <x:String x:Key="TxtManageGame">Yönet</x:String>
     <x:String x:Key="TxtQuickInstall">✦ Hızlı Kurulum</x:String>
@@ -65,34 +57,21 @@
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">Yerel Sürümleri Yönet</x:String>
-    <x:String x:Key="TxtLocalVersions">Yerel Sürümler</x:String>
     <x:String x:Key="TxtManageCacheDesc">İndirilen OptiScaler önbelleğini yönet</x:String>
-    <x:String x:Key="TxtDownloadedVersions">İndirilen OptiScaler Sürümleri:</x:String>
-    <x:String x:Key="TxtDeleteIcon">🗑️ Sil</x:String>
     <x:String x:Key="TxtNoVersions">Şu anda indirilen sürüm yok.</x:String>
     <x:String x:Key="TxtToastSuccess">Başarılı</x:String>
-    <x:String x:Key="TxtConfirmDelTitle">Silme İşlemini Onayla</x:String>
-    <x:String x:Key="TxtCustomVersions">Özel OptiScaler Sürümleri</x:String>
     <x:String x:Key="TxtImportArchive">Arşiv İçe Aktar</x:String>
     <x:String x:Key="TxtNoCustomVersions">İçe aktarılmış özel sürüm yok.</x:String>
     <x:String x:Key="TxtNoModdedVersions">Önbelleğe alınmış modded sürüm yok.</x:String>
     <x:String x:Key="TxtCustomVersionWarning">⚠ Özel OptiScaler yapılarını 7z, zip veya rar arşivi olarak içe aktarın. Arşiv uygulama tarafından izlenemeyen dosyalar içeriyorsa kurulum/kaldırma başarısız olabilir. Yalnızca OptiScaler sürüm dosyalarını ekleyin.</x:String>
     <x:String x:Key="TxtImporting">İçe aktarılıyor...</x:String>
-    <x:String x:Key="TxtConfirmDelMsg">Bu sürümü silmek istediğinizden emin misiniz?</x:String>
     <x:String x:Key="TxtCancel">İptal</x:String>
     <x:String x:Key="TxtDeletePlain">Sil</x:String>
-    <x:String x:Key="TxtConfirmDelFormat">OptiScaler v{0} öğesini yerel depolamadan silmek istediğinizden emin misiniz?</x:String>
-    <x:String x:Key="TxtDeletedSuccessFormat">OptiScaler v{0} başarıyla silindi.</x:String>
-    <x:String x:Key="TxtFailedDeleteFormat">Sürüm silinemedi: {0}</x:String>
     <x:String x:Key="TxtError">Hata</x:String>
-    <x:String x:Key="TxtCurrentSelection">Şu anki seçim</x:String>
-    <x:String x:Key="TxtVersionStored">1 sürüm yerel olarak depolandı.</x:String>
-    <x:String x:Key="TxtVersionsStored">{0} sürüm yerel olarak depolandı.</x:String>
     <x:String x:Key="TxtDlssEnabler">DLSS Enabler</x:String>
     <x:String x:Key="TxtStreamline">Streamline</x:String>
     <x:String x:Key="TxtDlssEnablerImportBanner">DLSS Enabler sürümleri bir .dll dosyasından veya version.dll ya da dlss-enabler-headless.dll içeren bir .zip/.7z/.rar arşivinden içe aktarılır.</x:String>
     <x:String x:Key="TxtNoDlssEnablerVersions">Önbellekte DLSS Enabler sürümü yok.</x:String>
-    <x:String x:Key="TxtDlssEnablerMirrorSectionLbl">Mirror'dan İndirildi</x:String>
     <x:String x:Key="TxtDlssEnablerNoMirrorVersions">DLSS Enabler ayna sürümleri önbellekte yok.</x:String>
     <x:String x:Key="TxtTabMirror">Ayna</x:String>
     <x:String x:Key="TxtTabCustom">Özel</x:String>
@@ -107,11 +86,8 @@
     <x:String x:Key="TxtDeleteStreamlineMsgFormat">Streamline '{0}' öğesini önbellekten silmek istediğinizden emin misiniz?</x:String>
 
     <!-- ComponentInfoWindow -->
-    <x:String x:Key="TxtComponentTitle">Bileşen Sürümleri</x:String>
-    <x:String x:Key="TxtComponentDesc">Yüklenen OptiScaler araç seti sürümleri</x:String>
     <x:String x:Key="TxtBtnGuide">📖 Kılavuz</x:String>
     <x:String x:Key="TxtUpdateAvail">Güncelleme Mevcut</x:String>
-    <x:String x:Key="TxtAppVersionLbl">Uygulama Sürümü</x:String>
 
     <!-- ManageGameWindow -->
     <x:String x:Key="TxtManageGameWindow">Oyunu Yönet</x:String>
@@ -134,7 +110,6 @@
     <x:String x:Key="TxtCorruptInstallMsg">Bu oyunun klasöründe OptiScaler dosyaları bulundu, ancak oyun kurulu olarak işaretlenmemiş. Bu genellikle önceki bir kurulumun düzgün kaldırılmadığı anlamına gelir.&#x0a;&#x0a;Çakışmaları önlemek için kurulumdan önce klasörü temizlemeniz şiddetle tavsiye edilir. Şimdi temizleyebilir, temizlemeden devam edebilir veya kurulumu iptal edebilirsiniz.</x:String>
     <x:String x:Key="TxtCorruptInstallClean">🗁 Temizle ve Yükle</x:String>
     <x:String x:Key="TxtCorruptInstallContinue">Yine de Devam Et</x:String>
-    <x:String x:Key="TxtVersionLbl">Sürüm:</x:String>
     <x:String x:Key="TxtInjectionLbl">Enjeksiyon:</x:String>
     <x:String x:Key="TxtInstallOpti">✦ Otomatik Yükle</x:String>
     <x:String x:Key="TxtBtnManualInstall">✦ Manuel Yükle</x:String>
@@ -174,10 +149,6 @@
     <x:String x:Key="TxtFsr4SwappedTip">OptiScaler kurulmadan doğrudan değiştirildi</x:String>
     <x:String x:Key="TxtRestoreDllResidueTitle">Orijinal DLL Geri Yüklendi</x:String>
     <x:String x:Key="TxtRestoreDllResidueMsg">Orijinal DLL geri yüklendi, ancak oyuna ait olabilecek {0} dosya önlem amacıyla bırakıldı:&#x0a;&#x0a;{1}&#x0a;&#x0a;Oyunun bunları içermediğinden eminseniz, kaldırmak için "Klasör Temizliği"ni kullanın.</x:String>
-    <x:String x:Key="TxtFakenvapiTip">Nukem modu ile DLSS FG'yi etkinleştirmek için AMD/Intel GPU'lar gerekli</x:String>
-    <x:String x:Key="TxtNukemTip">Kare oluşturma için Nukem'in DLSSG-to-FSR3 modu</x:String>
-    <x:String x:Key="TxtFakenvapiHelpTip">Oyunu kandırarak NVIDIA grafik kartı algılamasını sağlar, donanım kısıtlamalarını atlatmanıza ve AMD veya Intel GPU'larda DLSS teknolojilerini etkinleştirmenize olanak tanır.</x:String>
-    <x:String x:Key="TxtNukemHelpTip">Nukem tarafından yapılan bir mod, yerel DLSS kare oluşturmayı AMD FSR 3 kare oluşturma ile değiştirerek, uyumlu herhangi bir GPU'da kare oluşturmayı etkinleştirir.</x:String>
 
     <x:String x:Key="TxtTooltipOptiScalerVersion">Bu oyun için yüklemek istediğiniz belirli OptiScaler sürümünü seçin.</x:String>
     <x:String x:Key="TxtTooltipInjectionMethod">OptiScaler'ın nasıl yüklendiğini belirler. Oyun uyumluluğuna bağlı olarak yaygın seçenekler dxgi.dll veya version.dll'dir.</x:String>
@@ -186,7 +157,6 @@
     <x:String x:Key="TxtOptiInstalled">OptiScaler Yüklü</x:String>
     <x:String x:Key="TxtOptiNotInstalled">Yüklü Değil</x:String>
     <x:String x:Key="TxtNoOptiDetected">Sürüm algılanmadı</x:String>
-    <x:String x:Key="TxtOptiLatest"> (En Son)</x:String>
     <x:String x:Key="TxtInstallingFormat">OptiScaler v{0} indiriliyor... {1}%</x:String>
     <x:String x:Key="TxtExtractingFormat">v{0} çıkarılıp yükleniyor...</x:String>
     <x:String x:Key="TxtInstallSuccessFormat">{0} başarıyla yüklendi!</x:String>
@@ -198,7 +168,6 @@
     <x:String x:Key="TxtOptiUninstallResidueMsg">OptiScaler kaldırıldı, ancak oyuna ait olabilecek {0} dosya önlem amacıyla bırakıldı:&#x0a;&#x0a;{1}&#x0a;&#x0a;Oyunun bunları içermediğinden eminseniz, kaldırmak için "Klasör Temizliği"ni kullanın.</x:String>
     <x:String x:Key="TxtOptiUninstallFail">Kaldırma başarısız: {0}</x:String>
     <x:String x:Key="TxtSetupNrReuseWeightsCacheFailedFormat">Önbelleğe alınmış ağırlıklar yeniden kullanılamadı: {0}&#10;&#10;Oyun şu anda çalışıyor mu? Kapatıp tekrar deneyin.</x:String>
-    <x:String x:Key="TxtInstallSuccessTitle">Yükleme Başarılı</x:String>
 
     <!-- ManageGameWindow: Recommended Config sidebar (Compatibility List) -->
     <x:String x:Key="TxtCompatSidebarTitle">Önerilen Yapılandırma</x:String>
@@ -220,15 +189,10 @@
     <x:String x:Key="TxtCompatSidebarViewMore">Compatibility List'i Görüntüle</x:String>
 
     <!-- ManualDownloadDialog -->
-    <x:String x:Key="TxtManualTitle">Manuel Dosya Gerekli</x:String>
-    <x:String x:Key="TxtDownloadFrom">Şuradan indir: </x:String>
-    <x:String x:Key="TxtReqFileLbl">Gerekli dosya: </x:String>
     <x:String x:Key="TxtBrowse">Gözat…</x:String>
-    <x:String x:Key="TxtConfirmBtn">✓ Onayla</x:String>
     
     <x:String x:Key="TxtManualUpdateTitle">🔄 Manuel Güncelleme Mevcut</x:String>
     <x:String x:Key="TxtManualUpdateInst">NukemFG'nin yeni bir sürümü Nexus Mods'ta mevcut.&#x0a;Lütfen aşağıdaki linkten güncellenmiş dosyayı indirin ve DLL'yi (veya ZIP'i) seçin:</x:String>
-    <x:String x:Key="TxtManualUpdateHint">'Gözat' düğmesine tıklayarak güncellenmiş dosyalı DLL, ZIP veya klasörü seçin.</x:String>
     <x:String x:Key="TxtBtnUpdate">Güncelle</x:String>
     <x:String x:Key="TxtBtnLater">Sonra</x:String>
 
@@ -242,24 +206,17 @@
 
     <x:String x:Key="TxtManualReqTitle">⚠️ Manuel Dosya Gerekli</x:String>
     <x:String x:Key="TxtManualReqInst">NukemFG otomatik olarak indirilemez.&#x0a;Lütfen Nexus Mods'tan dosyayı indirin ve aşağıdaki DLL'yi (veya ZIP'i) seçin:</x:String>
-    <x:String x:Key="TxtManualReqHint">'Gözat' düğmesine tıklayarak doğrudan DLL'yi, ZIP'i veya çıkarılan klasörü seçin.</x:String>
     <x:String x:Key="TxtBtnConfirm">Onayla</x:String>
     <x:String x:Key="TxtBtnSkip">Atla</x:String>
 
     <!-- CodeBehind additions -->
     <x:String x:Key="TxtCheckingUpdates">Güncellemeler kontrol ediliyor…</x:String>
-    <x:String x:Key="TxtNukemUpdateSuccess">NukemFG başarıyla güncellendi.</x:String>
-    <x:String x:Key="TxtActualizacionTitle">Güncelleme</x:String>
     <x:String x:Key="TxtFetchingCoversFormat">Kapaklar yükleniyor: {0}/{1}...</x:String>
     <x:String x:Key="TxtSelectExe">Oyun Yürütülebilir Dosyasını Seç</x:String>
-    <x:String x:Key="TxtGameDuplicate">Bu oyun zaten listede.</x:String>
-    <x:String x:Key="TxtDuplicateTitle">Yinelenen Oyun</x:String>
     <x:String x:Key="TxtNoGpu">⚠️ GPU algılanmadı</x:String>
     <x:String x:Key="TxtNoGpuTip">Bu sistemde GPU algılanmadı</x:String>
     <x:String x:Key="TxtGpuFail">⚠️ GPU algılama başarısız</x:String>
     <x:String x:Key="TxtGpuFailTipFormat">GPU algılama hatası: {0}</x:String>
-    <x:String x:Key="TxtAutoScan">Başlangıçta Otomatik Tara</x:String>
-    <x:String x:Key="TxtAutoScanDesc">Başlangıçta liste boşsa otomatik olarak oyunları tara.</x:String>
     <x:String x:Key="TxtAnimations">Animasyonları etkinleştir</x:String>
     <x:String x:Key="TxtAnimationsDesc">Arayüz genelinde yumuşak geçişler ve animasyonları etkinleştir</x:String>
     <x:String x:Key="TxtSettingsShowExperimental">Deneysel / eklenti özelliklerini göster</x:String>
@@ -269,8 +226,6 @@
     <x:String x:Key="TxtRenderingModeAutoNotice">⚠ Tekrarlanan başlangıç çökmelerinden sonra otomatik olarak yazılımsal oluşturmaya geçildi.</x:String>
     <x:String x:Key="TxtRenderingModeHardware">Donanım (önerilen)</x:String>
     <x:String x:Key="TxtRenderingModeSoftware">Yazılım</x:String>
-    <x:String x:Key="TxtBetaVersions">Beta sürümlerini göster</x:String>
-    <x:String x:Key="TxtBetaVersionsDesc">Sürüm seçicide OptiScaler beta sürümlerini dahil et. Betalar kararsız olabilir.</x:String>
 
     <!-- Scan Sources -->
     <x:String x:Key="TxtManageScanSources">Tarama kaynaklarını yönet</x:String>
@@ -287,7 +242,6 @@
     <x:String x:Key="TxtFilterSkipTitle">Upscaler olmayan oyunları atla</x:String>
     <x:String x:Key="TxtFilterSkipDesc">Yalnızca DLSS, FSR veya XeSS DLL'lerinin algılandığı oyunları dahil et.</x:String>
     <x:String x:Key="TxtFilterSkipWarning">Bazı oyunlar upscaler destekler ancak DLL'lerini algılanabilir bir yolda göstermez. Bu oyunlar listede görünmez.</x:String>
-    <x:String x:Key="TxtShowNonGameApps">Upscaler'sız oyunları göster (DLSS/FSR/XeSS)</x:String>
     <x:String x:Key="TxtRemove">Kaldır</x:String>
     <x:String x:Key="TxtSave">Kaydet</x:String>
     <x:String x:Key="TxtScanSources">Tarama kaynakları</x:String>
@@ -310,9 +264,6 @@
     <x:String x:Key="TxtInstalled">Yüklendi</x:String>
     <x:String x:Key="TxtInstallationSettings">Kurulum Ayarları</x:String>
     <x:String x:Key="TxtVersion">Sürüm</x:String>
-    <x:String x:Key="TxtInstallFakenvapi">Fakenvapi</x:String>
-    <x:String x:Key="TxtInstallNukemFG">NukemFG</x:String>
-    <x:String x:Key="TxtCreateBackup">Yedek oluştur</x:String>
     <x:String x:Key="TxtInstallSelected">Seçilenleri Yükle</x:String>
     <x:String x:Key="TxtNoGames">Oyun Yok</x:String>
     <x:String x:Key="TxtNoGamesFound">Oyun bulunamadı. Lütfen önce oyunları tarayın.</x:String>
@@ -324,11 +275,9 @@
     <x:String x:Key="TxtSteamGridGuideStep1Title">1. SteamGridDB API sayfasını açın</x:String>
     <x:String x:Key="TxtSteamGridApiKeyDesc">Kapak eşleştirme doğruluğunu artırmak için kullanılır. Opsiyonel, ancak önerilir.</x:String>
     <x:String x:Key="TxtSteamGridGuideStep2Title">2. API anahtarınızı oluşturun</x:String>
-    <x:String x:Key="TxtSteamGridGuideStep1Desc">https://www.steamgriddb.com/profile/preferences/api adresine gidin ve oturum açın.</x:String>
     <x:String x:Key="TxtSteamGridGuideStep4Desc">Anahtarı kaydettikten sonra, kapakların daha iyi doğrulukla yenilenebilmesi için yeni bir tarama çalıştırın.</x:String>
     <x:String x:Key="TxtSteamGridGetApiKey">API anahtarını al</x:String>
     <x:String x:Key="TxtSteamGridGuideStep2Desc">O sayfada yeni bir API anahtarı oluşturun ve kopyalayın.</x:String>
-    <x:String x:Key="TxtSteamGridGuideOpenPage">Sayfayı aç</x:String>
     <x:String x:Key="TxtSteamGridGuideStep4Title">4. Oyunlarınızı tekrar tarayın</x:String>
     <x:String x:Key="TxtSteamGridGuideHeader">SteamGridDB API Anahtarınızı alın</x:String>
     <x:String x:Key="TxtSteamGridGuideTitle">SteamGridDB API Anahtarı</x:String>
@@ -363,7 +312,6 @@
 
 Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekrar deneyin.</x:String>
     <x:String x:Key="TxtAppInfoTitle">Uygulama</x:String>
-    <x:String x:Key="TxtExternalResourcesTitle">Harici kaynaklar</x:String>
     <x:String x:Key="TxtFeedbackBugs">🐛 Hata raporları: yeniden üretme adımlarını içeren "Bug or Error report" şablonunu kullanın</x:String>
     <x:String x:Key="TxtFeedbackFeatures">✨ Özellik istekleri: yeni özellik önermek için "Feature request" şablonunu kullanın</x:String>
     <x:String x:Key="TxtFeedbackImprovements">🔧 İyileştirmeler: mevcut özellikler için "Improvement request" şablonunu kullanın</x:String>
@@ -372,25 +320,17 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtDonateDesc">OptiScaler Client ücretsizdir ve boş zamanlarımda geliştirilir. Size zaman kazandırdıysa, gelişimini Ko-fi üzerinden desteklemeyi düşünebilirsiniz. Bu tamamen isteğe bağlıdır ve uygulamayı kullanmak için asla gerekli değildir.</x:String>
     <x:String x:Key="TxtDonateKofiBtn">Ko-fi'de Destekle</x:String>
     <x:String x:Key="TxtNothingToInstallInfo">Bir Optiscaler sürümü veya bir FSR 4 DLL'i (Değişim) seçin.</x:String>
-    <x:String x:Key="TxtFsr4Int8DefaultTitle">Varsayılan FSR 4 Swap</x:String>
-    <x:String x:Key="TxtFsr4Int8DefaultDesc">Oyun açılırken önceden seçilen varsayılan FSR 4 Swap mod sürümü. RDNA 4 GPU'lar (RX 9000 serisi) otomatik olarak Hiçbirini kullanır.</x:String>
-    <x:String x:Key="TxtCustomExtrasImportInfo">Henüz yayınlanmamış bir sürümü test etmek için amd_fidelityfx_upscaler_dx12.dll, amdxcffx64.dll ve/veya amdxc64.dll içeren bir .zip/.7z/.rar paketi (veya tek bir .dll) içe aktarın.</x:String>
     <x:String x:Key="TxtDefaultGpuTitle">Varsayılan GPU</x:String>
     <x:String x:Key="TxtDefaultGpuDesc">Varsayılan değerler ve GPU'ya özgü kılavuz için kullanılır.</x:String>
-    <x:String x:Key="TxtDefaultOptiVersionTitle">Varsayılan OptiScaler Sürümü</x:String>
     <x:String x:Key="TxtDefaultOptiVersionDesc">Yönet penceresi açılırken veya Hızlı Yükleme kullanılırken önceden seçilen sürüm. 'Otomatik' en son önerilen sürümü seçer.</x:String>
     <x:String x:Key="TxtDefaultVersionsTitle">Varsayılan Sürümler ve Hızlı Kurulum Ayarları Yönetimi</x:String>
     <x:String x:Key="TxtDefaultVersionsDesc">Varsayılan bileşen sürümlerini, hızlı ayarları ve oyun yönetimi açıldığında veya Hızlı Kurulum kullanıldığında önceden seçilenleri yönetir.</x:String>
     <x:String x:Key="TxtManageDefaultVersions">Varsayılan Sürümler ve Hızlı Kurulum Ayarları</x:String>
     <x:String x:Key="TxtManageDefaultVersionsDesc">Oyun yönetim penceresi açılırken veya Hızlı Yükleme kullanılırken önceden seçilen bileşen sürümlerini yapılandırın.</x:String>
-    <x:String x:Key="TxtOptiPatcherDefaultTitle">Varsayılan OptiPatcher Sürümü</x:String>
-        <x:String x:Key="TxtOptiPatcherDefaultDesc">Yönetim penceresi açılırken veya Hızlı Yükleme kullanılırken önceden seçilen OptiPatcher sürümü. Yüklemeyi atlamak için 'Yok' seçin.</x:String>
-        <x:String x:Key="TxtOptiPatcherSupportLinkText">Uyumlu oyunlar listesini görüntüle</x:String>
     <x:String x:Key="TxtDefaultVersionsCompatInfo">Bu ayarlar hakkında daha fazla bilgi için uyumluluk listesine bakın:</x:String>
     <x:String x:Key="TxtDefaultFakenvapiDesc">Yönet penceresi açıldığında veya Hızlı Kurulum kullanıldığında önceden seçilen varsayılan Fakenvapi sürümü. Atlamak için Yok seçin.</x:String>
     <x:String x:Key="TxtDefaultNukemFGDesc">Yönet penceresi açıldığında veya Hızlı Kurulum kullanıldığında önceden seçilen varsayılan NukemFG sürümü. Atlamak için Yok seçin.</x:String>
     <x:String x:Key="TxtDefaultInjectionMethodDesc">Yönet penceresi açıldığında önceden seçilen varsayılan enjeksiyon DLL'si. Otomatik, uyumluluk listesine göre oyuna özel belirler.</x:String>
-    <x:String x:Key="TxtDefaultProfileDesc">Kendi profili henüz olmayan bir oyun için Yönet penceresi açıldığında önceden seçilen varsayılan profil.</x:String>
     <x:String x:Key="TxtDefaultFrameGenerationDesc">Kendi ayarları henüz olmayan bir oyun için Yönet penceresi açıldığında önceden seçilen varsayılan Kare Oluşturma yapılandırması.</x:String>
     <x:String x:Key="TxtClearAppCacheTitle">Uygulama Önbelleği</x:String>
     <x:String x:Key="TxtClearAppCacheDesc">Taranan oyunları, kapak resimleri ve önbelleğe alınmış sürüm verilerini kaldırır. Uygulama bir sonraki başlatılmada yeniden tarar.</x:String>
@@ -471,7 +411,7 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Hızlı Kurulum Düğmesi ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Seçilen oyun için optimal ayarlarla OptiScaler'ı hızlıca yükler.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Tara Düğmesi 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net ve Lutris'ten (yalnızca Linux) oyunları otomatik olarak algılar. Taranacak kaynakları ve diskleri seçebilirsiniz.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io ve Lutris'ten (yalnızca Linux) oyunları otomatik olarak algılar. Taranacak kaynakları ve diskleri seçebilirsiniz.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Manuel Ekle Düğmesi ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Otomatik olarak algılanmayan oyunları manuel olarak eklemenize olanak tanır. Bağımsız oyunlar veya özel kurulumlar için kullanışlıdır.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Toplu Kurulum ⚡</x:String>
@@ -515,10 +455,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtHelpGMOptiPatcherText">Desteklenen oyunlarda sahtecilik yapmadan DLSS/DLSS-FG girişlerini açığa çıkaran isteğe bağlı bir ASI eklentisi. AMD ve Intel kullanıcılarının D3D12 hatalarından kaçınmasına yardımcı olur ve DXGI sahteciliğinin neden olduğu ek yükü veya çökmeleri önler.</x:String>
     <x:String x:Key="TxtHelpGMInjectionLabel">Enjeksiyon yöntemi 🚀</x:String>
     <x:String x:Key="TxtHelpGMInjectionText">OptiScaler'ın oyun sürecine nasıl enjekte edileceğini seçin. Çoğu durumda varsayılan seçenek (dxgi.dll) yeterlidir.</x:String>
-    <x:String x:Key="TxtHelpGMFsr4Label">FSR 4 Swap ⚡</x:String>
-    <x:String x:Key="TxtHelpGMFsr4Text">RDNA 3'ten eski GPU'lar için FSR 4'ün INT 8 sürümünü enjekte etmeye olanak tanıyan seçici. RDNA 3 ve RDNA 4 GPU'lar, FSR 4 Swap'i resmi AMD sürücüsünden zaten yerel olarak aldığından bu onlar için gerekli değildir.</x:String>
-    <x:String x:Key="TxtHelpGMDllSwapLabel">DLL Değişimi (FSR 4 Swap) 🔁</x:String>
-    <x:String x:Key="TxtHelpGMDllSwapText">OptiScaler kurulmadan yalnızca oyun klasöründeki FSR 4 Swap DLL'sini değiştirmek için, bir FSR 4 Swap sürümünü seçili tutarken OptiScaler Sürümünü 'None' olarak ayarlayın. Otomatik DLL Değiştirme, mevcut DLL'yi otomatik olarak bulup değiştirir; Manuel DLL Değiştirme ise bulunamazsa onu kendiniz seçmenizi sağlar. Orijinal dosya yedeklenir, bu nedenle Kaldır düğmesi geri almak için 'Orijinal DLL'yi geri yükle' haline gelir. DLL değiştirme ve OptiScaler kurulumu, herhangi bir sırada birbiriyle tamamen uyumludur. Toplu Kurulum'dan aynı anda birden fazla oyun için de kullanılabilir.</x:String>
     <x:String x:Key="TxtHelpGMComponentsLabel">Yüklü Bileşenler 🧩</x:String>
     <x:String x:Key="TxtHelpGMComponentsText">Oyun klasöründe algılanan yükselticileri listeler. Dolu bir rozet, yükselticinin oyuna özgü olduğu anlamına gelir; daha soluk, dış hatlı bir rozet ise OptiScaler tarafından eklendiği anlamına gelir. Amber renkli bir rozet (yalnızca FSR), FSR 4 Swap DLL'sinin OptiScaler kurulmadan doğrudan değiştirildiği anlamına gelir. Ayrıntılar için herhangi bir öğenin üzerine gelin.</x:String>
     <x:String x:Key="TxtHelpGMRenodxLabel">RenoDX (Deneysel) 🧪</x:String>
@@ -562,12 +498,8 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtHelpSetScanText">'Tara' düğmesine tıklandığında hangi kaynakların taranacağını yönetin: Steam, Epic gibi platformlar ve özel klasörler dahil.</x:String>
     <x:String x:Key="TxtHelpSetDefaultVersionsLabel">Varsayılan sürümler ve Hızlı Kurulum ayarları</x:String>
     <x:String x:Key="TxtHelpSetDefaultVersionsText">Hızlı Kurulum (Quick Install) sırasında veya bir oyunu ilk kez yönetirken kullanılan varsayılan sürümleri ve ayarları yönetmenizi sağlar. Varsayılan OptiScaler sürümünü, FSR INT8 sürümünü ve daha fazlasını seçebilirsiniz.</x:String>
-    <x:String x:Key="TxtHelpSetFsr4Label">Varsayılan FSR INT8</x:String>
-    <x:String x:Key="TxtHelpSetFsr4Text">Enjeksiyon bölümü için varsayılan FSR INT8 sürümünü seçin. AMD 7000 veya 9000 serisi GPU kullanıcılarının 'Hiçbiri' seçmesi önerilir.</x:String>
     <x:String x:Key="TxtHelpSetGpuLabel">Varsayılan GPU Seçimi</x:String>
     <x:String x:Key="TxtHelpSetGpuText">Sistemde birden fazla GPU algılandığında hangisinin kullanılacağını seçin.</x:String>
-    <x:String x:Key="TxtHelpSetAutoscanLabel">Başlangıçta otomatik tara</x:String>
-    <x:String x:Key="TxtHelpSetAutoscanText">Uygulama başlatıldığında otomatik olarak oyunları arar.</x:String>
     <x:String x:Key="TxtHelpSetAnimLabel">Animasyonları etkinleştir</x:String>
     <x:String x:Key="TxtHelpSetAnimText">Etkinleştirildiğinde OptiScaler İstemcisi, daha şık bir kullanıcı deneyimi için animasyonlar ve geçişler gösterir.</x:String>
     <x:String x:Key="TxtHelpSetSteamGridLabel">SteamGridDB API Anahtarı</x:String>
@@ -602,7 +534,8 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtHelpFaqDirtyFolderText">Bu, önceki bir kurulum düzgün şekilde izlenmediğinde oluşur (ör. bir çökme geride yetim dosyalar bıraktı). Önerilen adımlar:</x:String>
     <x:String x:Key="TxtHelpFaqDirtyFolderStep1">Önce uygulamadaki oyun bazlı Klasörü Temizleme aracını deneyin (Oyun → Klasörü Zorla Temizle).</x:String>
     <x:String x:Key="TxtHelpFaqDirtyFolderStep2">Klasörü temizleme sorunu çözmezse uygulamada Kaldır'a tıklayın ve ardından oyun klasöründe kalan OptiScaler dosyalarını (OptiScaler.dll, OptiScaler.ini, enjeksiyon hedefiyse dxgi.dll, nvapi64.dll vb.) manuel olarak silin.</x:String>
-    <x:String x:Key="TxtHelpFaqDirtyFolderStep3">Uygulama ayrıca varsayılan olarak bozuk kurulumları algılar ve gerekirse yüklemeden önce klasörü temizlemenizi önerir.</x:String>    <x:String x:Key="TxtHelpFaqFsr4LinuxLabel">Linux'ta FSR 4 görünmüyor</x:String>
+    <x:String x:Key="TxtHelpFaqDirtyFolderStep3">Uygulama ayrıca varsayılan olarak bozuk kurulumları algılar ve gerekirse yüklemeden önce klasörü temizlemenizi önerir.</x:String>
+    <x:String x:Key="TxtHelpFaqFsr4LinuxLabel">Linux'ta FSR 4 görünmüyor</x:String>
     <x:String x:Key="TxtHelpFaqFsr4LinuxText">Linux'tayken FSR 4 bir seçenek olarak görünmüyorsa şunları göz önünde bulundurun:</x:String>
     <x:String x:Key="TxtHelpFaqFsr4LinuxStep1">En son AMD MESA sürücülerine (sürüm 25.2.0 veya daha yeni) ihtiyacınız var.</x:String>
     <x:String x:Key="TxtHelpFaqFsr4LinuxStep2">Mevcut en son OptiScaler sürümünü yükleyin.</x:String>
@@ -689,8 +622,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtEditorSave">Profili kaydet</x:String>
 
     <!-- Games View - Scan & Organize -->
-    <x:String x:Key="TxtSkipNoDllsTitle">Ölçekleme DLL'leri olmayan oyunları atla</x:String>
-    <x:String x:Key="TxtSkipNoDllsDesc">Algılanabilir DLSS, FSR veya XeSS kütüphaneleri olmayan oyunları yok say. Yalnızca OptiScaler ile uyumlu oyunlar eklenecektir.</x:String>
     <x:String x:Key="TxtRefreshCoversTitle">Yalnizca eksik kapaklari yenile</x:String>
     <x:String x:Key="TxtRefreshCoversDesc">Tam taramayi atlar ve yalnizca daha once alinamayan oyunlarin kapak gorsellerini yeniden dener. SteamGridDB API anahtari ayarlandiktan sonra kullanislidir.</x:String>
     <x:String x:Key="TxtOrganizeGamesTooltip">Oyunlari duzenle</x:String>
@@ -710,7 +641,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtFilterHideNoUpscaler">Yükseltici desteği olmayan oyunları gizle</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Yalnızca OptiScaler kurulu olanlar</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Yalnızca favoriler</x:String>
-    <x:String x:Key="TxtCoverRefreshDoneFmt">Kapak yenileme tamamlandi. {0}/{1} eksik kapak bulundu.</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Kapak yenileme tamamlandi — {0}/{1} kapak bulundu.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Tüm kapaklar zaten mevcut.</x:String>
 
@@ -749,14 +679,7 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtHelixSRNoNetworkMsg">Bu HelixSR paketi HLX DLSS içermiyor: HelixSR bunu bilgisayarınızda NVIDIA'nın DLSS dosyasından oluşturur ve bu uygulama o adımı yapamaz.&#x0a;&#x0a;Şimdi yüklerseniz HelixSR Scaler ve HLX FSR 4 çalışır, ancak oyunun DLSS seçeneği HLX DLSS kullanmaz. HLX DLSS kullanmak için HelixSR'ı bu oyuna bunun yerine HelixSR Desktop ile yükleyin.&#x0a;&#x0a;Yine de yüklensin mi?</x:String>
     <x:String x:Key="TxtVersionMgmtInfoTitle">Sürüm Yönetimi</x:String>
     <x:String x:Key="TxtVersionMgmtInfoDesc">OptiScaler, OptiPatcher, FSR 4 Swap, Fakenvapi ve NukemFG sürümleri Ayarlar'daki Yerel önbellek &amp; Varsayılan sürüm yönetimi bölümünden yönetilebilir.</x:String>
-    <x:String x:Key="TxtSetDefault">Varsayılan Yap</x:String>
-    <x:String x:Key="TxtClearDefault">Temizle</x:String>
     <x:String x:Key="TxtDefaultBadge">VARSAYILAN</x:String>
-    <x:String x:Key="TxtCurrentDefaultFormat">Mevcut varsayılan: {0}</x:String>
-    <x:String x:Key="TxtNoDefaultSet">Varsayılan ayarlanmadı</x:String>
-    <x:String x:Key="TxtAutoLatestOptiDefault">Varsayılan olarak her zaman en son sürümü kullan</x:String>
-    <x:String x:Key="TxtAutoLatestCurrentFormat">Otomatik: en son sürüm (v{0})</x:String>
-    <x:String x:Key="TxtAutoLatestManagedNote">Yerel Sürümleri Yönet bölümünden otomatik olarak yönetilir — belirli bir sürüm seçmek için oradaki seçeneği kapatın.</x:String>
     <!-- Network / Proxy Settings -->
     <x:String x:Key="TxtNetworkTitle">Ağ ve Proxy</x:String>
     <x:String x:Key="TxtNetworkDesc">GitHub API ve indirme bağlantıları için HTTP(S) proxy yapılandırın.</x:String>
@@ -770,7 +693,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtNetworkProxyPort">Port</x:String>
     <x:String x:Key="TxtNetworkProxyPortPlaceholder">3128</x:String>
     <x:String x:Key="TxtNetworkRequiresAuth">Proxy kimlik doğrulama gerektirir</x:String>
-    <x:String x:Key="TxtNetworkCredentials">Kimlik bilgileri</x:String>
     <x:String x:Key="TxtNetworkUsername">Kullanıcı adı</x:String>
     <x:String x:Key="TxtNetworkUsernamePlaceholder">İsteğe bağlı</x:String>
     <x:String x:Key="TxtNetworkPassword">Parola</x:String>
@@ -812,12 +734,9 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSetupNrModeDanielAndOptiSuffix"> (+ OptiScaler)</x:String>
     <x:String x:Key="TxtDlssNrOnAmdTooltip">danielblnc'in resmi olmayan modunu kullanarak AMD GPU'larda DLSS Neural Rendering çalıştırır. Yalnızca AMD.&#10;&#10;• Yalnızca danielblnc modu: sadece modu kurar.&#10;• Mod + OptiScaler: AMD-NR-bridge aracılığıyla seçilen resmi OptiScaler sürümüyle birleştirir.&#10;&#10;Deneysel, desteklenmeyen ve OptiScaler'ın kendi upscaler'larıyla ilgisiz; kullanım sizin sorumluluğunuzdadır.</x:String>
     <x:String x:Key="TxtOptiScalerVersionTooltip">Yüklenecek OptiScaler sürümü.&#10;&#10;• Stable: test edilmiş sürümler, çoğu oyun için önerilir.&#10;• Beta: daha yeni özellik ve düzeltmeler içeren ön sürümler.&#10;• Nightly: otomatik geliştirme derlemeleri, kararsız olabilir.&#10;&#10;OptiScaler yüklemeden yalnızca FSR 4 DLL'sini değiştirmek için "Yok — yalnızca FSR 4 değiştirme"yi seçin. Varsayılan olarak seçilen sürümü Ayarlar'dan değiştirebilirsiniz.</x:String>
-    <x:String x:Key="TxtSetupNrAlreadyInstalledMsg">AMD DLSS Neural Rendering modu bu oyun için zaten yüklü.</x:String>
-    <x:String x:Key="TxtSetupNrAlreadyInstalledHint">Kaldırmak danielblnc'nin yükleyicisini yeniden çalıştırır — sorulduğunda kaldırma seçeneğini seçin.</x:String>
     <x:String x:Key="TxtSetupNrNvngxHint">Önce kendi yasal nvngx_dlssnr.dll kopyanıza ihtiyacımız var — yasal nedenlerle bunu kendimiz sağlayamıyoruz. Bunu DLSS 5 destekleyen herhangi bir oyundan alabilirsiniz. Yalnızca bir kez sorulur ve gelecekteki kurulumlarda tekrar kullanılır; daha sonra Ayarlar → Yerel Sürümleri Yönet bölümünden güncelleyebilirsiniz.</x:String>
     <x:String x:Key="TxtSetupNrPickNvngxBtn">nvngx_dlssnr.dll seç...</x:String>
     <x:String x:Key="TxtSetupNrUpdateNvngxBtn">nvngx_dlssnr.dll güncelle...</x:String>
-    <x:String x:Key="TxtSetupNrNvngxCachedStatus">nvngx_dlssnr.dll önbelleğe alındı ve hazır.</x:String>
     <x:String x:Key="TxtSetupNrNvngxMissingStatus">nvngx_dlssnr.dll henüz eklenmedi.</x:String>
     <x:String x:Key="TxtSetupNrNvngxPageLbl">nvngx_dlssnr.dll</x:String>
     <x:String x:Key="TxtSetupNrNvngxVersionFormat">Sürüm {0}</x:String>
@@ -827,8 +746,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSetupNrWeightsCachedStatus">Önbelleğe alındı ({0} MB) — gelecekteki "Mod + OptiScaler" kurulumları danielblnc'nin yükleyicisini atlayacak.</x:String>
     <x:String x:Key="TxtSetupNrDeleteWeightsTitle">Önbelleğe alınmış ağırlıkları sil</x:String>
     <x:String x:Key="TxtSetupNrDeleteWeightsMsg">Önbelleğe alınmış ağırlıkları silmek istediğinizden emin misiniz? Bir sonraki "Mod + OptiScaler" kurulumu (herhangi bir oyunda) bunları yeniden oluşturmak için danielblnc'nin yükleyicisini tekrar çalıştıracak.</x:String>
-    <x:String x:Key="TxtSetupNrModeDanielOnly">Yalnızca danielblnc modu (OptiScaler olmadan)</x:String>
-    <x:String x:Key="TxtSetupNrModeDanielAndOpti">Mod + OptiScaler (resmi olmayan wrapper)</x:String>
     <x:String x:Key="TxtSetupNrBridgeInfo">Seçilen resmi OptiScaler sürümünün üzerine GoldenNights'ın AMD-NR-bridge eklentisini (üçüncü taraf, tarafımızca denetlenmedi) kullanır. Upscaler'ı FSR yapar ve yalnızca OptiScaler'ın kendi kare oluşturmasını FSR FG çıkışıyla destekler. Kurulum sizin sorumluluğunuzdadır.</x:String>
     <x:String x:Key="TxtSetupNrLegacyWrapperInfo">Bu oyun hâlâ geliştirilmesi durdurulan MatheusGViana OptiScaler yapısını kullanıyor. Seçilen resmi OptiScaler sürümüne AMD-NR-bridge ile geçmek için yeniden kurun.</x:String>
     <x:String x:Key="TxtSetupNrBridgeVersionLbl">AMD-NR-bridge sürümü</x:String>
@@ -873,8 +790,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSetupNrSteamCloseContinueBtn">Steam kapalı, devam et</x:String>
     <x:String x:Key="TxtSetupNrSteamCloseAddMsg">Mod, bu oyunun Steam başlatma seçeneklerine eklenmesi gereken bir başlatma betiğiyle çalışır. Otomatik eklenmesi için Steam'i tamamen kapatın (mevcut seçenekleriniz korunur) — ya da aşağıdaki satırı kopyalayıp kendiniz ekleyin.</x:String>
     <x:String x:Key="TxtSetupNrSteamCloseRemoveMsg">Modun başlatma betiğinin bu oyunun Steam başlatma seçeneklerinden kaldırılması gerekir. Otomatik kaldırılması için Steam'i tamamen kapatın (diğer seçenekleriniz korunur).</x:String>
-    <x:String x:Key="TxtSetupNrSteamLaunchOptionsApplied">Başlatma seçenekleri Steam'e eklendi.</x:String>
-    <x:String x:Key="TxtSetupNrSteamLaunchOptionsRemoved">Başlatma seçenekleri Steam'den kaldırıldı.</x:String>
     <x:String x:Key="TxtSetupNrLinuxModLbl">Neural Rendering (AMD) — danielblnc modu</x:String>
     <x:String x:Key="TxtSetupNrLinuxModTooltip">danielblnc'in AMD GPU'lar için DLSS Neural Rendering modu, bulacha3'ün Linux fork'u ile kurulur. Yukarıda seçilen OptiScaler sürümüyle birlikte kurmak için bir sürüm seçin; yalnızca modu kurmak için OptiScaler'ı "Yok" yapın. Buradaki "Yok" modu kaldırır.</x:String>
     <x:String x:Key="TxtSetupNrWindowsModTooltip">AMD GPU'lar için danielblnc'in DLSS Neural Rendering modu. Yüklemek için bir sürüm seçin; Windows'ta ikisi çakıştığı için seçili olduğu sürece OptiScaler seçenekleri kilitli kalır. Burada "Yok" modu kaldırır.</x:String>
@@ -882,28 +797,14 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSetupNrLinuxModOnlyInfo">OptiScaler "Yok" olarak ayarlı: yalnızca mod kurulacak.</x:String>
     <x:String x:Key="TxtSetupNrLinuxBulkWithOptiInfo">Linux'ta mod ve OptiScaler birlikte çalışır: her oyun, toplu işlem için seçilen OptiScaler sürümüyle birlikte modu alır.</x:String>
     <x:String x:Key="TxtSetupNrLinuxDefaultWithOptiInfo">Linux'ta mod ve OptiScaler birlikte çalışır: Quick Install ve Bulk Install onu varsayılan OptiScaler sürümüyle birlikte kurar.</x:String>
-    <x:String x:Key="TxtSetupNrWrapperVersionLbl">OptiScaler wrapper sürümü (topluluk, resmi olmayan)</x:String>
     <x:String x:Key="TxtSetupNrOpenFolderBtn">Yükleyiciyi çalıştır</x:String>
-    <x:String x:Key="TxtSetupNrLaunchBtn">İndir ve hazırla</x:String>
-    <x:String x:Key="TxtSetupNrFinishedBtn">Bitirdim</x:String>
-    <x:String x:Key="TxtSetupNrUninstallBtn">Kaldır</x:String>
-    <x:String x:Key="TxtSetupNrInstallBtn">✦ Kur</x:String>
-    <x:String x:Key="TxtSetupNrLoadingVersions">Kullanılabilir sürümler aranıyor...</x:String>
-    <x:String x:Key="TxtSetupNrListVersionsError">danielblnc/DLSS-NR-on-AMD sürümleri listelenemedi (çevrimdışı mı?).</x:String>
-    <x:String x:Key="TxtSetupNrListVersionsErrorDetail">Sürümler listelenirken hata oluştu: {0}</x:String>
     <x:String x:Key="TxtSetupNrPickNvngxTitle">nvngx_dlssnr.dll seç</x:String>
     <x:String x:Key="TxtSetupNrCacheNvngxError">Dosya önbelleğe alınamadı: {0}</x:String>
-    <x:String x:Key="TxtSetupNrNeedNvngxFirst">Önce nvngx_dlssnr.dll dosyanızı seçin (yukarıda).</x:String>
-    <x:String x:Key="TxtSetupNrPickDanielVersion">danielblnc modunun bir sürümünü seçin.</x:String>
     <x:String x:Key="TxtSetupNrDownloadingFormat">{0} v{1} indiriliyor...{2}</x:String>
-    <x:String x:Key="TxtSetupNrPickWrapperVersion">OptiScaler wrapper'ının bir sürümünü seçin.</x:String>
-    <x:String x:Key="TxtSetupNrDownloadError">İndirme hatası: {0}</x:String>
     <x:String x:Key="TxtSetupNrInstructionsModeB">danielblnc'nin modu başarıyla indirildi, ancak manuel kurulum gerektiriyor:&#10;1) "Yükleyiciyi çalıştır"a tıklayın.&#10;2) Terminalde gösterilen adımları izleyin. ÖNEMLİ: hangi proxy DLL'in kullanılacağı sorulduğunda dxgi.dll'DEN FARKLI birini seçin (ör. dbghelp.dll) — OptiScaler daha sonra dxgi.dll olarak kurulacak ve ayrı slotlara ihtiyaçları var.&#10;&#10;Yükleyicinin bittiğini algıladığında bu pencere otomatik olarak kapanır ve OptiScaler wrapper'ını kurar.</x:String>
     <x:String x:Key="TxtSetupNrInstructionsModeA">danielblnc'nin modu başarıyla indirildi, ancak manuel kurulum gerektiriyor:&#10;1) "Yükleyiciyi çalıştır"a tıklayın.&#10;2) Terminalde gösterilen adımları izleyin (sunulan herhangi bir proxy DLL işe yarar).&#10;&#10;Yükleyicinin bittiğini algıladığında bu pencere otomatik olarak kapanır.</x:String>
     <x:String x:Key="TxtSetupNrGuiInstallerInfo">v0.3.3'ten itibaren danielblnc'in modu kendi yükleyicisiyle gelir. Kurulum sırasında açılır, kurulumu oradan tamamlayabilirsiniz.</x:String>
     <x:String x:Key="TxtSetupNrGuiInstallerInfoModeB">v0.3.3'ten itibaren danielblnc'in modu kendi yükleyicisiyle gelir. Kurulum sırasında açılır, kurulumu oradan tamamlayabilirsiniz. ÖNEMLİ: proxy DLL olarak dxgi.dll'den FARKLI birini seçin (ör. dbghelp.dll) — OptiScaler daha sonra dxgi.dll olarak yüklenir.</x:String>
-    <x:String x:Key="TxtWineOverrideTitle">Wine DLL geçersiz kılma gerekiyor</x:String>
-    <x:String x:Key="TxtWineOverrideReminderFormat">Linux/Proton'da {0}'in gerçekten etkili olması için bir Wine DLL geçersiz kılmasına ihtiyacınız olabilir — aksi takdirde Wine, az önce yüklenen yerine bu dosya adının kendi yerleşik sürümünü kullanmaya devam edebilir. Steam kullanıyorsanız, bunu oyunun başlatma seçeneklerine ekleyin:</x:String>
     <x:String x:Key="TxtSetupNrCannotResolveDir">Oyun klasörü belirlenemedi.</x:String>
     <x:String x:Key="TxtSetupNrLaunchError">Yükleyici başlatılamadı: {0}</x:String>
     <x:String x:Key="TxtSetupNrSmartScreenBlockedTitle">Windows Defender bu dosyayı engelledi</x:String>
@@ -915,13 +816,7 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSetupNrDefenderExclusionContinueBtn">Devam et</x:String>
     <x:String x:Key="TxtSetupNrSmartScreenBlocked">Windows Defender {0} dosyasını tehdit olarak işaretledi ve kaldırdı — imzasız küçük araçlarda yaygındır. danielblnc'nin resmi GitHub sürümüne güveniyorsanız Windows Güvenliği → Virüs ve tehdit koruması → Koruma geçmişi bölümünden geri yükleyin, ardından tekrar kaldırılmaması için oyun klasörü ve "{1}" için bir dışlama ekleyin ve tekrar deneyin.</x:String>
     <x:String x:Key="TxtSetupNrUninstalledDone">Mod kaldırıldı.</x:String>
-    <x:String x:Key="TxtSetupNrWeightsNotFound">dlssnr_on_amd_weights.bin henüz algılanmadı — devam etmeden önce yükleyiciyi tamamlayın.</x:String>
     <x:String x:Key="TxtSetupNrDanielInstalledDone">danielblnc modu başarıyla kuruldu.</x:String>
-    <x:String x:Key="TxtSetupNrResumeBtn">↻ Setup NR kurulumuna devam et</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedBtn">✕ Setup NR kurulumunu iptal et</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedConfirmTitle">Setup NR kurulumu iptal edilsin mi?</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedConfirmMsg">Bu, danielblnc'nin yükleyicisini (ve varsa nvngx_dlssnr.dll'i) oyun klasöründen siler ve bekleyen bu Setup NR çalıştırmasını iptal eder. Başka hiçbir şey etkilenmez.</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedSuccess">Setup NR kurulumu iptal edildi.</x:String>
     <x:String x:Key="TxtSetupNrAutomationFailedTitle">Manuel kurulum gerekiyor</x:String>
     <x:String x:Key="TxtSetupNrAutomationFailedMsg">Otomatik kurulumu tamamlayamadık. Bunun yerine Manual Install'ı deneyin.</x:String>
     <x:String x:Key="TxtSetupNrAutomationNeedsAdminMsg">Bu oyunun klasörü yönetici izinleri gerektiriyor, bu yüzden Auto Install kurulumu sessizce çalıştıramıyor. Bunun yerine Manual Install'ı kullanın — Windows onay isteyecektir.</x:String>
@@ -931,16 +826,11 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSetupNrUninstallModConfirmBtn">✕ Modu kaldır</x:String>
     <x:String x:Key="TxtSetupNrDanielModInstalled">DLSS Neural Rendering (Mod) Kuruldu</x:String>
     <x:String x:Key="TxtSetupNrUninstallModBtn">Modu kaldır</x:String>
-    <x:String x:Key="TxtSetupNrInstallingWrapper">OptiScaler (resmi olmayan wrapper) kuruluyor...</x:String>
-    <x:String x:Key="TxtSetupNrBothInstalledDone">Mod + OptiScaler (wrapper) başarıyla kuruldu.</x:String>
-    <x:String x:Key="TxtSetupNrWrapperInstallError">OptiScaler wrapper'ı kurulurken hata oluştu: {0}</x:String>
     <x:String x:Key="TxtSetupNrOverOptiTitle">OptiScaler zaten kurulu</x:String>
     <x:String x:Key="TxtSetupNrOverOptiMsg">Bu oyunda OptiScaler zaten kurulu. Bağımsız modu bunun üzerine eklemek bilinen sorunlu bir birleşimdir: ikisi de Direct3D 12'ye bağımsız olarak bağlanır ve oyun genellikle açılmadan çöker.&#10;&#10;İkisini birlikte kullanmak için bunun yerine "Mod + OptiScaler" seçin — sinirsel görüntülemeyi tümleşik sunan bir sürüm kurar, desteklenen yol budur.&#10;&#10;Bağımsız mod yine de kurulsun mu?</x:String>
     <x:String x:Key="TxtSetupNrOverOptiConfirmBtn">Yine de kur</x:String>
-    <x:String x:Key="TxtSetupNrNoCachedVersion">Önbelleğe alınmış bir danielblnc sürümü yok — dlssnr_on_amd_setup.exe'yi oyun klasöründe manuel olarak çalıştırın ve kaldırmayı seçin.</x:String>
     <x:String x:Key="TxtDlssNrBadge">DLSS Neural Rendering (AMD, deneysel)</x:String>
     <x:String x:Key="TxtDlssNrBadgeTooltip">"Setup NR" aracılığıyla danielblnc/DLSS-NR-on-AMD — resmi değil, deneysel, kendi sorumluluğunuzdadır</x:String>
-    <x:String x:Key="TxtSetupNrDownloadBtn">İndir</x:String>
     <x:String x:Key="TxtRenodxTooltip">Oyuna özel HDR/ton eşleme eklentisi. "Auto" bu oyun için doğru eklentiyi RenoDX wiki'sinden bulup indirir.&#10;&#10;Oyun klasöründe zaten yüklü ReShade (eklenti destekli) gerektirir; otomatik olarak indirilemez. ReShade, OptiScaler ile aynı DLL adını kullanıyorsa mevcut kurulum korunur.</x:String>
     <x:String x:Key="TxtExperimentalZoneLbl">DENEYSEL</x:String>
     <x:String x:Key="TxtAddRenodxTitle">RenoDX Eklentisi Ekle</x:String>
@@ -975,7 +865,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtFgAdvancedRoutes">Gelişmiş yollar</x:String>
     <x:String x:Key="TxtFgAdvancedRoutesTooltip">Manuel ve deneysel yolları gösterir. Bir oyun belirli bir yol gerektirmedikçe bunu kapalı bırakın.</x:String>
     <x:String x:Key="TxtFgAdvancedOptions">Gelişmiş seçenekler</x:String>
-    <x:String x:Key="TxtApplyFgConfiguration">FG yapılandırmasını uygula</x:String>
     <x:String x:Key="TxtFgRouteAuto">Otomatik</x:String>
     <x:String x:Key="TxtFgRouteDisabled">Devre dışı</x:String>
     <x:String x:Key="TxtFgRouteDlssStreamline">Streamline üzerinden DLSS-G</x:String>
@@ -1043,7 +932,6 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtOutputUpscalerTooltip">Oyun menüsünde hangisi seçili olursa olsun, OptiScaler'ın görüntüyü render etmek için gerçekten kullandığı upscaler (FSR 2/3/4, XeSS veya DLSS). Bazıları GPU'nuza bağlıdır; örneğin DLSS bir Nvidia RTX gerektirir.&#10;&#10;"Varsayılan" seçili profildeki tercihi korur.</x:String>
     <x:String x:Key="TxtDefaultDlssNrOnAmdDesc">Hiç yapılandırılmamış her oyun için önceden seçilecek ve Hızlı Kurulum / Toplu Kurulum ile otomatik olarak kurulacak varsayılan "Setup NR" modu. Yalnızca yukarıdaki varsayılan GPU AMD olduğunda gösterilir.</x:String>
     <x:String x:Key="TxtOutputUpscalerDefault">Varsayılan</x:String>
-    <x:String x:Key="TxtOutputUpscalerApplyError">Çıkış upscaler yapılandırması uygulanamadı:</x:String>
     <x:String x:Key="TxtAppUpdateAvailBadge">v{0} mevcut</x:String>
     <x:String x:Key="TxtCompatSidebarViewGamePage">Bu oyunun wiki sayfasını görüntüle</x:String>
     <x:String x:Key="TxtCompatSidebarWikiFetching">Oyun bilgileri alınıyor…</x:String>
@@ -1072,14 +960,13 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtResolutionEstimateNote">Geçerli ekran çözünürlüğüne göre tahmindir. Oyun farklı bir çıkış çözünürlüğü kullanabilir.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Program, tekrarlayan birden fazla çökme nedeniyle yazılım tabanlı işleme moduna geçti.&#x0a;&#x0a;Ayarlar'dan donanım tabanlı işlemeye (önerilir) geri dönebilirsiniz.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">İşleme Modu Değişti</x:String>
-    <x:String x:Key="TxtUpscalingQualityApplyError">Upscaling kalite yapılandırması uygulanamadı:</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Çıkış çözünürlüğünden dahili giriş çözünürlüğünü hesaplamak için kullanılan böleni seçin.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Özel Upscaling Kalitesi</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: Ukraynaca dil desteği (Українська) eklendi; arayüz artık toplam 15 dilde tam olarak çevrili.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• İyileştirildi: Büyük kararlılık, güvenlik ve mimari yenilemesi — güvenli arşiv çıkarma, hash doğrulaması, atomik Steam yapılandırma yazımı ve daha güçlü geri alma koruması.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• İyileştirildi: Bağımsız Flatpak çalışma zamanı Freedesktop 26.08 sürümüne güncellendi; tekrarlanabilir paketleme ve SHA-256 sağlama toplamları eklendi.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: Manuel OptiScaler DLL (ör. version.dll) üzerine kurulum veya sürüm değişikliği artık bunu yanlışlıkla ReShade sanıp çift OptiScaler çökmesine yol açmıyor.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve çok daha fazla proxy, yapılandırma ve arayüz düzeltmesi. Tam değişiklik günlüğünü GitHub&apos;da görüntüleyin.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Yeni: itch.io uygulamasıyla yüklenen oyunlar artık otomatik olarak algılanıyor ve tarama kaynaklarında kendi seçeneği bulunuyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• İyileştirildi: API anahtarları ve proxy parolası artık sistem anahtarlığında saklanıyor. Mevcut olanlar otomatik olarak taşınıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• İyileştirildi: Hata mesajları ve iletişim kutuları artık 15 dilin tamamına çevrildi ve uygulama daha az yer kaplıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Düzeltildi: Pencereyi taşımak veya yeniden boyutlandırmak artık yapılandırma dosyasını sürekli yeniden yazmıyor.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …ve indirme, kararlılık ve anti-cheat algılamasında daha fazla iyileştirme. Tam değişiklik günlüğü için GitHub'a bakın.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Değerleri geri yükle</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Özgün değeri geri yükle</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Kaydet</x:String>
@@ -1173,4 +1060,151 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtSetupNrDanielInstallFailed">danielblnc modu yüklenemedi.</x:String>
     <x:String x:Key="TxtTooltipFakenvapi">AMD/Intel GPU'larda Nvidia API'sini taklit ederek oyunların AMD Anti-Lag 2 veya LatencyFleX'e çevrilen Nvidia Reflex'i kullanmasını sağlar. Bazı kare oluşturma kurulumları buna ihtiyaç duyar.&#10;&#10;Yalnızca 0.9'dan eski OptiScaler sürümlerinde veya özel derlemelerde gösterilir; yeni sürümler bunu zaten içerir.</x:String>
     <x:String x:Key="TxtTooltipNukemFG">DLSS Frame Generation'ı FSR 3 Frame Generation ile değiştiren Nukem modu (dlssg-to-fsr3); böylece DLSS-G içeren oyunlar her GPU'da kare oluşturmayı kullanabilir.&#10;&#10;Yalnızca 0.9'dan eski OptiScaler sürümlerinde veya özel derlemelerde gösterilir; yeni sürümler bunu zaten içerir.</x:String>
+    <x:String x:Key="TxtHelpAppInfoTitle">Uygulama Bilgisi</x:String>
+    <x:String x:Key="TxtHelpFeedbackTitle">Geri Bildirim</x:String>
+    <x:String x:Key="TxtImportError">İçe Aktarma Hatası</x:String>
+    <x:String x:Key="TxtErrorPrefixFormat">Hata: {0}</x:String>
+    <x:String x:Key="TxtErrorOpenBrowserFormat">Tarayıcı açılamadı: {0}</x:String>
+    <x:String x:Key="TxtSuccessTitle">Başarılı</x:String>
+    <x:String x:Key="TxtUpToDateTitle">Güncel</x:String>
+    <x:String x:Key="TxtUnknownError">Bilinmeyen hata</x:String>
+    <x:String x:Key="TxtImageLoadErrorFormat">Görsel yüklenemedi:&#10;{0}</x:String>
+    <x:String x:Key="TxtInstallDirNotFound">Kurulum dizini bulunamadı.</x:String>
+    <x:String x:Key="TxtOpenFolderErrorFormat">Klasör açılamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtStagedFilesDeleteErrorFormat">Hazırlanan dosyalar silinemedi: {0}</x:String>
+    <x:String x:Key="TxtProfileSaveErrorFormat">Profil kaydedilemedi: {0}</x:String>
+    <x:String x:Key="TxtProfileExportErrorTitle">Dışa Aktarma Hatası</x:String>
+    <x:String x:Key="TxtProfileExportErrorFormat">Profil dışa aktarılamadı: {0}</x:String>
+    <x:String x:Key="TxtProfileImportFailedTitle">İçe Aktarma Başarısız</x:String>
+    <x:String x:Key="TxtProfileImportReadErrorFormat">Dosya okunamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtProfileImportNoSections">Seçilen dosya tanınabilir bir bölüm içermiyor.</x:String>
+    <x:String x:Key="TxtProfileImportErrorFormat">Profil içe aktarılamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtProfileDeleteTitle">Profili Sil</x:String>
+    <x:String x:Key="TxtProfileDeleteMsgFormat">'{0}' öğesini silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtProfileDeleteErrorFormat">Profil silinemedi: {0}</x:String>
+    <x:String x:Key="TxtCacheDeleteErrorFormat">Sürüm silinemedi: {0}</x:String>
+    <x:String x:Key="TxtCacheImportCustomErrorFormat">Özel sürüm içe aktarılamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportFsr4ErrorFormat">FSR 4 DLL paketi eklenemedi:&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportNukemFGErrorFormat">NukemFG sürümü içe aktarılamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportDlssEnablerErrorFormat">DLSS Enabler sürümü içe aktarılamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportRenodxErrorFormat">RenoDX eklentisi eklenemedi:&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheTabStable">Kararlı</x:String>
+    <x:String x:Key="TxtCacheTabBeta">Beta</x:String>
+    <x:String x:Key="TxtCacheTabNightly">Nightly</x:String>
+    <x:String x:Key="TxtCacheTabModded">Modded</x:String>
+    <x:String x:Key="TxtCacheNoVersionsCached">Önbellekte sürüm yok.</x:String>
+    <x:String x:Key="TxtCacheNoFakenvapiVersions">Önbellekte Fakenvapi sürümü yok.</x:String>
+    <x:String x:Key="TxtCacheNoNukemFGVersions">Önbellekte NukemFG sürümü yok.</x:String>
+    <x:String x:Key="TxtCacheNoDlssNrVersions">Önbellekte danielblnc/DLSS-NR-on-AMD sürümü yok.</x:String>
+    <x:String x:Key="TxtCacheNoDlssNrLinuxVersions">Önbellekte bulacha3/DLSS-NR-on-AMD-Linux sürümü yok.</x:String>
+    <x:String x:Key="TxtCacheNukemFGImportInfo">NukemFG sürümleri, dlssg_to_fsr3_amd_is_better.dll içeren .zip arşivlerinden içe aktarılır.</x:String>
+    <x:String x:Key="TxtCacheSectionAmdNrBridge">GoldenNights/AMD-NR-bridge</x:String>
+    <x:String x:Key="TxtCacheSectionDlssNr">danielblnc/DLSS-NR-on-AMD</x:String>
+    <x:String x:Key="TxtCacheItemsCachedFormat">Yerel önbellekte {0} öğe var.</x:String>
+    <x:String x:Key="TxtCacheDeleteFakenvapiTitle">Fakenvapi Sürümünü Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteFakenvapiMsgFormat">Fakenvapi '{0}' öğesini önbellekten silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCacheDeleteNukemFGTitle">NukemFG Sürümünü Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteNukemFGMsgFormat">NukemFG '{0}' öğesini önbellekten silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCacheDeleteFsr4ExtraTitle">FSR4 Ekini Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteFsr4ExtraMsgFormat">FSR 4 Swap eki {0} öğesini silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCacheDeleteRenodxTitle">RenoDX Eklentisini Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteRenodxMsgFormat">'{0}' için RenoDX eklentisini silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrTitle">danielblnc/DLSS-NR-on-AMD Sürümünü Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrMsgFormat">danielblnc/DLSS-NR-on-AMD '{0}' öğesini önbellekten silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCacheDeleteAmdNrBridgeTitle">AMD-NR-bridge Sürümünü Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteAmdNrBridgeMsgFormat">AMD-NR-bridge '{0}' öğesini önbellekten silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrLinuxTitle">bulacha3/DLSS-NR-on-AMD-Linux Sürümünü Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrLinuxMsgFormat">bulacha3/DLSS-NR-on-AMD-Linux '{0}' öğesini önbellekten silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCacheDeleteOptiScalerTitle">OptiScaler Sürümünü Sil</x:String>
+    <x:String x:Key="TxtCacheDeleteOptiScalerMsgFormat">OptiScaler '{0}' öğesini önbellekten silmek istediğinizden emin misiniz?</x:String>
+    <x:String x:Key="TxtCachePickOptiArchiveTitle">OptiScaler Arşivini Seç</x:String>
+    <x:String x:Key="TxtCachePickNukemFGArchiveTitle">NukemFG Arşivini Seç</x:String>
+    <x:String x:Key="TxtCacheArchiveFilter7z">Arşivler (7z, zip, rar)</x:String>
+    <x:String x:Key="TxtCacheArchiveFilterZip">Arşivler (zip, 7z, rar)</x:String>
+    <x:String x:Key="TxtCacheSidebarFsr4Dll">FSR 4 DLL</x:String>
+    <x:String x:Key="TxtCacheSidebarHelixSr">HelixSR</x:String>
+    <x:String x:Key="TxtBulkFrameGenErrorFormat">Kare oluşturma yapılandırılamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtBulkDllSwapCompleteTitle">Toplu DLL Değiştirme Tamamlandı</x:String>
+    <x:String x:Key="TxtBulkDllSwapSummarySkippedFormat">FSR 4 Swap DLL'si {0} oyunda değiştirildi. Değiştirilecek eşleşen DLL bulunmayan {1} oyun atlandı.</x:String>
+    <x:String x:Key="TxtBulkDllSwapSummaryFormat">FSR 4 Swap DLL'si {0} oyunda değiştirildi.</x:String>
+    <x:String x:Key="TxtBulkSelectedOne">1 oyun seçildi</x:String>
+    <x:String x:Key="TxtBulkSelectedFormat">{0} oyun seçildi</x:String>
+    <x:String x:Key="TxtBulkInstallSelected">Seçilenleri Yükle</x:String>
+    <x:String x:Key="TxtBulkInstallOne">1 oyuna yükle</x:String>
+    <x:String x:Key="TxtBulkInstallGamesFormat">{0} oyuna yükle</x:String>
+    <x:String x:Key="TxtBulkSwapDll">DLL Değiştir</x:String>
+    <x:String x:Key="TxtBulkSwapDllOne">1 oyunda DLL değiştir</x:String>
+    <x:String x:Key="TxtBulkSwapDllGamesFormat">{0} oyunda DLL değiştir</x:String>
+    <x:String x:Key="TxtBulkSwappingFsr4Format">{0} için FSR 4 Swap DLL'si değiştiriliyor...</x:String>
+    <x:String x:Key="TxtBulkDownloadingFsr4Format">FSR4 v{0}, {1} için indiriliyor...</x:String>
+    <x:String x:Key="TxtBulkSwappingDllFormat">{0} için DLL değiştiriliyor...</x:String>
+    <x:String x:Key="TxtFgOutputFsrFg">FSR FG</x:String>
+    <x:String x:Key="TxtFgOutputXeFg">Intel XeFG</x:String>
+    <x:String x:Key="TxtFgOutputNukem">Nukem FSR3 FG</x:String>
+    <x:String x:Key="TxtFgOutputDlssG">DLSS-G</x:String>
+    <x:String x:Key="TxtFgOutputDlssGWithNvngx">DLSS-G + NvNGX</x:String>
+    <x:String x:Key="TxtNoVersionsAvailable">Kullanılabilir sürüm yok</x:String>
+    <x:String x:Key="TxtLatestBadge">EN SON</x:String>
+    <x:String x:Key="TxtCustomBadge">ÖZEL</x:String>
+    <x:String x:Key="TxtManageVersionsEllipsis">Sürümleri yönet…</x:String>
+    <x:String x:Key="TxtNewProfileOption">+ Yeni Profil</x:String>
+    <x:String x:Key="TxtIncludedInOptiScaler09">OptiScaler 0.9+ içinde yer alır</x:String>
+    <x:String x:Key="TxtQualityNativeAa">Yerel AA</x:String>
+    <x:String x:Key="TxtQualityUltraQuality">Ultra Kalite</x:String>
+    <x:String x:Key="TxtQualityQuality">Kalite</x:String>
+    <x:String x:Key="TxtQualityBalanced">Dengeli</x:String>
+    <x:String x:Key="TxtQualityPerformance">Performans</x:String>
+    <x:String x:Key="TxtQualityUltraPerformance">Ultra Performans</x:String>
+    <x:String x:Key="TxtOptionNone">Yok</x:String>
+    <x:String x:Key="TxtOptionAuto">Otomatik</x:String>
+    <x:String x:Key="TxtOptionEnabled">Etkin</x:String>
+    <x:String x:Key="TxtOptionDisabled">Devre dışı</x:String>
+    <x:String x:Key="TxtFakenvapiChecking">Denetleniyor...</x:String>
+    <x:String x:Key="TxtFakenvapiDownloading">İndiriliyor...</x:String>
+    <x:String x:Key="TxtFakenvapiDownloaded">Fakenvapi başarıyla indirildi.</x:String>
+    <x:String x:Key="TxtFakenvapiUpToDate">Fakenvapi'nin en son sürümüne zaten sahipsiniz.</x:String>
+    <x:String x:Key="TxtFakenvapiUpdateErrorFormat">Fakenvapi güncellenirken hata oluştu: {0}</x:String>
+    <x:String x:Key="TxtNukemFGInstallErrorFormat">NukemFG yüklenirken hata oluştu: {0}</x:String>
+    <x:String x:Key="TxtHelpSystemOs">İşletim Sistemi</x:String>
+    <x:String x:Key="TxtHelpSystemArchitecture">Mimari</x:String>
+    <x:String x:Key="TxtHelpSystemMachine">Makine</x:String>
+    <x:String x:Key="TxtHelpSystemNotAvailable">Kullanılamıyor</x:String>
+    <x:String x:Key="TxtHelpSystemNotDetected">Algılanmadı</x:String>
+    <x:String x:Key="TxtHelpSystemUnknownGpu">Bilinmeyen GPU</x:String>
+    <x:String x:Key="TxtHelpSystemDetectionFailed">Algılama başarısız</x:String>
+    <x:String x:Key="TxtHelpSystemVramFormat"> ({0} VRAM)</x:String>
+    <x:String x:Key="TxtHelpSystemBuildFormat">Derleme {0}</x:String>
+    <x:String x:Key="TxtHelpSystemBuildRevisionFormat">Derleme {0}.{1}</x:String>
+    <x:String x:Key="TxtDownloadOptiScalerErrorFormat">OptiScaler {0} indirilemedi: {1}</x:String>
+    <x:String x:Key="TxtDownloadFakenvapiErrorFormat">Fakenvapi v{0} indirilemedi: {1}</x:String>
+    <x:String x:Key="TxtDownloadingFakenvapiFormat">Fakenvapi v{0} indiriliyor...</x:String>
+    <x:String x:Key="TxtDownloadingFakenvapiPercentFormat">Fakenvapi v{0} indiriliyor... {1}%</x:String>
+    <x:String x:Key="TxtCacheClearErrorFormat">Önbellek temizlenemedi: {0}</x:String>
+    <x:String x:Key="TxtGitHubRateLimitTitle">GitHub İstek Sınırına Ulaşıldı</x:String>
+    <x:String x:Key="TxtGitHubRateLimitMsg">Sürüm verileri GitHub'dan alınamadı (HTTP 403 — çok fazla istek).&#10;&#10;Lütfen birkaç dakika bekleyip uygulamayı yeniden başlatın.&#10;&#10;Bu sırada, yerel önbellekte bulunan OptiScaler sürümlerini yüklemeye devam edebilirsiniz.</x:String>
+    <x:String x:Key="TxtQuickFsr4SwapErrorFormat">FSR 4 Swap indirme/enjeksiyon işlemi başarısız oldu (OptiScaler yine de yüklendi):&#10;{0}</x:String>
+    <x:String x:Key="TxtQuickOptiPatcherErrorFormat">OptiPatcher indirme/enjeksiyon işlemi başarısız oldu (OptiScaler yine de yüklendi):&#10;{0}</x:String>
+    <x:String x:Key="TxtQuickXeFgUnlockErrorFormat">XeSS MFG kilidini açma eklentisini indirme/enjeksiyon işlemi başarısız oldu (OptiScaler yine de yüklendi):&#10;{0}</x:String>
+    <x:String x:Key="TxtFrameGenApplyErrorFormat">Kare oluşturma yapılandırması uygulanamadı:&#10;{0}</x:String>
+    <x:String x:Key="TxtDllSwapFailedFormat">DLL değiştirme başarısız: {0}</x:String>
+    <x:String x:Key="TxtHelixSRTitle">HelixSR</x:String>
+    <x:String x:Key="TxtManualInvalidFileSelected">Geçersiz dosya seçildi.</x:String>
+    <x:String x:Key="TxtManualRequiredFileNotFound">Gerekli dosya ZIP içinde bulunamadı.</x:String>
+    <x:String x:Key="TxtManualUnrecognizedFileType">Tanınmayan dosya türü.</x:String>
+    <x:String x:Key="TxtManualReadFileErrorFormat">Dosya okunamadı: {0}</x:String>
+    <x:String x:Key="TxtManualSelectFileTitleFormat">{0} seç</x:String>
+    <x:String x:Key="TxtFilterNukemFgDll">NukemFG DLL</x:String>
+    <x:String x:Key="TxtFilterZipArchive">ZIP Arşivi</x:String>
+    <x:String x:Key="TxtFilterAllFiles">Tüm dosyalar</x:String>
+    <x:String x:Key="TxtCacheSidebarFakenvapi">Fakenvapi</x:String>
+    <x:String x:Key="TxtCacheSidebarNukemFg">NukemFG</x:String>
+    <x:String x:Key="TxtBadgeBeta">BETA</x:String>
+    <x:String x:Key="TxtProfileSchemaNotFoundFormat">Hata: Ayar şeması dosyası bulunamadı: {0}</x:String>
+    <x:String x:Key="TxtProfileSchemaParseErrorFormat">Şema ayrıştırılırken hata oluştu: {0}</x:String>
+    <x:String x:Key="TxtProfileImportDialogTitle">OptiScaler .ini Dosyasını İçe Aktar</x:String>
+    <x:String x:Key="TxtProfileExportDialogTitle">Profili OptiScaler.ini olarak dışa aktar</x:String>
+    <x:String x:Key="TxtFilterIniFiles">INI dosyaları</x:String>
+    <x:String x:Key="TxtProfileImportedFromFormat">{0} konumundan içe aktarıldı</x:String>
+    <x:String x:Key="TxtViewIniReadErrorFormat">{0} okunamadı:&#10;{1}</x:String>
+    <x:String x:Key="TxtGPU">GPU</x:String>
 </ResourceDictionary>

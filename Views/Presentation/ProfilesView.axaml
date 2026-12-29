@@ -3,15 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:OptiscalerClient"
-             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
              xmlns:models="clr-namespace:OptiscalerClient.Models"
              mc:Ignorable="d"
              x:Class="OptiscalerClient.Views.Presentation.ProfilesView">
-    <UserControl.Resources>
-        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <converters:BitmapValueConverter x:Key="BitmapValueConverter"/>
-        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-    </UserControl.Resources>
              <Grid Name="ViewProfiles" Opacity="0" IsHitTestVisible="False">
                  <Grid.Transitions>
                      <Transitions>
@@ -45,7 +39,8 @@
                                  Tag="profiles"
                                  VerticalAlignment="Center"
                                  ToolTip.Tip="{DynamicResource TxtContextHelpTip}"
-                                 Click="BtnContextHelp_Click"/>
+                                 Click="BtnContextHelp_Click"
+        AutomationProperties.Name="{DynamicResource TxtContextHelpTip}"/>
                      </Grid>
                  </Border>
 

@@ -1,31 +1,8 @@
 // Phase 3 presentation split: ManageGameWindow member group.
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
-using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
-
-using Avalonia.Layout;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Input;
-using Avalonia.VisualTree;
 
 
 namespace OptiscalerClient.Views
@@ -40,7 +17,7 @@ namespace OptiscalerClient.Views
         /// </summary>
         private string ResolveRenodxGameKey()
         {
-            return new RenodxModsService().TryGetForGame(_game.Name, out var entry) && entry != null
+            return _viewServices.RenodxMods.TryGetForGame(_game.Name, out var entry) && entry != null
                 ? entry.GameName
                 : _game.Name;
         }
@@ -136,14 +113,21 @@ namespace OptiscalerClient.Views
 
         private async void CheckIfAntiCheat()
         {
-            var installPath = _game?.InstallPath;
-            _antiCheatFound = await Task.Run(() => AntiCheatHelper.IsPresent(installPath));
-            var anticheatPanel = this.FindControl<Border>("EasyAntiCheat");
-
-            if (anticheatPanel != null)
+            try
             {
-                anticheatPanel.IsVisible = _antiCheatFound;
-                anticheatPanel.IsEnabled = _antiCheatFound;
+                var installPath = _game?.InstallPath;
+                _antiCheatFound = await Task.Run(() => AntiCheatHelper.IsPresent(installPath));
+                var anticheatPanel = this.FindControl<Border>("EasyAntiCheat");
+
+                if (anticheatPanel != null)
+                {
+                    anticheatPanel.IsVisible = _antiCheatFound;
+                    anticheatPanel.IsEnabled = _antiCheatFound;
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CheckIfAntiCheat));
             }
         }
 

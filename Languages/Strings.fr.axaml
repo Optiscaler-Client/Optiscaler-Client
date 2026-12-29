@@ -5,18 +5,14 @@
     <x:String x:Key="TxtSettingsTitle">Paramètres</x:String>
     <x:String x:Key="TxtGamepadConnected">Manette connectée</x:String>
     <x:String x:Key="TxtGamepadDisconnected">Manette déconnectée</x:String>
-    <x:String x:Key="TxtSettingsDesc">Gérer les préférences de l'application</x:String>
     <x:String x:Key="TxtAppPrefs">Préférences de l'application</x:String>
     <x:String x:Key="TxtCacheMgmt">Gérer les versions locales</x:String>
     <x:String x:Key="TxtCacheDesc">Afficher, importer et supprimer les versions téléchargées des composants, et libérer de l'espace de stockage local.</x:String>
-    <x:String x:Key="TxtManage">&#xE8B7;  Gérer</x:String>
     <x:String x:Key="TxtLanguage">Langue de l'application</x:String>
     <x:String x:Key="TxtLanguageDesc">Changer la langue de l'interface utilisateur.</x:String>
     <x:String x:Key="TxtClose">Fermer</x:String>
     <x:String x:Key="TxtGotIt">Compris</x:String>
     <x:String x:Key="TxtCopy">Copier</x:String>
-    <x:String x:Key="TxtAppRepoTitle">Dépôt de l'application</x:String>
-    <x:String x:Key="TxtAppRepoDesc">Dépôt GitHub cible pour les mises à jour et les commentaires (Propriétaire/NomDépôt).</x:String>
     <!-- Guide Window -->
     <x:String x:Key="TxtGuideTitle">Guide</x:String>
     <x:String x:Key="TxtGuideHeader">Comment utiliser Optiscaler Client</x:String>
@@ -38,10 +34,6 @@
     <x:String x:Key="TxtWindowClose">Fermer</x:String>
     <x:String x:Key="TxtBtnScan">Scanner les jeux</x:String>
     <x:String x:Key="TxtBtnAddManual">Ajouter manuellement</x:String>
-    <x:String x:Key="TxtTipSettings">Paramètres</x:String>
-    <x:String x:Key="TxtTipComponent">Versions des composants</x:String>
-    <x:String x:Key="TxtUpdateNukem">↑  Mettre à jour NukemFG</x:String>
-    <x:String x:Key="TxtTipUpdateNukem">Nouvelle version de NukemFG disponible. Cliquez pour fournir la DLL mise à jour.</x:String>
     <x:String x:Key="TxtDefaultGpu">Détection du GPU…</x:String>
     <x:String x:Key="TxtManageGame">Gérer</x:String>
     <x:String x:Key="TxtQuickInstall">✦ Installation rapide</x:String>
@@ -65,34 +57,21 @@
 
     <!-- ManageCacheWindow -->
     <x:String x:Key="TxtManageCacheTitle">Gérer les versions locales</x:String>
-    <x:String x:Key="TxtLocalVersions">Versions locales</x:String>
     <x:String x:Key="TxtManageCacheDesc">Gérer le cache OptiScaler téléchargé</x:String>
-    <x:String x:Key="TxtDownloadedVersions">Versions OptiScaler téléchargées :</x:String>
-    <x:String x:Key="TxtDeleteIcon">🗑️ Supprimer</x:String>
     <x:String x:Key="TxtNoVersions">Aucune version actuellement téléchargée.</x:String>
     <x:String x:Key="TxtToastSuccess">Succès</x:String>
-    <x:String x:Key="TxtConfirmDelTitle">Confirmer la suppression</x:String>
-    <x:String x:Key="TxtCustomVersions">Versions OptiScaler personnalisées</x:String>
     <x:String x:Key="TxtImportArchive">Importer une archive</x:String>
     <x:String x:Key="TxtNoCustomVersions">Aucune version personnalisée importée.</x:String>
     <x:String x:Key="TxtNoModdedVersions">Aucune version modifiée en cache.</x:String>
     <x:String x:Key="TxtCustomVersionWarning">⚠ Importez des builds OptiScaler personnalisés sous forme d'archives 7z, zip ou rar. L'installation/désinstallation peut échouer si l'archive contient des fichiers non traçables par l'application. N'incluez que les fichiers de la release OptiScaler.</x:String>
     <x:String x:Key="TxtImporting">Importation...</x:String>
-    <x:String x:Key="TxtConfirmDelMsg">Êtes-vous sûr de vouloir supprimer cette version ?</x:String>
     <x:String x:Key="TxtCancel">Annuler</x:String>
     <x:String x:Key="TxtDeletePlain">Supprimer</x:String>
-    <x:String x:Key="TxtConfirmDelFormat">Êtes-vous sûr de vouloir supprimer OptiScaler v{0} du stockage local ?</x:String>
-    <x:String x:Key="TxtDeletedSuccessFormat">OptiScaler v{0} supprimé avec succès.</x:String>
-    <x:String x:Key="TxtFailedDeleteFormat">Échec de la suppression de la version : {0}</x:String>
     <x:String x:Key="TxtError">Erreur</x:String>
-    <x:String x:Key="TxtCurrentSelection">Actuellement sélectionné</x:String>
-    <x:String x:Key="TxtVersionStored">1 version stockée localement.</x:String>
-    <x:String x:Key="TxtVersionsStored">{0} versions stockées localement.</x:String>
     <x:String x:Key="TxtDlssEnabler">DLSS Enabler</x:String>
     <x:String x:Key="TxtStreamline">Streamline</x:String>
     <x:String x:Key="TxtDlssEnablerImportBanner">Les versions de DLSS Enabler sont importées à partir d'un fichier .dll ou d'une archive .zip/.7z/.rar contenant version.dll ou dlss-enabler-headless.dll.</x:String>
     <x:String x:Key="TxtNoDlssEnablerVersions">Aucune version de DLSS Enabler en cache.</x:String>
-    <x:String x:Key="TxtDlssEnablerMirrorSectionLbl">Téléchargé depuis un miroir</x:String>
     <x:String x:Key="TxtDlssEnablerNoMirrorVersions">Aucune version du miroir DLSS Enabler en cache.</x:String>
     <x:String x:Key="TxtTabMirror">Miroir</x:String>
     <x:String x:Key="TxtTabCustom">Personnalisé</x:String>
@@ -107,11 +86,8 @@
     <x:String x:Key="TxtDeleteStreamlineMsgFormat">Êtes-vous sûr de vouloir supprimer Streamline '{0}' du cache ?</x:String>
 
     <!-- ComponentInfoWindow -->
-    <x:String x:Key="TxtComponentTitle">Versions des composants</x:String>
-    <x:String x:Key="TxtComponentDesc">Versions installées de la boîte à outils OptiScaler</x:String>
     <x:String x:Key="TxtBtnGuide">📖 Guide</x:String>
     <x:String x:Key="TxtUpdateAvail">Mise à jour disponible</x:String>
-    <x:String x:Key="TxtAppVersionLbl">Version de l'application</x:String>
 
     <!-- ManageGameWindow -->
     <x:String x:Key="TxtManageGameWindow">Gérer le jeu</x:String>
@@ -134,7 +110,6 @@
     <x:String x:Key="TxtCorruptInstallMsg">Des fichiers OptiScaler ont été trouvés dans le dossier de ce jeu, mais le jeu n'est pas marqué comme installé. Cela signifie généralement qu'une installation précédente n'a pas été correctement désinstallée.&#x0a;&#x0a;Il est fortement recommandé de nettoyer le dossier avant d'installer pour éviter les conflits. Vous pouvez nettoyer maintenant, continuer sans nettoyer, ou annuler l'installation.</x:String>
     <x:String x:Key="TxtCorruptInstallClean">🗁 Nettoyer puis Installer</x:String>
     <x:String x:Key="TxtCorruptInstallContinue">Continuer quand même</x:String>
-    <x:String x:Key="TxtVersionLbl">Version :</x:String>
     <x:String x:Key="TxtInjectionLbl">Injection :</x:String>
     <x:String x:Key="TxtInstallOpti">✦ Installation automatique</x:String>
     <x:String x:Key="TxtBtnManualInstall">✦ Installation manuelle</x:String>
@@ -174,10 +149,6 @@
     <x:String x:Key="TxtFsr4SwappedTip">Échangé directement, sans installer OptiScaler</x:String>
     <x:String x:Key="TxtRestoreDllResidueTitle">DLL d'origine restaurée</x:String>
     <x:String x:Key="TxtRestoreDllResidueMsg">La DLL d'origine a été restaurée, mais {0} fichier(s) pouvant appartenir au jeu ont été laissés par précaution :&#x0a;&#x0a;{1}&#x0a;&#x0a;Si vous êtes sûr que le jeu ne les fournissait pas, utilisez « Nettoyage du dossier » pour les supprimer.</x:String>
-    <x:String x:Key="TxtFakenvapiTip">Requis pour les GPU AMD/Intel pour activer DLSS FG avec le mod Nukem</x:String>
-    <x:String x:Key="TxtNukemTip">Mod DLSSG-to-FSR3 de Nukem pour la génération de frames</x:String>
-    <x:String x:Key="TxtFakenvapiHelpTip">Fait croire au jeu qu'il détecte une carte graphique NVIDIA, vous permettant de contourner les restrictions matérielles et d'activer les technologies DLSS sur les GPU AMD ou Intel.</x:String>
-    <x:String x:Key="TxtNukemHelpTip">Un mod de Nukem qui remplace la génération de frames DLSS native par la génération de frames AMD FSR 3, activant la génération de frames sur tout GPU compatible.</x:String>
     
     <x:String x:Key="TxtTooltipOptiScalerVersion">Sélectionnez la version spécifique d'OptiScaler que vous souhaitez installer pour ce jeu.</x:String>
     <x:String x:Key="TxtTooltipInjectionMethod">Détermine comment OptiScaler est chargé. Les choix courants sont dxgi.dll ou version.dll selon la compatibilité du jeu.</x:String>
@@ -186,7 +157,6 @@
     <x:String x:Key="TxtOptiInstalled">OptiScaler installé</x:String>
     <x:String x:Key="TxtOptiNotInstalled">Non installé</x:String>
     <x:String x:Key="TxtNoOptiDetected">Aucune version détectée</x:String>
-    <x:String x:Key="TxtOptiLatest"> (Dernière)</x:String>
     <x:String x:Key="TxtInstallingFormat">Téléchargement d'OptiScaler v{0}... {1}%</x:String>
     <x:String x:Key="TxtExtractingFormat">Extraction et installation de v{0}...</x:String>
     <x:String x:Key="TxtInstallSuccessFormat">{0} installé avec succès !</x:String>
@@ -198,7 +168,6 @@
     <x:String x:Key="TxtOptiUninstallResidueMsg">OptiScaler a été désinstallé, mais {0} fichier(s) pouvant appartenir au jeu ont été conservés par précaution :&#x0a;&#x0a;{1}&#x0a;&#x0a;Si vous êtes sûr que le jeu ne les fournissait pas, utilisez « Nettoyage du dossier » pour les supprimer.</x:String>
     <x:String x:Key="TxtOptiUninstallFail">Échec de la désinstallation : {0}</x:String>
     <x:String x:Key="TxtSetupNrReuseWeightsCacheFailedFormat">Impossible de réutiliser les poids mis en cache : {0}&#10;&#10;Le jeu est-il actuellement en cours d'exécution ? Fermez-le et réessayez.</x:String>
-    <x:String x:Key="TxtInstallSuccessTitle">Installation réussie</x:String>
 
     <!-- ManageGameWindow: Recommended Config sidebar (Compatibility List) -->
     <x:String x:Key="TxtCompatSidebarTitle">Configuration Recommandée</x:String>
@@ -220,15 +189,10 @@
     <x:String x:Key="TxtCompatSidebarViewMore">Voir la Compatibility List</x:String>
 
     <!-- ManualDownloadDialog -->
-    <x:String x:Key="TxtManualTitle">Fichier manuel requis</x:String>
-    <x:String x:Key="TxtDownloadFrom">Télécharger depuis : </x:String>
-    <x:String x:Key="TxtReqFileLbl">Fichier requis : </x:String>
     <x:String x:Key="TxtBrowse">Parcourir…</x:String>
-    <x:String x:Key="TxtConfirmBtn">✓ Confirmer</x:String>
     
     <x:String x:Key="TxtManualUpdateTitle">🔄 Mise à jour manuelle disponible</x:String>
     <x:String x:Key="TxtManualUpdateInst">Une nouvelle version de NukemFG est disponible sur Nexus Mods.&#x0a;Veuillez télécharger le fichier mis à jour depuis le lien ci-dessous et sélectionner la DLL (ou ZIP) :</x:String>
-    <x:String x:Key="TxtManualUpdateHint">Cliquez sur 'Parcourir' pour sélectionner la DLL, le ZIP ou le dossier avec le fichier mis à jour.</x:String>
     <x:String x:Key="TxtBtnUpdate">Mettre à jour</x:String>
     <x:String x:Key="TxtBtnLater">Plus tard</x:String>
 
@@ -242,24 +206,17 @@
 
     <x:String x:Key="TxtManualReqTitle">⚠️ Fichier manuel requis</x:String>
     <x:String x:Key="TxtManualReqInst">NukemFG ne peut pas être téléchargé automatiquement.&#x0a;Veuillez télécharger le fichier depuis Nexus Mods et sélectionner la DLL (ou ZIP) ci-dessous :</x:String>
-    <x:String x:Key="TxtManualReqHint">Cliquez sur 'Parcourir' pour sélectionner la DLL directement, un ZIP ou le dossier extrait.</x:String>
     <x:String x:Key="TxtBtnConfirm">Confirmer</x:String>
     <x:String x:Key="TxtBtnSkip">Ignorer</x:String>
 
     <!-- CodeBehind additions -->
     <x:String x:Key="TxtCheckingUpdates">Vérification des mises à jour…</x:String>
-    <x:String x:Key="TxtNukemUpdateSuccess">NukemFG mis à jour avec succès.</x:String>
-    <x:String x:Key="TxtActualizacionTitle">Mise à jour</x:String>
     <x:String x:Key="TxtFetchingCoversFormat">Chargement des pochettes : {0}/{1}...</x:String>
     <x:String x:Key="TxtSelectExe">Sélectionner l'exécutable du jeu</x:String>
-    <x:String x:Key="TxtGameDuplicate">Ce jeu est déjà dans la liste.</x:String>
-    <x:String x:Key="TxtDuplicateTitle">Jeu en double</x:String>
     <x:String x:Key="TxtNoGpu">⚠️ Aucun GPU détecté</x:String>
     <x:String x:Key="TxtNoGpuTip">Aucun GPU n'a été détecté sur ce système</x:String>
     <x:String x:Key="TxtGpuFail">⚠️ Échec de la détection du GPU</x:String>
     <x:String x:Key="TxtGpuFailTipFormat">Erreur lors de la détection du GPU : {0}</x:String>
-    <x:String x:Key="TxtAutoScan">Scan automatique au démarrage</x:String>
-    <x:String x:Key="TxtAutoScanDesc">Scanner automatiquement les jeux si la liste est vide au démarrage.</x:String>
     <x:String x:Key="TxtAnimations">Activer les animations</x:String>
     <x:String x:Key="TxtAnimationsDesc">Activer les transitions fluides et les animations dans toute l'interface</x:String>
     <x:String x:Key="TxtSettingsShowExperimental">Afficher les fonctionnalités expérimentales / addons</x:String>
@@ -269,8 +226,6 @@
     <x:String x:Key="TxtRenderingModeAutoNotice">⚠ Passage automatique au rendu logiciel après des plantages répétés au démarrage.</x:String>
     <x:String x:Key="TxtRenderingModeHardware">Matériel (recommandé)</x:String>
     <x:String x:Key="TxtRenderingModeSoftware">Logiciel</x:String>
-    <x:String x:Key="TxtBetaVersions">Afficher les versions bêta</x:String>
-    <x:String x:Key="TxtBetaVersionsDesc">Inclure les versions bêta d'OptiScaler dans le sélecteur. Les bêtas peuvent être instables.</x:String>
 
     <!-- Scan Sources -->
     <x:String x:Key="TxtManageScanSources">Gérer les sources d'analyse</x:String>
@@ -287,7 +242,6 @@
     <x:String x:Key="TxtFilterSkipTitle">Ignorer les jeux sans upscalers</x:String>
     <x:String x:Key="TxtFilterSkipDesc">N'inclure que les jeux où des DLLs DLSS, FSR ou XeSS sont détectées.</x:String>
     <x:String x:Key="TxtFilterSkipWarning">Certains jeux supportent les upscalers mais n'exposent pas leurs DLLs dans un chemin détectable. Ces jeux n'apparaîtront pas dans la liste.</x:String>
-    <x:String x:Key="TxtShowNonGameApps">Afficher les jeux sans upscalers (DLSS/FSR/XeSS)</x:String>
     <x:String x:Key="TxtRemove">Supprimer</x:String>
     <x:String x:Key="TxtSave">Enregistrer</x:String>
     <x:String x:Key="TxtScanSources">Sources d'analyse</x:String>
@@ -310,9 +264,6 @@
     <x:String x:Key="TxtInstalled">Installé</x:String>
     <x:String x:Key="TxtInstallationSettings">Paramètres d'installation</x:String>
     <x:String x:Key="TxtVersion">Version</x:String>
-    <x:String x:Key="TxtInstallFakenvapi">Fakenvapi</x:String>
-    <x:String x:Key="TxtInstallNukemFG">NukemFG</x:String>
-    <x:String x:Key="TxtCreateBackup">Créer une sauvegarde</x:String>
     <x:String x:Key="TxtInstallSelected">Installer la sélection</x:String>
     <x:String x:Key="TxtNoGames">Aucun jeu</x:String>
     <x:String x:Key="TxtNoGamesFound">Aucun jeu trouvé. Veuillez d'abord scanner vos jeux.</x:String>
@@ -324,11 +275,9 @@
     <x:String x:Key="TxtSteamGridGuideStep1Title">1. Open the SteamGridDB API page</x:String>
     <x:String x:Key="TxtSteamGridApiKeyDesc">Utilisé pour améliorer la précision de l'appariement des jaquettes. Optionnel, mais recommandé.</x:String>
     <x:String x:Key="TxtSteamGridGuideStep2Title">2. Générez votre clé API</x:String>
-    <x:String x:Key="TxtSteamGridGuideStep1Desc">Accédez à https://www.steamgriddb.com/profile/preferences/api et connectez-vous.</x:String>
     <x:String x:Key="TxtSteamGridGuideStep4Desc">Après avoir enregistré la clé, lancez un nouveau scan afin que les jaquettes puissent être actualisées avec une meilleure précision.</x:String>
     <x:String x:Key="TxtSteamGridGetApiKey">Obtenir la clé API</x:String>
     <x:String x:Key="TxtSteamGridGuideStep2Desc">Créez une nouvelle clé API sur cette page et copiez-la.</x:String>
-    <x:String x:Key="TxtSteamGridGuideOpenPage">Ouvrir la page</x:String>
     <x:String x:Key="TxtSteamGridGuideStep4Title">4. Réanalysez vos jeux</x:String>
     <x:String x:Key="TxtSteamGridGuideHeader">Get your SteamGridDB API Key</x:String>
     <x:String x:Key="TxtSteamGridGuideTitle">SteamGridDB API Key</x:String>
@@ -363,7 +312,6 @@
 
 Cette version n'est pas disponible en téléchargement. Vérifiez votre connexion Internet et réessayez plus tard.</x:String>
     <x:String x:Key="TxtAppInfoTitle">Application</x:String>
-    <x:String x:Key="TxtExternalResourcesTitle">Ressources externes</x:String>
     <x:String x:Key="TxtFeedbackBugs">🐛 Rapports de bugs: utilisez le modèle "Bug or Error report" avec des étapes pour reproduire</x:String>
     <x:String x:Key="TxtFeedbackFeatures">✨ Demandes de fonctionnalités: utilisez le modèle "Feature request" pour proposer de nouvelles fonctionnalités</x:String>
     <x:String x:Key="TxtFeedbackImprovements">🔧 Améliorations: utilisez le modèle "Improvement request" pour les fonctionnalités existantes</x:String>
@@ -372,25 +320,17 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtDonateDesc">OptiScaler Client est gratuit et développé sur mon temps libre. S'il vous a fait gagner du temps, vous pouvez envisager de soutenir son développement sur Ko-fi. C'est entièrement facultatif et jamais requis pour utiliser l'application.</x:String>
     <x:String x:Key="TxtDonateKofiBtn">Soutenir sur Ko-fi</x:String>
     <x:String x:Key="TxtNothingToInstallInfo">Sélectionnez soit une version d'Optiscaler, soit une DLL FSR 4 (Échange).</x:String>
-    <x:String x:Key="TxtFsr4Int8DefaultTitle">FSR 4 Swap par défaut</x:String>
-    <x:String x:Key="TxtFsr4Int8DefaultDesc">Version du mod FSR 4 Swap présélectionnée à l'ouverture d'un jeu. Les GPU RDNA 4 (série RX 9000) utilisent automatiquement Aucun.</x:String>
-    <x:String x:Key="TxtCustomExtrasImportInfo">Importez un paquet .zip/.7z/.rar (ou un simple .dll) contenant amd_fidelityfx_upscaler_dx12.dll, amdxcffx64.dll et/ou amdxc64.dll pour tester une build pas encore publiée.</x:String>
     <x:String x:Key="TxtDefaultGpuTitle">GPU par défaut</x:String>
     <x:String x:Key="TxtDefaultGpuDesc">Utilisée pour les valeurs par défaut et les conseils spécifiques au GPU.</x:String>
-    <x:String x:Key="TxtDefaultOptiVersionTitle">Version OptiScaler par défaut</x:String>
     <x:String x:Key="TxtDefaultOptiVersionDesc">Version présélectionnée lors de l'ouverture de Gérer ou de l'installation rapide. 'Auto' choisit la dernière version recommandée.</x:String>
     <x:String x:Key="TxtDefaultVersionsTitle">Gestion des versions par défaut et des paramètres d'installation rapide</x:String>
     <x:String x:Key="TxtDefaultVersionsDesc">Gère les versions par défaut des composants, les paramètres rapides et ce qui est présélectionné à l'ouverture de la gestion des jeux ou lors de l'installation rapide.</x:String>
     <x:String x:Key="TxtManageDefaultVersions">Versions par défaut et paramètres d'installation rapide</x:String>
     <x:String x:Key="TxtManageDefaultVersionsDesc">Configurer les versions des composants présélectionnées à l'ouverture de la fenêtre de gestion d'un jeu ou lors de l'installation rapide.</x:String>
-    <x:String x:Key="TxtOptiPatcherDefaultTitle">Version OptiPatcher par défaut</x:String>
-    <x:String x:Key="TxtOptiPatcherDefaultDesc">Version OptiPatcher présélectionnée à l'ouverture de Gérer ou lors de l'installation rapide. Sélectionnez Aucun pour ignorer l'installation.</x:String>
-    <x:String x:Key="TxtOptiPatcherSupportLinkText">Voir la liste des jeux compatibles</x:String>
     <x:String x:Key="TxtDefaultVersionsCompatInfo">Pour plus d'informations sur ces paramètres, consultez la liste de compatibilité :</x:String>
     <x:String x:Key="TxtDefaultFakenvapiDesc">Version de Fakenvapi présélectionnée à l'ouverture de Gérer ou lors de l'installation rapide. Sélectionnez Aucun pour l'ignorer.</x:String>
     <x:String x:Key="TxtDefaultNukemFGDesc">Version de NukemFG présélectionnée à l'ouverture de Gérer ou lors de l'installation rapide. Sélectionnez Aucun pour l'ignorer.</x:String>
     <x:String x:Key="TxtDefaultInjectionMethodDesc">DLL d'injection présélectionnée à l'ouverture de Gérer. Auto la détermine par jeu à partir de la liste de compatibilité.</x:String>
-    <x:String x:Key="TxtDefaultProfileDesc">Profil présélectionné à l'ouverture de Gérer pour un jeu qui n'en a pas encore.</x:String>
     <x:String x:Key="TxtDefaultFrameGenerationDesc">Configuration de Frame Generation présélectionnée à l'ouverture de Gérer pour un jeu qui n'en a pas encore.</x:String>
     <x:String x:Key="TxtClearAppCacheTitle">Cache de l'application</x:String>
     <x:String x:Key="TxtClearAppCacheDesc">Supprime les jeux scannés, les pochettes et les données de version en cache. L'app renumérisera au prochain lancement.</x:String>
@@ -472,7 +412,7 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Bouton Installation rapide ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Installe rapidement OptiScaler avec des paramètres optimaux pour le jeu sélectionné.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Bouton Scanner 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Détecte automatiquement les jeux de Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net et Lutris (Linux uniquement). Sélectionnez les sources et les disques à analyser.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Détecte automatiquement les jeux de Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io et Lutris (Linux uniquement). Sélectionnez les sources et les disques à analyser.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Bouton Ajouter manuellement ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Ajouter manuellement des jeux non détectés automatiquement. Utile pour les jeux indépendants ou les installations personnalisées.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Installation en masse ⚡</x:String>
@@ -516,10 +456,6 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtHelpGMOptiPatcherText">Plugin ASI optionnel qui expose les entrées DLSS/DLSS-FG sans spoofing dans les jeux pris en charge. Aide les utilisateurs AMD et Intel à éviter les erreurs D3D12 et évite la surcharge ou les plantages causés par le spoofing DXGI.</x:String>
     <x:String x:Key="TxtHelpGMInjectionLabel">Méthode d'injection 🚀</x:String>
     <x:String x:Key="TxtHelpGMInjectionText">Choisissez comment OptiScaler s'injecte dans le processus du jeu. L'option par défaut (dxgi.dll) est suffisante dans la plupart des cas.</x:String>
-    <x:String x:Key="TxtHelpGMFsr4Label">FSR 4 Swap ⚡</x:String>
-    <x:String x:Key="TxtHelpGMFsr4Text">Sélecteur permettant d'injecter la version INT 8 de FSR 4 pour les GPU antérieurs à RDNA 3. Les GPU RDNA 3 et RDNA 4 bénéficient déjà nativement de FSR 4 Swap grâce au pilote officiel AMD, ce n'est donc pas nécessaire pour eux.</x:String>
-    <x:String x:Key="TxtHelpGMDllSwapLabel">Remplacement de DLL (FSR 4 Swap) 🔁</x:String>
-    <x:String x:Key="TxtHelpGMDllSwapText">Réglez la Version OptiScaler sur 'None' tout en gardant une version FSR 4 Swap sélectionnée pour remplacer uniquement la DLL FSR 4 Swap dans le dossier du jeu, sans installer OptiScaler. Auto-Swap DLL trouve et remplace automatiquement la DLL existante ; Manual-Swap DLL vous permet de la sélectionner vous-même si elle n'est pas trouvée. Le fichier original est sauvegardé, donc le bouton Désinstaller devient 'Restaurer la DLL d'origine' pour l'annuler. Le remplacement et l'installation d'OptiScaler sont entièrement compatibles entre eux, dans n'importe quel ordre. Également disponible pour plusieurs jeux à la fois depuis l'Installation groupée.</x:String>
     <x:String x:Key="TxtHelpGMComponentsLabel">Composants installés 🧩</x:String>
     <x:String x:Key="TxtHelpGMComponentsText">Répertorie les upscalers détectés dans le dossier du jeu. Un badge plein signifie que l'upscaler est natif du jeu ; un badge plus terne et contouré signifie qu'il a été ajouté par OptiScaler. Un badge ambré (FSR uniquement) signifie que la DLL FSR 4 Swap a été remplacée directement, sans installer OptiScaler. Survolez une entrée pour plus de détails.</x:String>
     <x:String x:Key="TxtHelpGMRenodxLabel">RenoDX (Expérimental) 🧪</x:String>
@@ -582,12 +518,8 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtHelpSetScanText">Permet de gérer les sources analysées lors du clic sur 'Scanner', y compris Steam, Epic ainsi que des dossiers personnalisés et d'autres emplacements.</x:String>
     <x:String x:Key="TxtHelpSetDefaultVersionsLabel">Versions par défaut et paramètres d'installation rapide</x:String>
     <x:String x:Key="TxtHelpSetDefaultVersionsText">Vous permet de gérer les versions et paramètres par défaut utilisés lors de l'installation rapide (Quick Install) ou lors de la première gestion d'un jeu. Vous pouvez choisir la version par défaut d'OptiScaler, la version FSR INT8, etc.</x:String>
-    <x:String x:Key="TxtHelpSetFsr4Label">FSR INT8 par défaut</x:String>
-    <x:String x:Key="TxtHelpSetFsr4Text">Permet de sélectionner la version FSR INT8 par défaut pour la section d'injection. Il est recommandé de le régler sur 'Aucun' pour les utilisateurs de cartes graphiques AMD série 7000 ou 9000.</x:String>
     <x:String x:Key="TxtHelpSetGpuLabel">Sélection du GPU par défaut</x:String>
     <x:String x:Key="TxtHelpSetGpuText">Choisissez quel GPU utiliser lorsque plusieurs GPUs sont détectés dans votre système.</x:String>
-    <x:String x:Key="TxtHelpSetAutoscanLabel">Scan automatique au démarrage</x:String>
-    <x:String x:Key="TxtHelpSetAutoscanText">Recherche automatiquement des jeux au démarrage de l'application.</x:String>
     <x:String x:Key="TxtHelpSetAnimLabel">Activer les animations</x:String>
     <x:String x:Key="TxtHelpSetAnimText">Lorsqu'activé, le client OptiScaler affichera des animations et transitions pour une expérience utilisateur plus soignée.</x:String>
     <x:String x:Key="TxtHelpSetSteamGridLabel">Clé API SteamGridDB</x:String>
@@ -710,8 +642,6 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtEditorSave">Enregistrer le profil</x:String>
 
     <!-- Games View - Scan & Organize -->
-    <x:String x:Key="TxtSkipNoDllsTitle">Ignorer les jeux sans DLL d'upscaling</x:String>
-    <x:String x:Key="TxtSkipNoDllsDesc">Ignorer les jeux sans bibliothèques DLSS, FSR ou XeSS détectables. Seuls les jeux compatibles avec OptiScaler seront ajoutés.</x:String>
     <x:String x:Key="TxtRefreshCoversTitle">Actualiser uniquement les pochettes manquantes</x:String>
     <x:String x:Key="TxtRefreshCoversDesc">Ignore le scan complet et reessaie uniquement de recuperer les pochettes des jeux qui n'ont pas pu etre telechargees auparavant. Utile apres avoir configure une cle API SteamGridDB.</x:String>
     <x:String x:Key="TxtOrganizeGamesTooltip">Organiser les jeux</x:String>
@@ -731,7 +661,6 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtFilterHideNoUpscaler">Masquer les jeux sans prise en charge de l'upscaling</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Uniquement avec OptiScaler installé</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Favoris uniquement</x:String>
-    <x:String x:Key="TxtCoverRefreshDoneFmt">Actualisation des pochettes terminee. {0}/{1} pochettes manquantes trouvees.</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Actualisation des pochettes terminee — {0}/{1} pochettes trouvees.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Toutes les pochettes sont déjà disponibles.</x:String>
 
@@ -770,14 +699,7 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtHelixSRNoNetworkMsg">Ce paquet HelixSR n'inclut pas HLX DLSS : HelixSR le génère sur votre PC à partir du fichier DLSS de NVIDIA, et cette application ne peut pas effectuer cette étape.&#x0a;&#x0a;Si vous installez maintenant, HelixSR Scaler et HLX FSR 4 fonctionneront, mais l'option DLSS du jeu n'utilisera pas HLX DLSS. Pour utiliser HLX DLSS, installez plutôt HelixSR dans ce jeu avec HelixSR Desktop.&#x0a;&#x0a;Installer quand même ?</x:String>
     <x:String x:Key="TxtVersionMgmtInfoTitle">Gestion des versions</x:String>
     <x:String x:Key="TxtVersionMgmtInfoDesc">Les versions d'OptiScaler, OptiPatcher, FSR 4 Swap, Fakenvapi et NukemFG peuvent être gérées depuis la section Cache local &amp; Gestion des versions par défaut dans les Paramètres.</x:String>
-    <x:String x:Key="TxtSetDefault">Définir par défaut</x:String>
-    <x:String x:Key="TxtClearDefault">Effacer</x:String>
     <x:String x:Key="TxtDefaultBadge">PAR DÉFAUT</x:String>
-    <x:String x:Key="TxtCurrentDefaultFormat">Par défaut actuel : {0}</x:String>
-    <x:String x:Key="TxtNoDefaultSet">Aucun défaut défini</x:String>
-    <x:String x:Key="TxtAutoLatestOptiDefault">Toujours utiliser la dernière version disponible par défaut</x:String>
-    <x:String x:Key="TxtAutoLatestCurrentFormat">Auto : dernière version disponible (v{0})</x:String>
-    <x:String x:Key="TxtAutoLatestManagedNote">Géré automatiquement depuis Gérer les versions locales — désactivez l'option là-bas pour choisir une version spécifique.</x:String>
     <!-- Network / Proxy Settings -->
     <x:String x:Key="TxtNetworkTitle">Réseau et Proxy</x:String>
     <x:String x:Key="TxtNetworkDesc">Configurez un proxy HTTP(S) pour l'API GitHub et les connexions de téléchargement.</x:String>
@@ -791,7 +713,6 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtNetworkProxyPort">Port</x:String>
     <x:String x:Key="TxtNetworkProxyPortPlaceholder">3128</x:String>
     <x:String x:Key="TxtNetworkRequiresAuth">Le proxy nécessite une authentification</x:String>
-    <x:String x:Key="TxtNetworkCredentials">Identifiants</x:String>
     <x:String x:Key="TxtNetworkUsername">Nom d'utilisateur</x:String>
     <x:String x:Key="TxtNetworkUsernamePlaceholder">Optionnel</x:String>
     <x:String x:Key="TxtNetworkPassword">Mot de passe</x:String>
@@ -833,12 +754,9 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtSetupNrModeDanielAndOptiSuffix"> (+ OptiScaler)</x:String>
     <x:String x:Key="TxtDlssNrOnAmdTooltip">Exécute DLSS Neural Rendering sur les GPU AMD avec le mod non officiel de danielblnc. AMD uniquement.&#10;&#10;• Mod danielblnc seul : installe uniquement le mod.&#10;• Mod + OptiScaler : le combine avec la version officielle d'OptiScaler sélectionnée via AMD-NR-bridge.&#10;&#10;Expérimental, non pris en charge et sans rapport avec les upscalers d'OptiScaler ; à utiliser à vos risques.</x:String>
     <x:String x:Key="TxtOptiScalerVersionTooltip">Version d'OptiScaler à installer.&#10;&#10;• Stable : versions testées, recommandées pour la plupart des jeux.&#10;• Beta : préversions avec des fonctions et correctifs plus récents.&#10;• Nightly : builds de développement automatiques, parfois instables.&#10;&#10;Choisissez « Aucun — swap FSR 4 uniquement » pour seulement remplacer la DLL FSR 4 sans installer OptiScaler. La version sélectionnée par défaut se change dans les Paramètres.</x:String>
-    <x:String x:Key="TxtSetupNrAlreadyInstalledMsg">Le mod DLSS Neural Rendering pour AMD est déjà installé pour ce jeu.</x:String>
-    <x:String x:Key="TxtSetupNrAlreadyInstalledHint">Désinstaller relance l'installateur de danielblnc — choisissez l'option de suppression quand il le demande.</x:String>
     <x:String x:Key="TxtSetupNrNvngxHint">Il nous faut d'abord votre copie légitime de nvngx_dlssnr.dll — nous ne pouvons pas la fournir nous-mêmes pour des raisons légales. Vous pouvez l'obtenir depuis n'importe quel jeu compatible DLSS 5. Demandée une seule fois et réutilisée pour les installations futures ; vous pouvez la mettre à jour plus tard depuis Paramètres → Gérer les versions locales.</x:String>
     <x:String x:Key="TxtSetupNrPickNvngxBtn">Sélectionner nvngx_dlssnr.dll...</x:String>
     <x:String x:Key="TxtSetupNrUpdateNvngxBtn">Mettre à jour nvngx_dlssnr.dll...</x:String>
-    <x:String x:Key="TxtSetupNrNvngxCachedStatus">nvngx_dlssnr.dll est mis en cache et prêt.</x:String>
     <x:String x:Key="TxtSetupNrNvngxMissingStatus">nvngx_dlssnr.dll n'a pas encore été ajouté.</x:String>
     <x:String x:Key="TxtSetupNrNvngxPageLbl">nvngx_dlssnr.dll</x:String>
     <x:String x:Key="TxtSetupNrNvngxVersionFormat">Version {0}</x:String>
@@ -848,8 +766,6 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtSetupNrWeightsCachedStatus">Mis en cache ({0} Mo) — les prochaines installations de « Mod + OptiScaler » sauteront l'installateur de danielblnc.</x:String>
     <x:String x:Key="TxtSetupNrDeleteWeightsTitle">Supprimer les poids mis en cache</x:String>
     <x:String x:Key="TxtSetupNrDeleteWeightsMsg">Voulez-vous vraiment supprimer les poids mis en cache ? La prochaine installation de « Mod + OptiScaler » (sur n'importe quel jeu) relancera l'installateur de danielblnc pour les régénérer.</x:String>
-    <x:String x:Key="TxtSetupNrModeDanielOnly">Uniquement le mod de danielblnc (sans OptiScaler)</x:String>
-    <x:String x:Key="TxtSetupNrModeDanielAndOpti">Mod + OptiScaler (wrapper non officiel)</x:String>
     <x:String x:Key="TxtSetupNrBridgeInfo">Utilise AMD-NR-bridge de GoldenNights (tiers, non audité par nous) par-dessus la version officielle d'OptiScaler sélectionnée. Il règle l'upscaler sur FSR et ne prend en charge que la génération d'images d'OptiScaler avec la sortie FSR FG. Installez-le à vos risques.</x:String>
     <x:String x:Key="TxtSetupNrLegacyWrapperInfo">Ce jeu utilise encore la build d'OptiScaler de MatheusGViana, qui n'est plus maintenue. Réinstallez pour passer à la version officielle d'OptiScaler sélectionnée avec AMD-NR-bridge.</x:String>
     <x:String x:Key="TxtSetupNrBridgeVersionLbl">Version d'AMD-NR-bridge</x:String>
@@ -894,8 +810,6 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtSetupNrSteamCloseContinueBtn">Steam est fermé, continuer</x:String>
     <x:String x:Key="TxtSetupNrSteamCloseAddMsg">Le mod passe par un script de lancement à ajouter aux options de lancement de ce jeu dans Steam. Fermez complètement Steam pour l'ajouter automatiquement (vos options actuelles sont conservées) — ou copiez la ligne ci-dessous et ajoutez-la vous-même.</x:String>
     <x:String x:Key="TxtSetupNrSteamCloseRemoveMsg">Le script de lancement du mod doit être retiré des options de lancement de ce jeu dans Steam. Fermez complètement Steam pour le retirer automatiquement (vos autres options sont conservées).</x:String>
-    <x:String x:Key="TxtSetupNrSteamLaunchOptionsApplied">Options de lancement ajoutées dans Steam.</x:String>
-    <x:String x:Key="TxtSetupNrSteamLaunchOptionsRemoved">Options de lancement retirées de Steam.</x:String>
     <x:String x:Key="TxtSetupNrLinuxModLbl">Neural Rendering (AMD) — mod de danielblnc</x:String>
     <x:String x:Key="TxtSetupNrLinuxModTooltip">Mod DLSS Neural Rendering de danielblnc pour GPU AMD, installé via le fork Linux de bulacha3. Choisissez une version pour l'installer avec la version d'OptiScaler sélectionnée ci-dessus ; réglez OptiScaler sur « Aucun » pour n'installer que le mod. « Aucun » ici retire le mod.</x:String>
     <x:String x:Key="TxtSetupNrWindowsModTooltip">Le mod DLSS Neural Rendering de danielblnc pour GPU AMD. Choisissez une version pour l'installer ; les options d'OptiScaler restent verrouillées tant qu'il est sélectionné, car les deux entrent en conflit sous Windows. « Aucun » ici supprime le mod.</x:String>
@@ -903,28 +817,14 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtSetupNrLinuxModOnlyInfo">OptiScaler est sur « Aucun » : seul le mod sera installé.</x:String>
     <x:String x:Key="TxtSetupNrLinuxBulkWithOptiInfo">Sous Linux, le mod et OptiScaler fonctionnent ensemble : chaque jeu reçoit le mod avec la version d'OptiScaler choisie pour le lot.</x:String>
     <x:String x:Key="TxtSetupNrLinuxDefaultWithOptiInfo">Sous Linux, le mod et OptiScaler fonctionnent ensemble : Quick Install et Bulk Install l'installeront avec la version d'OptiScaler par défaut.</x:String>
-    <x:String x:Key="TxtSetupNrWrapperVersionLbl">Version du wrapper OptiScaler (communauté, non officiel)</x:String>
     <x:String x:Key="TxtSetupNrOpenFolderBtn">Exécuter l'installateur</x:String>
-    <x:String x:Key="TxtSetupNrLaunchBtn">Télécharger et préparer</x:String>
-    <x:String x:Key="TxtSetupNrFinishedBtn">J'ai terminé</x:String>
-    <x:String x:Key="TxtSetupNrUninstallBtn">Désinstaller</x:String>
-    <x:String x:Key="TxtSetupNrInstallBtn">✦ Installer</x:String>
-    <x:String x:Key="TxtSetupNrLoadingVersions">Recherche des versions disponibles...</x:String>
-    <x:String x:Key="TxtSetupNrListVersionsError">Impossible de lister les versions de danielblnc/DLSS-NR-on-AMD (hors ligne ?).</x:String>
-    <x:String x:Key="TxtSetupNrListVersionsErrorDetail">Erreur lors de la liste des versions : {0}</x:String>
     <x:String x:Key="TxtSetupNrPickNvngxTitle">Sélectionner nvngx_dlssnr.dll</x:String>
     <x:String x:Key="TxtSetupNrCacheNvngxError">Impossible de mettre le fichier en cache : {0}</x:String>
-    <x:String x:Key="TxtSetupNrNeedNvngxFirst">Sélectionnez d'abord votre nvngx_dlssnr.dll (ci-dessus).</x:String>
-    <x:String x:Key="TxtSetupNrPickDanielVersion">Choisissez une version du mod de danielblnc.</x:String>
     <x:String x:Key="TxtSetupNrDownloadingFormat">Téléchargement de {0} v{1}...{2}</x:String>
-    <x:String x:Key="TxtSetupNrPickWrapperVersion">Choisissez une version du wrapper OptiScaler.</x:String>
-    <x:String x:Key="TxtSetupNrDownloadError">Erreur de téléchargement : {0}</x:String>
     <x:String x:Key="TxtSetupNrInstructionsModeB">Le mod de danielblnc a été téléchargé avec succès, mais nécessite une installation manuelle :&#10;1) Cliquez sur "Exécuter l'installateur".&#10;2) Suivez les étapes indiquées dans le terminal. IMPORTANT : lorsqu'il demande quelle DLL proxy utiliser, choisissez-en une DIFFÉRENTE de dxgi.dll (par ex. dbghelp.dll) — OptiScaler sera installé en tant que dxgi.dll ensuite et ils ont besoin d'emplacements séparés.&#10;&#10;Cette fenêtre se ferme automatiquement et installe le wrapper OptiScaler dès qu'elle détecte que l'installateur a terminé.</x:String>
     <x:String x:Key="TxtSetupNrInstructionsModeA">Le mod de danielblnc a été téléchargé avec succès, mais nécessite une installation manuelle :&#10;1) Cliquez sur "Exécuter l'installateur".&#10;2) Suivez les étapes indiquées dans le terminal (n'importe quelle DLL proxy proposée convient).&#10;&#10;Cette fenêtre se ferme automatiquement dès qu'elle détecte que l'installateur a terminé.</x:String>
     <x:String x:Key="TxtSetupNrGuiInstallerInfo">À partir de la v0.3.3, le mod de danielblnc inclut son propre installateur. Lors de l'installation, il s'ouvrira pour que vous terminiez l'installation depuis celui-ci.</x:String>
     <x:String x:Key="TxtSetupNrGuiInstallerInfoModeB">À partir de la v0.3.3, le mod de danielblnc inclut son propre installateur. Lors de l'installation, il s'ouvrira pour que vous terminiez l'installation depuis celui-ci. IMPORTANT : pour la DLL proxy, choisissez-en une DIFFÉRENTE de dxgi.dll (par ex. dbghelp.dll) — OptiScaler est ensuite installé en tant que dxgi.dll.</x:String>
-    <x:String x:Key="TxtWineOverrideTitle">Override de DLL Wine requis</x:String>
-    <x:String x:Key="TxtWineOverrideReminderFormat">Sous Linux/Proton, un override de DLL Wine peut être nécessaire pour que {0} fonctionne réellement — sinon Wine peut continuer à utiliser sa propre version intégrée de ce nom de fichier au lieu de celle qui vient d'être installée. Si vous utilisez Steam, ajoutez ceci aux options de lancement du jeu :</x:String>
     <x:String x:Key="TxtSetupNrCannotResolveDir">Impossible de déterminer le dossier du jeu.</x:String>
     <x:String x:Key="TxtSetupNrLaunchError">Impossible de lancer l'installateur : {0}</x:String>
     <x:String x:Key="TxtSetupNrSmartScreenBlockedTitle">Windows Defender a bloqué ce fichier</x:String>
@@ -936,13 +836,7 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtSetupNrDefenderExclusionContinueBtn">Continuer</x:String>
     <x:String x:Key="TxtSetupNrSmartScreenBlocked">Windows Defender a signalé {0} comme une menace et l'a supprimé — courant pour les petits outils non signés. Ouvrez Sécurité Windows → Protection contre les virus et menaces → Historique de protection pour le restaurer si vous faites confiance à la version officielle de danielblnc sur GitHub, puis ajoutez une exclusion pour le dossier du jeu et pour « {1} » afin qu'il ne soit plus supprimé, et réessayez.</x:String>
     <x:String x:Key="TxtSetupNrUninstalledDone">Mod désinstallé.</x:String>
-    <x:String x:Key="TxtSetupNrWeightsNotFound">dlssnr_on_amd_weights.bin n'a pas encore été détecté — terminez l'installateur avant de continuer.</x:String>
     <x:String x:Key="TxtSetupNrDanielInstalledDone">Le mod de danielblnc a été installé avec succès.</x:String>
-    <x:String x:Key="TxtSetupNrResumeBtn">↻ Reprendre l'installation Setup NR</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedBtn">✕ Annuler l'installation Setup NR</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedConfirmTitle">Annuler l'installation Setup NR ?</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedConfirmMsg">Cela supprime l'installateur de danielblnc (et nvngx_dlssnr.dll, s'il est présent) du dossier du jeu et annule cette exécution en attente de Setup NR. Rien d'autre n'est affecté.</x:String>
-    <x:String x:Key="TxtSetupNrCancelStagedSuccess">Installation Setup NR annulée.</x:String>
     <x:String x:Key="TxtSetupNrAutomationFailedTitle">Installation manuelle nécessaire</x:String>
     <x:String x:Key="TxtSetupNrAutomationFailedMsg">Nous n'avons pas pu terminer l'installation automatique. Essayez plutôt Manual Install.</x:String>
     <x:String x:Key="TxtSetupNrAutomationNeedsAdminMsg">Le dossier de ce jeu nécessite des droits d'administrateur, donc Auto Install ne peut pas exécuter l'installateur silencieusement. Utilisez Manual Install à la place — Windows vous demandera de confirmer.</x:String>
@@ -952,16 +846,11 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtSetupNrUninstallModConfirmBtn">✕ Désinstaller le mod</x:String>
     <x:String x:Key="TxtSetupNrDanielModInstalled">DLSS Neural Rendering (Mod) installé</x:String>
     <x:String x:Key="TxtSetupNrUninstallModBtn">Désinstaller le mod</x:String>
-    <x:String x:Key="TxtSetupNrInstallingWrapper">Installation d'OptiScaler (wrapper non officiel)...</x:String>
-    <x:String x:Key="TxtSetupNrBothInstalledDone">Mod + OptiScaler (wrapper) installés avec succès.</x:String>
-    <x:String x:Key="TxtSetupNrWrapperInstallError">Erreur lors de l'installation du wrapper OptiScaler : {0}</x:String>
     <x:String x:Key="TxtSetupNrOverOptiTitle">OptiScaler est déjà installé</x:String>
     <x:String x:Key="TxtSetupNrOverOptiMsg">OptiScaler est déjà installé pour ce jeu. Ajouter le mod autonome par-dessus est une combinaison connue pour échouer : les deux s'accrochent à Direct3D 12 indépendamment et le jeu plante généralement avant de s'ouvrir.&#10;&#10;Pour utiliser les deux, choisissez plutôt "Mod + OptiScaler" — cela installe une version qui intègre le rendu neuronal, ce qui est la méthode prise en charge.&#10;&#10;Installer quand même le mod autonome ?</x:String>
     <x:String x:Key="TxtSetupNrOverOptiConfirmBtn">Installer quand même</x:String>
-    <x:String x:Key="TxtSetupNrNoCachedVersion">Aucune version de danielblnc en cache — exécutez dlssnr_on_amd_setup.exe manuellement dans le dossier du jeu et choisissez de le supprimer.</x:String>
     <x:String x:Key="TxtDlssNrBadge">DLSS Neural Rendering (AMD, expérimental)</x:String>
     <x:String x:Key="TxtDlssNrBadgeTooltip">danielblnc/DLSS-NR-on-AMD via « Setup NR » — non officiel, expérimental, à vos propres risques</x:String>
-    <x:String x:Key="TxtSetupNrDownloadBtn">Télécharger</x:String>
     <x:String x:Key="TxtRenodxTooltip">Addon HDR/tone-mapping propre à chaque jeu. « Auto » trouve et télécharge le bon addon pour ce jeu depuis le wiki RenoDX.&#10;&#10;Nécessite ReShade (avec prise en charge des addons) déjà installé dans le dossier du jeu ; il ne peut pas être téléchargé automatiquement. Si ReShade utilise le même nom de DLL qu'OptiScaler, l'installation existante est conservée.</x:String>
     <x:String x:Key="TxtExperimentalZoneLbl">EXPÉRIMENTAL</x:String>
     <x:String x:Key="TxtAddRenodxTitle">Ajouter un addon RenoDX</x:String>
@@ -990,7 +879,6 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtFgOutput">Sortie FG</x:String>
     <x:String x:Key="TxtMfgMultiplier">Multiplicateur FG</x:String>
     <x:String x:Key="TxtFgAdvancedRoutes">Chemins avancés</x:String>
-    <x:String x:Key="TxtApplyFgConfiguration">Appliquer la configuration FG</x:String>
     <x:String x:Key="TxtFgRouteAuto">Auto</x:String>
     <x:String x:Key="TxtFgRouteDisabled">Désactivé</x:String>
     <x:String x:Key="TxtFgRouteDlssStreamline">DLSS-G via Streamline</x:String>
@@ -1066,12 +954,10 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtInputResolution">ENTRÉE</x:String>
     <x:String x:Key="TxtOutputResolution">SORTIE</x:String>
     <x:String x:Key="TxtResolutionEstimateNote">Estimation basée sur la résolution d'écran actuelle. Le jeu peut utiliser une résolution de sortie différente.</x:String>
-    <x:String x:Key="TxtUpscalingQualityApplyError">Impossible d'appliquer la configuration de qualité d'upscaling :</x:String>
     <x:String x:Key="TxtOutputUpscaler">Upscaler de sortie</x:String>
     <x:String x:Key="TxtOutputUpscalerTooltip">Upscaler réellement utilisé par OptiScaler pour rendre l'image (FSR 2/3/4, XeSS ou DLSS), quel que soit celui choisi dans le menu du jeu. Certains dépendent de votre GPU : le DLSS exige par exemple une Nvidia RTX.&#10;&#10;« Par défaut » conserve le choix du profil sélectionné.</x:String>
     <x:String x:Key="TxtDefaultDlssNrOnAmdDesc">Mode « Setup NR » par défaut à présélectionner pour chaque jeu jamais configuré, et à installer automatiquement avec Installation rapide / Installation en masse. Affiché uniquement si le GPU par défaut ci-dessus est AMD.</x:String>
     <x:String x:Key="TxtOutputUpscalerDefault">Par défaut</x:String>
-    <x:String x:Key="TxtOutputUpscalerApplyError">Impossible d'appliquer la configuration de l'upscaler de sortie :</x:String>
     <x:String x:Key="TxtAppUpdateAvailBadge">v{0} disponible</x:String>
     <x:String x:Key="TxtCompatSidebarViewGamePage">Voir la page wiki de ce jeu</x:String>
     <x:String x:Key="TxtCompatSidebarWikiFetching">Récupération des informations du jeu…</x:String>
@@ -1081,19 +967,19 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Le programme est passé en mode de rendu logiciel en raison de plusieurs plantages récurrents.&#x0a;&#x0a;Vous pouvez revenir au rendu matériel (recommandé) depuis les paramètres.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Mode de rendu modifié</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nouveau : Prise en charge de la langue ukrainienne (Українська), portant l&apos;interface à 15 langues complètes.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Amélioré : Refonte majeure de la stabilité, de la sécurité et de l&apos;architecture — extraction d&apos;archives sécurisée, vérification des hachages, écritures atomiques Steam et meilleure protection lors des rollbacks.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Amélioré : Runtime Flatpak autonome mis à jour vers Freedesktop 26.08, avec empaquetage reproductible et sommes de contrôle SHA-256.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Corrigé : Installer ou changer de version par-dessus une DLL OptiScaler manuelle (ex. version.dll) ne la classe plus par erreur comme ReShade et évite le crash double OptiScaler.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …et bien d&apos;autres correctifs réseau, configuration et interface. Voir le changelog complet sur GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Nouveau : Les jeux installés via l'application itch.io sont désormais détectés automatiquement, avec leur propre option dans les sources d'analyse.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Amélioré : Les clés API et le mot de passe du proxy sont désormais stockés dans le trousseau du système. Ceux existants sont migrés automatiquement.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Amélioré : Les messages d'erreur et les boîtes de dialogue sont désormais traduits dans les 15 langues, et l'application prend moins de place.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Corrigé : Déplacer ou redimensionner la fenêtre ne réécrit plus en continu le fichier de configuration.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …et d'autres améliorations des téléchargements, de la stabilité et de la détection anti-triche. Voir le changelog complet sur GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>
     <x:String x:Key="TxtViewIniSaveOverride">Override current profile</x:String>
-    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Cannot overwrite the standard profile</x:String>
+    <x:String x:Key="TxtViewIniSaveOverrideDisabledTooltip">Impossible d'écraser le profil standard</x:String>
     <x:String x:Key="TxtViewIniSaveAsNew">As new profile</x:String>
     <x:String x:Key="TxtPromptNewProfileTitle">New Profile</x:String>
-    <x:String x:Key="TxtPromptNewProfileLabel">Enter a name for the new profile:</x:String>
+    <x:String x:Key="TxtPromptNewProfileLabel">Saisissez un nom pour le nouveau profil :</x:String>
     <!-- Anti-cheat warnings, FSR runtime version, OptiScaler.ini verification -->
     <x:String x:Key="TxtAntiCheatTitle">Anti-triche détecté</x:String>
     <x:String x:Key="TxtAntiCheatDesc">Ce jeu utilise une protection anti-triche. Injecter OptiScaler ou remplacer des DLL peut entraîner le bannissement de votre compte dans les modes en ligne. À utiliser à vos risques et périls.</x:String>
@@ -1179,4 +1065,151 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtSetupNrDanielInstallFailed">Impossible d'installer le mod de danielblnc.</x:String>
     <x:String x:Key="TxtTooltipFakenvapi">Émule l'API Nvidia sur les GPU AMD/Intel pour que les jeux puissent utiliser Nvidia Reflex, traduit en AMD Anti-Lag 2 ou LatencyFleX. Certaines configurations de génération d'images en ont besoin.&#10;&#10;Affiché uniquement pour les versions d'OptiScaler antérieures à 0.9 ou les builds personnalisés ; les versions récentes l'incluent déjà.</x:String>
     <x:String x:Key="TxtTooltipNukemFG">Mod de Nukem (dlssg-to-fsr3) qui remplace la génération d'images DLSS par celle de FSR 3, pour que les jeux avec DLSS-G puissent l'utiliser sur n'importe quel GPU.&#10;&#10;Affiché uniquement pour les versions d'OptiScaler antérieures à 0.9 ou les builds personnalisés ; les versions récentes l'incluent déjà.</x:String>
+    <x:String x:Key="TxtHelpAppInfoTitle">Informations sur l'application</x:String>
+    <x:String x:Key="TxtHelpFeedbackTitle">Commentaires</x:String>
+    <x:String x:Key="TxtImportError">Erreur d'importation</x:String>
+    <x:String x:Key="TxtErrorPrefixFormat">Erreur : {0}</x:String>
+    <x:String x:Key="TxtErrorOpenBrowserFormat">Impossible d'ouvrir le navigateur : {0}</x:String>
+    <x:String x:Key="TxtSuccessTitle">Succès</x:String>
+    <x:String x:Key="TxtUpToDateTitle">À jour</x:String>
+    <x:String x:Key="TxtUnknownError">Erreur inconnue</x:String>
+    <x:String x:Key="TxtImageLoadErrorFormat">Impossible de charger l'image :&#10;{0}</x:String>
+    <x:String x:Key="TxtInstallDirNotFound">Le dossier d'installation est introuvable.</x:String>
+    <x:String x:Key="TxtOpenFolderErrorFormat">Impossible d'ouvrir le dossier :&#10;{0}</x:String>
+    <x:String x:Key="TxtStagedFilesDeleteErrorFormat">Impossible de supprimer les fichiers préparés : {0}</x:String>
+    <x:String x:Key="TxtProfileSaveErrorFormat">Échec de l'enregistrement du profil : {0}</x:String>
+    <x:String x:Key="TxtProfileExportErrorTitle">Erreur d'exportation</x:String>
+    <x:String x:Key="TxtProfileExportErrorFormat">Échec de l'exportation du profil : {0}</x:String>
+    <x:String x:Key="TxtProfileImportFailedTitle">Échec de l'importation</x:String>
+    <x:String x:Key="TxtProfileImportReadErrorFormat">Impossible de lire le fichier :&#10;{0}</x:String>
+    <x:String x:Key="TxtProfileImportNoSections">Le fichier sélectionné ne contient aucune section reconnue.</x:String>
+    <x:String x:Key="TxtProfileImportErrorFormat">Impossible d'importer le profil :&#10;{0}</x:String>
+    <x:String x:Key="TxtProfileDeleteTitle">Supprimer le profil</x:String>
+    <x:String x:Key="TxtProfileDeleteMsgFormat">Êtes-vous sûr de vouloir supprimer '{0}' ?</x:String>
+    <x:String x:Key="TxtProfileDeleteErrorFormat">Échec de la suppression du profil : {0}</x:String>
+    <x:String x:Key="TxtCacheDeleteErrorFormat">Échec de la suppression de la version : {0}</x:String>
+    <x:String x:Key="TxtCacheImportCustomErrorFormat">Échec de l'importation de la version personnalisée :&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportFsr4ErrorFormat">Échec de l'ajout du paquet DLL FSR 4 :&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportNukemFGErrorFormat">Échec de l'importation de la version de NukemFG :&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportDlssEnablerErrorFormat">Échec de l'importation de la version de DLSS Enabler :&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheImportRenodxErrorFormat">Échec de l'ajout de l'addon RenoDX :&#10;{0}</x:String>
+    <x:String x:Key="TxtCacheTabStable">Stable</x:String>
+    <x:String x:Key="TxtCacheTabBeta">Beta</x:String>
+    <x:String x:Key="TxtCacheTabNightly">Nightly</x:String>
+    <x:String x:Key="TxtCacheTabModded">Modifiée</x:String>
+    <x:String x:Key="TxtCacheNoVersionsCached">Aucune version en cache.</x:String>
+    <x:String x:Key="TxtCacheNoFakenvapiVersions">Aucune version de Fakenvapi en cache.</x:String>
+    <x:String x:Key="TxtCacheNoNukemFGVersions">Aucune version de NukemFG en cache.</x:String>
+    <x:String x:Key="TxtCacheNoDlssNrVersions">Aucune version de danielblnc/DLSS-NR-on-AMD en cache.</x:String>
+    <x:String x:Key="TxtCacheNoDlssNrLinuxVersions">Aucune version de bulacha3/DLSS-NR-on-AMD-Linux en cache.</x:String>
+    <x:String x:Key="TxtCacheNukemFGImportInfo">Les versions de NukemFG sont importées à partir d'archives .zip contenant dlssg_to_fsr3_amd_is_better.dll.</x:String>
+    <x:String x:Key="TxtCacheSectionAmdNrBridge">GoldenNights/AMD-NR-bridge</x:String>
+    <x:String x:Key="TxtCacheSectionDlssNr">danielblnc/DLSS-NR-on-AMD</x:String>
+    <x:String x:Key="TxtCacheItemsCachedFormat">{0} éléments dans le cache local.</x:String>
+    <x:String x:Key="TxtCacheDeleteFakenvapiTitle">Supprimer la version de Fakenvapi</x:String>
+    <x:String x:Key="TxtCacheDeleteFakenvapiMsgFormat">Êtes-vous sûr de vouloir supprimer Fakenvapi '{0}' du cache ?</x:String>
+    <x:String x:Key="TxtCacheDeleteNukemFGTitle">Supprimer la version de NukemFG</x:String>
+    <x:String x:Key="TxtCacheDeleteNukemFGMsgFormat">Êtes-vous sûr de vouloir supprimer NukemFG '{0}' du cache ?</x:String>
+    <x:String x:Key="TxtCacheDeleteFsr4ExtraTitle">Supprimer l'extra FSR4</x:String>
+    <x:String x:Key="TxtCacheDeleteFsr4ExtraMsgFormat">Êtes-vous sûr de vouloir supprimer l'extra FSR 4 Swap {0} ?</x:String>
+    <x:String x:Key="TxtCacheDeleteRenodxTitle">Supprimer l'addon RenoDX</x:String>
+    <x:String x:Key="TxtCacheDeleteRenodxMsgFormat">Êtes-vous sûr de vouloir supprimer l'addon RenoDX pour '{0}' ?</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrTitle">Supprimer la version de danielblnc/DLSS-NR-on-AMD</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrMsgFormat">Êtes-vous sûr de vouloir supprimer danielblnc/DLSS-NR-on-AMD '{0}' du cache ?</x:String>
+    <x:String x:Key="TxtCacheDeleteAmdNrBridgeTitle">Supprimer la version de AMD-NR-bridge</x:String>
+    <x:String x:Key="TxtCacheDeleteAmdNrBridgeMsgFormat">Êtes-vous sûr de vouloir supprimer AMD-NR-bridge '{0}' du cache ?</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrLinuxTitle">Supprimer la version de bulacha3/DLSS-NR-on-AMD-Linux</x:String>
+    <x:String x:Key="TxtCacheDeleteDlssNrLinuxMsgFormat">Êtes-vous sûr de vouloir supprimer bulacha3/DLSS-NR-on-AMD-Linux '{0}' du cache ?</x:String>
+    <x:String x:Key="TxtCacheDeleteOptiScalerTitle">Supprimer la version d'OptiScaler</x:String>
+    <x:String x:Key="TxtCacheDeleteOptiScalerMsgFormat">Êtes-vous sûr de vouloir supprimer OptiScaler '{0}' du cache ?</x:String>
+    <x:String x:Key="TxtCachePickOptiArchiveTitle">Sélectionner une archive OptiScaler</x:String>
+    <x:String x:Key="TxtCachePickNukemFGArchiveTitle">Sélectionner une archive NukemFG</x:String>
+    <x:String x:Key="TxtCacheArchiveFilter7z">Archives (7z, zip, rar)</x:String>
+    <x:String x:Key="TxtCacheArchiveFilterZip">Archives (zip, 7z, rar)</x:String>
+    <x:String x:Key="TxtCacheSidebarFsr4Dll">FSR 4 DLL</x:String>
+    <x:String x:Key="TxtCacheSidebarHelixSr">HelixSR</x:String>
+    <x:String x:Key="TxtBulkFrameGenErrorFormat">Impossible de configurer la génération d'images :&#10;{0}</x:String>
+    <x:String x:Key="TxtBulkDllSwapCompleteTitle">Échange de DLL groupé terminé</x:String>
+    <x:String x:Key="TxtBulkDllSwapSummarySkippedFormat">DLL FSR 4 Swap échangée dans {0} jeu(x). {1} jeu(x) ignoré(s), faute de DLL correspondante à remplacer.</x:String>
+    <x:String x:Key="TxtBulkDllSwapSummaryFormat">DLL FSR 4 Swap échangée dans {0} jeu(x).</x:String>
+    <x:String x:Key="TxtBulkSelectedOne">1 jeu sélectionné</x:String>
+    <x:String x:Key="TxtBulkSelectedFormat">{0} jeux sélectionnés</x:String>
+    <x:String x:Key="TxtBulkInstallSelected">Installer la sélection</x:String>
+    <x:String x:Key="TxtBulkInstallOne">Installer 1 jeu</x:String>
+    <x:String x:Key="TxtBulkInstallGamesFormat">Installer {0} jeux</x:String>
+    <x:String x:Key="TxtBulkSwapDll">Échanger la DLL</x:String>
+    <x:String x:Key="TxtBulkSwapDllOne">Échanger la DLL dans 1 jeu</x:String>
+    <x:String x:Key="TxtBulkSwapDllGamesFormat">Échanger la DLL dans {0} jeux</x:String>
+    <x:String x:Key="TxtBulkSwappingFsr4Format">Échange de la DLL FSR 4 Swap pour {0}...</x:String>
+    <x:String x:Key="TxtBulkDownloadingFsr4Format">Téléchargement de FSR4 v{0} pour {1}...</x:String>
+    <x:String x:Key="TxtBulkSwappingDllFormat">Échange de la DLL pour {0}...</x:String>
+    <x:String x:Key="TxtFgOutputFsrFg">FSR FG</x:String>
+    <x:String x:Key="TxtFgOutputXeFg">Intel XeFG</x:String>
+    <x:String x:Key="TxtFgOutputNukem">Nukem FSR3 FG</x:String>
+    <x:String x:Key="TxtFgOutputDlssG">DLSS-G</x:String>
+    <x:String x:Key="TxtFgOutputDlssGWithNvngx">DLSS-G + NvNGX</x:String>
+    <x:String x:Key="TxtNoVersionsAvailable">Aucune version disponible</x:String>
+    <x:String x:Key="TxtLatestBadge">DERNIÈRE</x:String>
+    <x:String x:Key="TxtCustomBadge">PERSONNALISÉE</x:String>
+    <x:String x:Key="TxtManageVersionsEllipsis">Gérer les versions…</x:String>
+    <x:String x:Key="TxtNewProfileOption">+ Nouveau profil</x:String>
+    <x:String x:Key="TxtIncludedInOptiScaler09">Inclus dans OptiScaler 0.9+</x:String>
+    <x:String x:Key="TxtQualityNativeAa">AA natif</x:String>
+    <x:String x:Key="TxtQualityUltraQuality">Ultra qualité</x:String>
+    <x:String x:Key="TxtQualityQuality">Qualité</x:String>
+    <x:String x:Key="TxtQualityBalanced">Équilibré</x:String>
+    <x:String x:Key="TxtQualityPerformance">Performance</x:String>
+    <x:String x:Key="TxtQualityUltraPerformance">Ultra performance</x:String>
+    <x:String x:Key="TxtOptionNone">Aucun</x:String>
+    <x:String x:Key="TxtOptionAuto">Auto</x:String>
+    <x:String x:Key="TxtOptionEnabled">Activé</x:String>
+    <x:String x:Key="TxtOptionDisabled">Désactivé</x:String>
+    <x:String x:Key="TxtFakenvapiChecking">Vérification...</x:String>
+    <x:String x:Key="TxtFakenvapiDownloading">Téléchargement...</x:String>
+    <x:String x:Key="TxtFakenvapiDownloaded">Fakenvapi a été téléchargé avec succès.</x:String>
+    <x:String x:Key="TxtFakenvapiUpToDate">Vous avez déjà la dernière version de Fakenvapi.</x:String>
+    <x:String x:Key="TxtFakenvapiUpdateErrorFormat">Erreur lors de la mise à jour de Fakenvapi : {0}</x:String>
+    <x:String x:Key="TxtNukemFGInstallErrorFormat">Erreur lors de l'installation de NukemFG : {0}</x:String>
+    <x:String x:Key="TxtHelpSystemOs">Système d'exploitation</x:String>
+    <x:String x:Key="TxtHelpSystemArchitecture">Architecture</x:String>
+    <x:String x:Key="TxtHelpSystemMachine">Ordinateur</x:String>
+    <x:String x:Key="TxtHelpSystemNotAvailable">Non disponible</x:String>
+    <x:String x:Key="TxtHelpSystemNotDetected">Non détecté</x:String>
+    <x:String x:Key="TxtHelpSystemUnknownGpu">GPU inconnu</x:String>
+    <x:String x:Key="TxtHelpSystemDetectionFailed">Échec de la détection</x:String>
+    <x:String x:Key="TxtHelpSystemVramFormat"> ({0} VRAM)</x:String>
+    <x:String x:Key="TxtHelpSystemBuildFormat">Build {0}</x:String>
+    <x:String x:Key="TxtHelpSystemBuildRevisionFormat">Build {0}.{1}</x:String>
+    <x:String x:Key="TxtDownloadOptiScalerErrorFormat">Échec du téléchargement d'OptiScaler {0} : {1}</x:String>
+    <x:String x:Key="TxtDownloadFakenvapiErrorFormat">Échec du téléchargement de Fakenvapi v{0} : {1}</x:String>
+    <x:String x:Key="TxtDownloadingFakenvapiFormat">Téléchargement de Fakenvapi v{0}...</x:String>
+    <x:String x:Key="TxtDownloadingFakenvapiPercentFormat">Téléchargement de Fakenvapi v{0}... {1}%</x:String>
+    <x:String x:Key="TxtCacheClearErrorFormat">Échec du vidage du cache : {0}</x:String>
+    <x:String x:Key="TxtGitHubRateLimitTitle">Limite de requêtes GitHub atteinte</x:String>
+    <x:String x:Key="TxtGitHubRateLimitMsg">Impossible de récupérer les données de version depuis GitHub (HTTP 403 — trop de requêtes).&#10;&#10;Patientez quelques minutes, puis redémarrez l'application.&#10;&#10;En attendant, vous pouvez toujours installer les versions d'OptiScaler déjà présentes dans le cache local.</x:String>
+    <x:String x:Key="TxtQuickFsr4SwapErrorFormat">Échec du téléchargement ou de l'injection de FSR 4 Swap (OptiScaler a tout de même été installé) :&#10;{0}</x:String>
+    <x:String x:Key="TxtQuickOptiPatcherErrorFormat">Échec du téléchargement ou de l'injection d'OptiPatcher (OptiScaler a tout de même été installé) :&#10;{0}</x:String>
+    <x:String x:Key="TxtQuickXeFgUnlockErrorFormat">Échec du téléchargement ou de l'injection du plugin de déblocage XeSS MFG (OptiScaler a tout de même été installé) :&#10;{0}</x:String>
+    <x:String x:Key="TxtFrameGenApplyErrorFormat">Impossible d'appliquer la configuration de génération d'images :&#10;{0}</x:String>
+    <x:String x:Key="TxtDllSwapFailedFormat">Échec de l'échange de DLL : {0}</x:String>
+    <x:String x:Key="TxtHelixSRTitle">HelixSR</x:String>
+    <x:String x:Key="TxtManualInvalidFileSelected">Le fichier sélectionné n'est pas valide.</x:String>
+    <x:String x:Key="TxtManualRequiredFileNotFound">Fichier requis introuvable dans le ZIP.</x:String>
+    <x:String x:Key="TxtManualUnrecognizedFileType">Type de fichier non reconnu.</x:String>
+    <x:String x:Key="TxtManualReadFileErrorFormat">Échec de la lecture du fichier : {0}</x:String>
+    <x:String x:Key="TxtManualSelectFileTitleFormat">Sélectionner {0}</x:String>
+    <x:String x:Key="TxtFilterNukemFgDll">NukemFG DLL</x:String>
+    <x:String x:Key="TxtFilterZipArchive">Archive ZIP</x:String>
+    <x:String x:Key="TxtFilterAllFiles">Tous les fichiers</x:String>
+    <x:String x:Key="TxtCacheSidebarFakenvapi">Fakenvapi</x:String>
+    <x:String x:Key="TxtCacheSidebarNukemFg">NukemFG</x:String>
+    <x:String x:Key="TxtBadgeBeta">BETA</x:String>
+    <x:String x:Key="TxtProfileSchemaNotFoundFormat">Erreur : fichier de schéma des paramètres introuvable : {0}</x:String>
+    <x:String x:Key="TxtProfileSchemaParseErrorFormat">Erreur lors de l'analyse du schéma : {0}</x:String>
+    <x:String x:Key="TxtProfileImportDialogTitle">Importer un .ini OptiScaler</x:String>
+    <x:String x:Key="TxtProfileExportDialogTitle">Exporter le profil en tant qu'OptiScaler.ini</x:String>
+    <x:String x:Key="TxtFilterIniFiles">Fichiers INI</x:String>
+    <x:String x:Key="TxtProfileImportedFromFormat">Importé depuis {0}</x:String>
+    <x:String x:Key="TxtViewIniReadErrorFormat">Impossible de lire {0} :&#10;{1}</x:String>
+    <x:String x:Key="TxtGPU">GPU</x:String>
 </ResourceDictionary>

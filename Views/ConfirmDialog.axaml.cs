@@ -2,23 +2,16 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using OptiscalerClient.Models;
 using Avalonia.Markup.Xaml;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Views.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace OptiscalerClient.Views
 {
     public partial class ConfirmDialog : DialogWindowBase
     {
-        private GamepadDialogNavigationHelper? _gamepadHelper;
         private WindowChrome? _chrome;
         private WindowChromeBehavior? _chromeBehavior;
         private string? _linkUrl;
@@ -41,7 +34,7 @@ namespace OptiscalerClient.Views
             _chrome = this.FindControl<WindowChrome>("Chrome");
             if (_chrome == null) return;
             _chrome.AutoAttachBehavior = false;
-            _chromeBehavior = _chrome.AttachBehavior(this, () => _ = CloseAnimated(false), registerDim: false);
+            _chromeBehavior = _chrome.AttachBehavior(this, () => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(HookChrome)), registerDim: false);
         }
 
         /// <summary>True once the optional third button (see <paramref name="thirdButtonText"/> on the
@@ -66,20 +59,9 @@ namespace OptiscalerClient.Views
             // 100% Flicker-free startup strategy:
             // 1. Invisible and at targeted position before becoming visible.
             // 2. No SystemDecorations to avoid OS frame jumps.
-            this.Opacity = 0;
             this.Position = owner?.Position ?? new PixelPoint(0, 0); // Temporary but doesn't matter yet
 
-            if (owner != null)
-            {
-                var scaling = owner.DesktopScaling;
-                double dialogW = 440 * scaling;
-                double dialogH = 220 * scaling;
-
-                var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
-                var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
-                
-                this.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
-            }
+            DialogCenterHelper.PlaceInitial(this, owner, 440, 220);
 
             var txtMessage = this.FindControl<TextBlock>("TxtMessage");
             var btnCancel = this.FindControl<Button>("BtnCancel");
@@ -149,56 +131,49 @@ namespace OptiscalerClient.Views
                     : defaultBrush;
             }
 
-            this.Opened += (s, e) =>
-            {
-                // Force OS-level activation for this borderless (SystemDecorations="None")
-                // window. Without it, the very first click after the dialog appears can be
-                // consumed by Windows just to activate the window instead of reaching the
-                // button underneath the cursor — most noticeable on BtnConfirm, since the
-                // dialog opens centered over the owner where the mouse already sits after
-                // clicking the triggering action.
-                this.Activate();
+            InitializeDialogPresentation();
+        }
 
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, null);
-                    _gamepadHelper.GamepadModeActiveChanged += OnGamepadModeActiveChanged;
+        protected override void OnDialogOpening()
+        {
+            // Force OS-level activation for this borderless (SystemDecorations="None")
+            // window. Without it, the very first click after the dialog appears can be
+            // consumed by Windows just to activate the window instead of reaching the
+            // button underneath the cursor — most noticeable on BtnConfirm, since the
+            // dialog opens centered over the owner where the mouse already sits after
+            // clicking the triggering action.
+            Activate();
+        }
 
-                    // Start already in whatever mode the owner window was in,
-                    // instead of always defaulting to mouse mode until the
-                    // user presses something inside this new dialog — see
-                    // gamepad_implementation_log.md, section 25.
-                    if (owner is IGamepadInputHost seedHost)
-                        _gamepadHelper.SeedGamepadModeActive(seedHost.IsGamepadModeActive);
+        protected override void OnDialogGamepadHelperCreated(GamepadDialogNavigationHelper helper)
+        {
+            helper.GamepadModeActiveChanged += OnGamepadModeActiveChanged;
 
-                    // 'B' now goes through the shared behavior's animated false-close,
-                    // matching the title-bar close button and BtnCancel.
-                    _chromeBehavior?.AttachGamepadBack(_gamepadHelper, () => _ = CloseAnimated(false));
-                }
+            // Start already in whatever mode the owner window was in,
+            // instead of always defaulting to mouse mode until the
+            // user presses something inside this new dialog — see
+            // gamepad_implementation_log.md, section 25.
+            if (DialogOwner is IGamepadInputHost seedHost)
+                helper.SeedGamepadModeActive(seedHost.IsGamepadModeActive);
 
-                // Give an explicit starting focus so the first D-Pad/A press
-                // has a predictable target instead of relying on whatever
-                // (if anything) Avalonia auto-focused on open.
-                (btnConfirm ?? btnCancel)?.Focus(NavigationMethod.Directional);
+            // 'B' now goes through the shared behavior's animated false-close,
+            // matching the title-bar close button and BtnCancel.
+            _chromeBehavior?.AttachGamepadBack(helper, () => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(HookChrome)));
+        }
 
-                // Owner gamepad suspension is handled by DialogWindowBase for the
-                // exact lifetime of the dialog (see InitializeDialogBehavior).
-            };
+        protected override void OnDialogOpened()
+        {
+            // Give an explicit starting focus so the first D-Pad/A press
+            // has a predictable target instead of relying on whatever
+            // (if anything) Avalonia auto-focused on open.
+            var btnConfirm = this.FindControl<Button>("BtnConfirm");
+            var btnCancel = this.FindControl<Button>("BtnCancel");
+            (btnConfirm ?? btnCancel)?.Focus(NavigationMethod.Directional);
+        }
 
-            this.Closed += (s, e) =>
-            {
-                if (_gamepadHelper != null)
-                    _gamepadHelper.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+        protected override void OnDialogClosed()
+        {
+            DialogGamepadHelper?.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
         }
 
         private CheckBox[] _optionBoxes = [];
@@ -290,29 +265,34 @@ namespace OptiscalerClient.Views
             _chromeBehavior?.SetGamepadModeActive(isGamepadModeActive);
         }
 
-        private bool _isAnimatingClose = false;
-
         private async void BtnCopy_Click(object? sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_copyableText)) return;
             try
             {
-                var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-                if (clipboard == null) return;
-                await clipboard.SetTextAsync(_copyableText);
-
-                // Brief "copied" feedback instead of a toast — this dialog is modal, so a checkmark
-                // on the button itself is seen immediately without competing for attention.
-                var icon = this.FindControl<TextBlock>("TxtCopyIcon");
-                if (icon != null)
+                if (string.IsNullOrEmpty(_copyableText)) return;
+                try
                 {
-                    var original = icon.Text;
-                    icon.Text = "✓";
-                    await Task.Delay(1200);
-                    if (icon.Text == "✓") icon.Text = original;
+                    var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+                    if (clipboard == null) return;
+                    await clipboard.SetTextAsync(_copyableText);
+
+                    // Brief "copied" feedback instead of a toast — this dialog is modal, so a checkmark
+                    // on the button itself is seen immediately without competing for attention.
+                    var icon = this.FindControl<TextBlock>("TxtCopyIcon");
+                    if (icon != null)
+                    {
+                        var original = icon.Text;
+                        icon.Text = "✓";
+                        await Task.Delay(1200);
+                        if (icon.Text == "✓") icon.Text = original;
+                    }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[ConfirmDialog] Clipboard copy failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ConfirmDialog] Clipboard copy failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnCopy_Click));
+            }
         }
 
         private void TxtLink_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -322,24 +302,36 @@ namespace OptiscalerClient.Views
             catch (Exception ex) { DebugWindow.Log($"[ConfirmDialog] Failed to open link '{_linkUrl}': {ex.Message}"); }
         }
 
-        private void BtnCancel_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated(false);
-        private void BtnConfirm_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated(true);
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(OnKeyDown));
+                return;
+            }
+            if (e.Key == Key.Enter)
+            {
+                var confirm = this.FindControl<Button>("BtnConfirm");
+                if (confirm is { IsVisible: true, IsEnabled: true })
+                {
+                    e.Handled = true;
+                    SafeFireAndForget.Run(() => CloseAnimated(true), context: nameof(OnKeyDown));
+                    return;
+                }
+            }
+            base.OnKeyDown(e);
+        }
+
+        private void BtnCancel_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(BtnCancel_Click));
+        private void BtnConfirm_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(true), context: nameof(BtnConfirm_Click));
         private void BtnThird_Click(object sender, RoutedEventArgs e)
         {
             ThirdButtonClicked = true;
-            _ = CloseAnimated(false);
+            SafeFireAndForget.Run(() => CloseAnimated(false), context: nameof(BtnThird_Click));
         }
 
-        private async Task CloseAnimated(bool result)
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            HideOwnerDimNow();
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            Close(result);
-        }
+        private Task CloseAnimated(bool result) => DialogChromeHelper.CloseAnimatedAsync(this, result);
 
         private static string Res(string key, string fallback) =>
             Application.Current?.TryFindResource(key, out var res) == true ? res?.ToString() ?? fallback : fallback;
@@ -348,9 +340,12 @@ namespace OptiscalerClient.Views
         /// Post-install check shared by Manage and Quick Install: if OptiScaler.ini doesn't hold what
         /// the install wrote (GameInstallationService.VerifyIniSettings), offers to reapply it.
         /// </summary>
-        public static async Task VerifyIniAfterInstallAsync(Window owner, string gameDir)
+        public static async Task VerifyIniAfterInstallAsync(
+            Window owner,
+            string gameDir,
+            IViewServices? viewServices = null)
         {
-            var installService = new Services.GameInstallationService();
+            var installService = (viewServices ?? AppViewServices.Default).Installations;
             var mismatches = await Task.Run(() => installService.VerifyIniSettings(gameDir));
             if (mismatches.Count == 0) return;
 

@@ -1,23 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Services.Installation;
@@ -223,10 +206,34 @@ public sealed class InstallationIniEditor : IInstallationIniEditor
         }
         catch (Exception ex)
         {
-            // Intentional full rewrite: a corrupt/locked INI must not block an install, and
-            // VerifyIniSettings will report it if the game's config ends up different.
-            _diagnostics.Log($"[Install] Failed to modify OptiScaler.ini, creating new: {ex.Message}");
-            File.WriteAllText(iniPath, $"{sectionHeader}\n{key}={value}\n");
+            // Keep the original recoverable (e.g. locked/unparseable INI) and append to the
+            // existing text instead of wiping every other user setting. VerifyIniSettings will
+            // report it if the game's config still ends up different.
+            _diagnostics.Log($"[Install] Failed to modify OptiScaler.ini, falling back to append: {ex.Message}");
+            try
+            {
+                var backupPath = iniPath + ".bak";
+                if (!File.Exists(backupPath))
+                    File.Copy(iniPath, backupPath, overwrite: false);
+            }
+            catch (Exception backupEx)
+            {
+                _diagnostics.Log($"[Install] Could not back up OptiScaler.ini: {backupEx.Message}");
+            }
+
+            try
+            {
+                var existing = File.Exists(iniPath) ? File.ReadAllText(iniPath) : string.Empty;
+                if (existing.Length > 0 && !existing.EndsWith('\n')) existing += "\n";
+                var suffix = existing.Contains(sectionHeader, StringComparison.OrdinalIgnoreCase)
+                    ? $"{key}={value}\n"
+                    : $"{sectionHeader}\n{key}={value}\n";
+                File.WriteAllText(iniPath, existing + suffix);
+            }
+            catch (Exception appendEx)
+            {
+                _diagnostics.Log($"[Install] Failed to append to OptiScaler.ini: {appendEx.Message}");
+            }
         }
     }
 

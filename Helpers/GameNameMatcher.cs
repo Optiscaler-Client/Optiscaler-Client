@@ -1,23 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -65,9 +49,12 @@ namespace OptiscalerClient.Helpers
 
         public static HashSet<string> Tokenize(string name)
         {
+            if (string.IsNullOrWhiteSpace(name)) return new HashSet<string>();
+
             var cleaned = name;
             foreach (var suffix in EditionSuffixes)
-                cleaned = Regex.Replace(cleaned, $@"\b{suffix}\b\s*(Edition)?", "", RegexOptions.IgnoreCase);
+                cleaned = Regex.Replace(cleaned, $@"\b{suffix}\b\s*(Edition)?", "",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             cleaned = StripApostrophes(cleaned);
             cleaned = SplitCamelCase(cleaned);
@@ -94,6 +81,7 @@ namespace OptiscalerClient.Helpers
         /// </summary>
         public static string Normalize(string name)
         {
+            if (string.IsNullOrWhiteSpace(name)) return string.Empty;
             var normalized = name.Trim().Replace("™", "").Replace("®", "").Replace("©", "");
             normalized = StripApostrophes(normalized);
             normalized = SplitCamelCase(normalized);
@@ -117,6 +105,7 @@ namespace OptiscalerClient.Helpers
             out T? match, double minScore = DefaultMinScore, double minMargin = DefaultMinMargin)
         {
             match = default;
+            if (string.IsNullOrWhiteSpace(query)) return false;
             var queryTokens = Tokenize(query);
             if (queryTokens.Count == 0) return false;
 

@@ -1,20 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.IO;
 using System.Text.Json;
 using OptiscalerClient.Models;
 
@@ -23,7 +9,8 @@ namespace OptiscalerClient.Services;
 public class GamePersistenceService
 {
     private readonly string _filePath;
-    private readonly object _lock = new();
+    // Shared across instances: multiple services can write the same games.json.
+    private static readonly object _lock = new();
 
     public GamePersistenceService()
     {
@@ -36,9 +23,25 @@ public class GamePersistenceService
         lock (_lock)
         {
             var json = JsonSerializer.Serialize(games.ToList(), OptimizerContext.Default.ListGame);
-            var tmpPath = _filePath + ".tmp";
-            File.WriteAllText(tmpPath, json);
-            File.Move(tmpPath, _filePath, overwrite: true);
+            var dir = Path.GetDirectoryName(_filePath) ?? ".";
+            Directory.CreateDirectory(dir);
+            var tmpPath = Path.Combine(dir, $".{Path.GetFileName(_filePath)}.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllText(tmpPath, json);
+                File.Move(tmpPath, _filePath, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { /* best effort */ }
+                // Drop a leftover legacy temp file from an older interrupted write as well.
+                try
+                {
+                    var legacyTmp = _filePath + ".tmp";
+                    if (File.Exists(legacyTmp)) File.Delete(legacyTmp);
+                }
+                catch { /* best effort */ }
+            }
         }
     }
 
@@ -60,7 +63,7 @@ public class GamePersistenceService
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[GamePersistence] Failed to load games: {ex.Message}");
+                ServiceLog.Log($"[GamePersistence] Failed to load games: {ex.Message}");
                 return new List<Game>();
             }
         }
@@ -87,7 +90,7 @@ public class GamePersistenceService
 
         if (migrated)
         {
-            System.Diagnostics.Debug.WriteLine("[GamePersistence] Migrated misclassified Manual games back from Lutris.");
+            ServiceLog.Log("[GamePersistence] Migrated misclassified Manual games back from Lutris.");
             SaveGames(games);
         }
     }

@@ -1,29 +1,49 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Services.DlssNr;
+
+/// <summary>Shared GitHub tag lookup and cache-move helpers for the release policies.</summary>
+internal static class ReleasePolicyHelpers
+{
+    private static async Task<string?> TryGetTextAsync(
+        Func<string, int, int, Task<HttpResponseMessage>> getAsync, string url, int maxRetries)
+    {
+        using var resp = await getAsync(url, maxRetries, 15);
+        return resp.IsSuccessStatusCode ? await resp.Content.ReadAsStringAsync() : null;
+    }
+
+    public static async Task<List<(string Name, string Url)>?> TryGetTagAssetsAsync(
+        Func<string, int, int, Task<HttpResponseMessage>> getAsync, string apiUrl)
+    {
+        var text = await TryGetTextAsync(getAsync, apiUrl, 2);
+        if (text == null) return null;
+        using var doc = JsonDocument.Parse(text);
+        return GitHubReleaseParser.GetAssets(doc.RootElement).ToList();
+    }
+
+    public static Task<string?> TryGetStringAsync(
+        Func<string, int, int, Task<HttpResponseMessage>> getAsync, string url, int maxRetries = 1)
+        => TryGetTextAsync(getAsync, url, maxRetries);
+
+    public static (string? Name, string? Url) FindAsset(JsonElement release, Func<string, bool> match)
+    {
+        foreach (var (name, url) in GitHubReleaseParser.GetAssets(release))
+            if (match(name)) return (name, url);
+        return (null, null);
+    }
+
+    public static Task<string> MoveToCacheAsync(string downloadedPath, string destDir, string fileName)
+    {
+        var destPath = Path.Combine(destDir, fileName);
+        File.Move(downloadedPath, destPath, overwrite: true);
+        return Task.FromResult(destPath);
+    }
+}
 
 /// <summary>danielblnc/DLSS-NR-on-AMD: the first .exe asset, checksum in a SHA256SUMS-style file.</summary>
 public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
@@ -43,33 +63,16 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
     public bool TrySelectRelease(JsonElement releaseElement, out DlssNrOnAmdRelease? release)
     {
         release = null;
-        if (!releaseElement.TryGetProperty("tag_name", out var tagProp)) return false;
-        var version = tagProp.GetString();
-        if (string.IsNullOrEmpty(version)) return false;
-        if (version.StartsWith("v", StringComparison.OrdinalIgnoreCase))
-            version = version.Substring(1);
+        if (!GitHubReleaseParser.TryGetVersion(releaseElement, out var version)) return false;
 
-        if (!releaseElement.TryGetProperty("assets", out var assets)) return false;
-        string? exeUrl = null, exeName = null;
-        foreach (var asset in assets.EnumerateArray())
-        {
-            if (!asset.TryGetProperty("name", out var nameProp) ||
-                !asset.TryGetProperty("browser_download_url", out var urlProp))
-                continue;
-            var name = nameProp.GetString() ?? "";
-            var assetUrl = urlProp.GetString();
-            if (assetUrl != null && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            {
-                exeUrl = assetUrl;
-                exeName = name;
-                break;
-            }
-        }
+        var (exeName, exeUrl) = ReleasePolicyHelpers.FindAsset(
+            releaseElement, name => name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
         if (exeUrl == null || exeName == null) return false;
 
-        // The checksum is deliberately not part of the listing: it is fetched at download time
-        // for the one version actually being installed.
-        release = new DlssNrOnAmdRelease(version, exeUrl, exeName, null);
+        // Prefer GitHub's asset digest; older/cached listings without one fall back to the
+        // checksums file fetched at download time by ResolveChecksumAsync.
+        var digest = GitHubReleaseParser.FindAssetSha256(releaseElement, exeUrl);
+        release = new DlssNrOnAmdRelease(version, exeUrl, exeName, digest);
         return true;
     }
 
@@ -83,28 +86,21 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
             try
             {
                 var apiUrl = $"https://api.github.com/repos/{Owner}/{Repo}/releases/tags/{prefix}{release.Version}";
-                var resp = await getAsync(apiUrl, 2, 15);
-                if (!resp.IsSuccessStatusCode) continue;
+                var assets = await ReleasePolicyHelpers.TryGetTagAssetsAsync(getAsync, apiUrl);
+                if (assets == null) continue;
 
-                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-                if (!doc.RootElement.TryGetProperty("assets", out var assets)) continue;
-
-                foreach (var asset in assets.EnumerateArray())
+                foreach (var (name, assetUrl) in assets)
                 {
-                    if (!asset.TryGetProperty("name", out var nameProp) ||
-                        !asset.TryGetProperty("browser_download_url", out var urlProp))
-                        continue;
-                    var name = nameProp.GetString() ?? "";
-                    var assetUrl = urlProp.GetString();
-                    if (assetUrl == null ||
-                        !name.Contains("sha256", StringComparison.OrdinalIgnoreCase) ||
+                    var isChecksumsFile =
+                        name.Contains("sha256", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(name, "checksums.txt", StringComparison.OrdinalIgnoreCase);
+                    if (!isChecksumsFile ||
                         !(name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) || !name.Contains('.')))
                         continue;
 
-                    var checksumResp = await getAsync(assetUrl, 1, 15);
-                    if (!checksumResp.IsSuccessStatusCode) continue;
-                    var sha256 = ChecksumFileParser.FindSha256(
-                        await checksumResp.Content.ReadAsStringAsync(), release.AssetName);
+                    var checksumText = await ReleasePolicyHelpers.TryGetStringAsync(getAsync, assetUrl);
+                    if (checksumText == null) continue;
+                    var sha256 = ChecksumFileParser.FindSha256(checksumText, release.AssetName);
                     if (sha256 != null) return sha256;
                 }
             }
@@ -117,11 +113,7 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
     }
 
     public Task<string> FinishDownloadAsync(string downloadedPath, string destDir, DlssNrOnAmdRelease release)
-    {
-        var destPath = Path.Combine(destDir, CacheFileName);
-        File.Move(downloadedPath, destPath, overwrite: true);
-        return Task.FromResult(destPath);
-    }
+        => ReleasePolicyHelpers.MoveToCacheAsync(downloadedPath, destDir, CacheFileName);
 
     public void CleanupFailedDownload(string destDir) { }
 }
@@ -148,21 +140,12 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
         var version = tagProp.GetString();
         if (string.IsNullOrEmpty(version)) return false;
 
-        if (!releaseElement.TryGetProperty("assets", out var assets)) return false;
-        string? tarUrl = null;
-        foreach (var asset in assets.EnumerateArray())
-        {
-            if (!asset.TryGetProperty("name", out var nameProp) ||
-                !asset.TryGetProperty("browser_download_url", out var urlProp))
-                continue;
-            var name = nameProp.GetString() ?? "";
-            if (!string.Equals(name, AssetName, StringComparison.OrdinalIgnoreCase)) continue;
-            tarUrl = urlProp.GetString();
-            if (tarUrl != null) break;
-        }
+        var (_, tarUrl) = ReleasePolicyHelpers.FindAsset(
+            releaseElement, name => string.Equals(name, AssetName, StringComparison.OrdinalIgnoreCase));
         if (tarUrl == null) return false;
 
-        release = new DlssNrOnAmdRelease(version, tarUrl, AssetName, null);
+        release = new DlssNrOnAmdRelease(version, tarUrl, AssetName,
+            GitHubReleaseParser.FindAssetSha256(releaseElement, tarUrl));
         return true;
     }
 
@@ -174,26 +157,16 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
         try
         {
             var apiUrl = $"https://api.github.com/repos/{Owner}/{Repo}/releases/tags/{release.Version}";
-            var resp = await getAsync(apiUrl, 2, 15);
-            if (!resp.IsSuccessStatusCode) return null;
+            var assets = await ReleasePolicyHelpers.TryGetTagAssetsAsync(getAsync, apiUrl);
+            if (assets == null) return null;
 
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-            if (!doc.RootElement.TryGetProperty("assets", out var assets)) return null;
-
-            foreach (var asset in assets.EnumerateArray())
+            foreach (var (name, assetUrl) in assets)
             {
-                if (!asset.TryGetProperty("name", out var nameProp) ||
-                    !asset.TryGetProperty("browser_download_url", out var urlProp))
-                    continue;
-                var name = nameProp.GetString() ?? "";
-                var assetUrl = urlProp.GetString();
-                if (assetUrl == null ||
-                    !string.Equals(name, AssetName + ".sha256", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(name, AssetName + ".sha256", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                var sumResp = await getAsync(assetUrl, 1, 15);
-                if (!sumResp.IsSuccessStatusCode) continue;
-                var text = await sumResp.Content.ReadAsStringAsync();
+                var text = await ReleasePolicyHelpers.TryGetStringAsync(getAsync, assetUrl);
+                if (text == null) continue;
                 // Sidecar format is "<hash>  <filename>" (verified against the real asset in this
                 // project's context/dlssnr-on-amd-linux-setup.md investigation).
                 return text.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
@@ -208,11 +181,7 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
     }
 
     public Task<string> FinishDownloadAsync(string downloadedPath, string destDir, DlssNrOnAmdRelease release)
-    {
-        var destPath = Path.Combine(destDir, CacheFileName);
-        File.Move(downloadedPath, destPath, overwrite: true);
-        return Task.FromResult(destPath);
-    }
+        => ReleasePolicyHelpers.MoveToCacheAsync(downloadedPath, destDir, CacheFileName);
 
     public void CleanupFailedDownload(string destDir) { }
 }
@@ -238,32 +207,17 @@ public sealed class AmdNrBridgeReleasePolicy : IReleaseAssetPolicy
         release = null;
         if (releaseElement.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True)
             return false;
-        if (!releaseElement.TryGetProperty("tag_name", out var tagProp)) return false;
-        var version = tagProp.GetString();
-        if (string.IsNullOrEmpty(version)) return false;
-        if (version.StartsWith("v", StringComparison.OrdinalIgnoreCase))
-            version = version.Substring(1);
+        if (!GitHubReleaseParser.TryGetVersion(releaseElement, out var version)) return false;
 
-        if (!releaseElement.TryGetProperty("assets", out var assets)) return false;
-        string? zipUrl = null, zipName = null;
-        foreach (var asset in assets.EnumerateArray())
-        {
-            if (!asset.TryGetProperty("name", out var nameProp) ||
-                !asset.TryGetProperty("browser_download_url", out var urlProp))
-                continue;
-            var name = nameProp.GetString() ?? "";
-            if (name.StartsWith(AssetPrefix, StringComparison.OrdinalIgnoreCase) &&
-                name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            {
-                zipUrl = urlProp.GetString();
-                zipName = name;
-                break;
-            }
-        }
+        var (zipName, zipUrl) = ReleasePolicyHelpers.FindAsset(releaseElement,
+            name => name.StartsWith(AssetPrefix, StringComparison.OrdinalIgnoreCase) &&
+                    name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
         if (zipUrl == null || zipName == null) return false;
 
         var body = releaseElement.TryGetProperty("body", out var bodyProp) ? bodyProp.GetString() : null;
-        release = new DlssNrOnAmdRelease(version, zipUrl, zipName, ExtractSha256FromBody(body, zipName));
+        var digest = GitHubReleaseParser.FindAssetSha256(releaseElement, zipUrl);
+        release = new DlssNrOnAmdRelease(version, zipUrl, zipName,
+            digest ?? ExtractSha256FromBody(body, zipName));
         return true;
     }
 

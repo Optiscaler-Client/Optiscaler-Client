@@ -1,4 +1,3 @@
-using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -37,6 +36,24 @@ public static class DialogCenterHelper
         };
     }
 
+    /// <summary>
+    /// Places a not-yet-opened dialog centered over its owner using the dialog's design size
+    /// (scaled by the owner), clamped to non-negative screen coordinates.
+    /// </summary>
+    public static void PlaceInitial(Window dialog, Window? owner, double width, double height)
+    {
+        if (owner == null) return;
+
+        var scaling = owner.DesktopScaling;
+        var dialogW = width * scaling;
+        var dialogH = height * scaling;
+
+        var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
+        var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
+
+        dialog.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
+    }
+
     public static void CenterOnOwner(Window dialog, Window owner)
     {
         var scaling = owner.DesktopScaling > 0 ? owner.DesktopScaling : 1.0;
@@ -57,8 +74,8 @@ public static class DialogCenterHelper
         if (screen != null)
         {
             var working = screen.WorkingArea;
-            x = Math.Clamp(x, working.X, Math.Max(working.X, working.X + working.Width - widthPx));
-            y = Math.Clamp(y, working.Y, Math.Max(working.Y, working.Y + working.Height - heightPx));
+            x = WindowScreenFitHelper.ClampToWorkingArea(x, working.X, working.Width, widthPx);
+            y = WindowScreenFitHelper.ClampToWorkingArea(y, working.Y, working.Height, heightPx);
         }
 
         var target = new PixelPoint(x, y);

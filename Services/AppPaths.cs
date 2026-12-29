@@ -1,21 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-using System;
-using System.IO;
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 namespace OptiscalerClient.Services;
 
@@ -75,6 +59,32 @@ public static class AppPaths
         return Path.Combine(appData, "OptiscalerClient");
     }
 
+    /// <summary>
+    /// Creates a freshly minted, owner-only (0700 on Unix) directory under the system temp root for
+    /// staging/fallbacks. CreateTempSubdirectory creates the directory atomically with a random name
+    /// and 0700 permissions, avoiding predictable shared paths an attacker could pre-create.
+    /// </summary>
+    public static string GetPrivateTempDirectory(string childName)
+    {
+        if (string.IsNullOrWhiteSpace(childName) ||
+            childName.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }) >= 0 ||
+            childName is "." or "..")
+            throw new ArgumentException("Invalid private temp child directory name.", nameof(childName));
+
+        var root = Directory.CreateTempSubdirectory("OptiscalerClient-").FullName;
+        var dir = Path.Combine(root, childName);
+        Directory.CreateDirectory(dir);
+        if (!OperatingSystem.IsWindows())
+        {
+            // CreateTempSubdirectory creates the root at 0700; tighten the child to match and let
+            // any failure surface instead of silently accepting an insecure directory.
+            var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            File.SetUnixFileMode(root, mode);
+            File.SetUnixFileMode(dir, mode);
+        }
+        return dir;
+    }
+
     public static string GetAppDataRoot()
     {
         var cached = _cachedRoot;
@@ -85,19 +95,28 @@ public static class AppPaths
             cached = _cachedRoot;
             if (cached != null) return cached;
 
-        // Escape hatch for automated tests, which otherwise read and write the real user's
-        // config.json and Backups\ — that clobbers their settings and makes tests depend on, and
-        // interfere with, each other's leftovers. Unset in normal use.
-        var overrideRoot = Environment.GetEnvironmentVariable("OPTISCALER_CLIENT_APPDATA");
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        var home = Environment.GetEnvironmentVariable("HOME");
+            // Escape hatch for automated tests, which otherwise read and write the real user's
+            // config.json and Backups\ — that clobbers their settings and makes tests depend on, and
+            // interfere with, each other's leftovers. Unset in normal use.
+            var overrideRoot = Environment.GetEnvironmentVariable("OPTISCALER_CLIENT_APPDATA");
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+            var home = Environment.GetEnvironmentVariable("HOME");
 
-        var dir = ResolveAppDataRoot(overrideRoot, appData, xdgConfigHome, home, AppContext.BaseDirectory);
-        Directory.CreateDirectory(dir);
+            var dir = ResolveAppDataRoot(overrideRoot, appData, xdgConfigHome, home, AppContext.BaseDirectory);
+            try
+            {
+                Directory.CreateDirectory(dir);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Read-only/install-dir fallback must not crash startup. Use a per-user,
+                // owner-only temp directory rather than a predictable shared /tmp path.
+                dir = GetPrivateTempDirectory("appdata");
+            }
 
-        _cachedRoot = dir;
-        return dir;
+            _cachedRoot = dir;
+            return dir;
         }
     }
 }

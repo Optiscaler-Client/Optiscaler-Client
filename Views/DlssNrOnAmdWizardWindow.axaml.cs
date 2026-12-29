@@ -1,6 +1,4 @@
-using System;
 using System.Diagnostics;
-using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -9,6 +7,8 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
+
+using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views;
 
@@ -31,7 +31,9 @@ namespace OptiscalerClient.Views;
 public partial class DlssNrOnAmdWizardWindow : Window
 {
     private readonly Game _game = null!;
-    private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
+    private IViewServices _viewServices = AppViewServices.Default;
+    private DlssNrOnAmdService? _dlssNrServiceInstance;
+    private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
     private string _danielVersion = "";
     private bool _isModeB;
     private bool _nvngxPickerOnly;
@@ -58,17 +60,22 @@ public partial class DlssNrOnAmdWizardWindow : Window
     /// ManageGameWindow's Auto Install to get that file without showing the rest of this window; the
     /// caller is expected to only construct it this way when DlssNrOnAmdService.IsNvngxDlssNrCached()
     /// is already false.</param>
-    public DlssNrOnAmdWizardWindow(Window owner, Game game, string danielVersion, bool isModeB, bool nvngxPickerOnly = false) : this()
+    public DlssNrOnAmdWizardWindow(
+        Window owner,
+        Game game,
+        string danielVersion,
+        bool isModeB,
+        bool nvngxPickerOnly = false,
+        IViewServices? viewServices = null) : this()
     {
+        if (viewServices != null) _viewServices = viewServices;
         Owner = owner;
         _game = game;
         _danielVersion = danielVersion;
         _isModeB = isModeB;
         _nvngxPickerOnly = nvngxPickerOnly;
 
-        var titleBar = this.FindControl<Border>("TitleBar");
-        if (titleBar != null)
-            titleBar.PointerPressed += (_, e) => BeginMoveDrag(e);
+        DialogChromeHelper.AttachTitleBarDrag(this);
 
         if (_nvngxPickerOnly)
         {
@@ -108,16 +115,45 @@ public partial class DlssNrOnAmdWizardWindow : Window
         // No "I'm done" button — poll for the weights marker instead (see field doc). 1s is frequent
         // enough to feel instant without meaningfully polling the disk.
         _weightsPollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _weightsPollTimer.Tick += (_, _) =>
+        _weightsPollTimer.Tick += OnWeightsPollTick;
+        this.Opened += (_, _) => _weightsPollTimer?.Start();
+        this.Closed += (_, _) =>
         {
-            if (TryDetectDanielInstall())
+            if (_weightsPollTimer != null)
             {
                 _weightsPollTimer.Stop();
-                Close(true);
+                _weightsPollTimer.Tick -= OnWeightsPollTick;
             }
         };
-        _weightsPollTimer.Start();
-        this.Closed += (_, _) => _weightsPollTimer?.Stop();
+    }
+
+    private bool _weightsPollInFlight;
+
+    private async void OnWeightsPollTick(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (_weightsPollInFlight) return;
+            _weightsPollInFlight = true;
+            try
+            {
+                // Disk/manifest checks run off the UI thread so slow drives don't stutter the window.
+                var found = await Task.Run(TryDetectDanielInstall);
+                if (found)
+                {
+                    _weightsPollTimer?.Stop();
+                    Close(true);
+                }
+            }
+            finally
+            {
+                _weightsPollInFlight = false;
+            }
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(OnWeightsPollTick));
+        }
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
@@ -145,7 +181,7 @@ public partial class DlssNrOnAmdWizardWindow : Window
     /// <summary>Same folder-resolution OptiScaler's own install uses (GameInstallationService.
     /// DetermineInstallDirectory — handles Unreal's Binaries/Win64 and Phoenix layouts, not just
     /// InstallPath's root), kept in sync with ManageGameWindow.ResolveDanielModGameDir.</summary>
-    private string? ResolveGameDir() => new GameInstallationService().DetermineInstallDirectory(_game);
+    private string? ResolveGameDir() => AppServices.Installations.DetermineInstallDirectory(_game);
 
     /// <summary>Plain visible launch (or opens the folder with the exe pre-selected, if the game
     /// folder's Defender exclusion isn't confirmed yet) — a real console window, the user answers its
@@ -178,39 +214,46 @@ public partial class DlssNrOnAmdWizardWindow : Window
 
     private async void BtnPickNvngx_Click(object? sender, RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = GetResourceString("TxtSetupNrPickNvngxTitle", "Select nvngx_dlssnr.dll"),
-            AllowMultiple = false,
-            FileTypeFilter = new[] { new FilePickerFileType("nvngx_dlssnr.dll") { Patterns = new[] { "nvngx_dlssnr.dll", "*.dll" } } }
-        });
-        if (files.Count == 0) return;
-
-        var path = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
-        if (string.IsNullOrEmpty(path)) return;
-
         try
         {
-            _dlssNrService.ImportNvngxDlssNr(path);
-
-            if (_nvngxPickerOnly)
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Succeeded = true;
-                Close(true);
-                return;
+                Title = GetResourceString("TxtSetupNrPickNvngxTitle", "Select nvngx_dlssnr.dll"),
+                AllowMultiple = false,
+                FileTypeFilter = new[] { new FilePickerFileType("nvngx_dlssnr.dll") { Patterns = new[] { "nvngx_dlssnr.dll", "*.dll" } } }
+            });
+            if (files.Count == 0) return;
+
+            var path = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
+            if (string.IsNullOrEmpty(path)) return;
+
+            try
+            {
+                _dlssNrService.ImportNvngxDlssNr(path);
+
+                if (_nvngxPickerOnly)
+                {
+                    Succeeded = true;
+                    Close(true);
+                    return;
+                }
+
+                // The exe was already staged before this window opened, without nvngx (it wasn't cached
+                // yet) — re-stage now that it is, so it actually lands in the game folder this run.
+                var gameDir = ResolveGameDir();
+                if (gameDir != null) _dlssNrService.Stage(_danielVersion, gameDir);
+
+                ShowNextSetupStep();
+                ShowError(null);
             }
-
-            // The exe was already staged before this window opened, without nvngx (it wasn't cached
-            // yet) — re-stage now that it is, so it actually lands in the game folder this run.
-            var gameDir = ResolveGameDir();
-            if (gameDir != null) _dlssNrService.Stage(_danielVersion, gameDir);
-
-            ShowNextSetupStep();
-            ShowError(null);
+            catch (Exception ex)
+            {
+                ShowError(string.Format(GetResourceString("TxtSetupNrCacheNvngxError", "Could not cache the file: {0}"), ex.Message));
+            }
         }
-        catch (Exception ex)
+        catch (Exception handlerException)
         {
-            ShowError(string.Format(GetResourceString("TxtSetupNrCacheNvngxError", "Could not cache the file: {0}"), ex.Message));
+            SafeFireAndForget.Report(handlerException, context: nameof(BtnPickNvngx_Click));
         }
     }
 

@@ -1,26 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 using static OptiscalerClient.Helpers.HttpRetryHelper;
 
@@ -56,7 +37,15 @@ public sealed class ReleaseDownloader : IReleaseDownloader
 
     public string CacheRootPath => _cacheDir;
 
-    public string GetCachePath(string version) => Path.Combine(_cacheDir, SanitizeVersionName(version));
+    public string GetCachePath(string version)
+    {
+        var segment = SanitizeVersionName(version);
+        var rootFull = PathContainment.GetFullRoot(_cacheDir);
+        var resolved = Path.GetFullPath(Path.Combine(rootFull, segment));
+        if (!PathContainment.IsUnderRoot(rootFull, resolved, allowRoot: false))
+            throw new ArgumentException("Version resolves outside the cache directory.", nameof(version));
+        return resolved;
+    }
 
     public string GetCachedAssetPath(string version) => Path.Combine(GetCachePath(version), _policy.CacheFileName);
 
@@ -118,17 +107,16 @@ public sealed class ReleaseDownloader : IReleaseDownloader
 
             var expectedSha256 = release.Sha256 ?? await _policy.ResolveChecksumAsync(
                 release,
-                (url, maxRetries, timeoutSeconds) => GetWithRetryAsync(_httpClient, url, maxRetries, timeoutSeconds),
+                (url, maxRetries, timeoutSeconds) => GetWithRetryNoRateLimitAsync(_httpClient, url, maxRetries, timeoutSeconds),
                 _log);
-            if (!string.IsNullOrEmpty(expectedSha256))
+            if (string.IsNullOrEmpty(expectedSha256))
             {
-                VerifyChecksum(tempPath, expectedSha256, release.AssetName);
-                _log.Log($"[{_policy.Label}] SHA256 verified for {release.AssetName}");
+                _log.Log($"[{_policy.Label}] No published checksum for {release.AssetName} — rejecting unverified download.");
+                throw new InvalidOperationException(
+                    $"No published SHA-256 checksum is available for {release.AssetName}; refusing to cache an unverified download.");
             }
-            else
-            {
-                _log.Log($"[{_policy.Label}] No published checksum for {release.AssetName} — skipped verification.");
-            }
+            VerifyChecksum(tempPath, expectedSha256, release.AssetName);
+            _log.Log($"[{_policy.Label}] SHA256 verified for {release.AssetName}");
 
             return await _policy.FinishDownloadAsync(tempPath, destDir, release);
         }
@@ -164,10 +152,19 @@ public sealed class ReleaseDownloader : IReleaseDownloader
 
     private static string SanitizeVersionName(string name)
     {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("A version name is required.", nameof(name));
+        if (name.Contains('/') || name.Contains('\\'))
+            throw new ArgumentException("Version names cannot contain path separators.", nameof(name));
+
         var invalid = Path.GetInvalidFileNameChars();
         var sb = new System.Text.StringBuilder(name.Length);
         foreach (var c in name)
             sb.Append(invalid.Contains(c) ? '_' : c);
-        return sb.ToString();
+
+        var sanitized = sb.ToString().Trim();
+        if (sanitized.Length == 0 || sanitized is "." or "..")
+            throw new ArgumentException("Invalid version name.", nameof(name));
+        return sanitized;
     }
 }

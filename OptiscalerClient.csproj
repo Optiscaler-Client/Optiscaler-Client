@@ -5,75 +5,75 @@
     <OutputType Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">WinExe</OutputType>
     <OutputType Condition="'$(RuntimeIdentifier)' == '' And !$([MSBuild]::IsOSPlatform('Windows'))">Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0</FileVersion>
-    <AssemblyVersion>1.1.0</AssemblyVersion>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0</FileVersion>
+    <AssemblyVersion>1.2.0</AssemblyVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationIcon>assets\icon.ico</ApplicationIcon>
 
-    <!-- Build Optimizations -->
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>true</SelfContained>
-    <PublishTrimmed>false</PublishTrimmed> <!-- Disabled globally to fix NETSDK1168 (WPF limitation) -->
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <DebugType>none</DebugType>
-    <DebugSymbols>false</DebugSymbols>
-    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- Build Optimizations: publish-only settings scoped to Release so Debug builds keep PDBs
+         and ProjectReference test builds don't inherit single-file/self-contained behavior. -->
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- SelfContained implies an implicit RuntimeIdentifier during build but not restore, so it
+         only applies when a RID is explicitly requested (publish -c Release -r <rid>). Without
+         this guard, restoring in the default configuration and building in Release fails with
+         NETSDK1047 because the assets file has no RID-specific target. -->
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <PublishTrimmed>false</PublishTrimmed>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- R2R adds ~18 MB to the linux-x64 single-file bundle (~28% larger) for a modest
+         startup gain; keep it off so release artifacts stay small. -->
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' != 'Release'">
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+
   <ItemGroup>
-    <!-- Tmds.DBus.Protocol is a Linux-only transitive dep from Avalonia, never executed on Windows -->
+    <!-- Tmds.DBus.Protocol is a Linux-only transitive dep from Avalonia, never executed on Windows.
+         Suppression review/expiry: 2027-06-30 (re-evaluate then; drop once Avalonia ships a fixed Tmds.DBus.Protocol). -->
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xrw6-gwf8-vvr9" />
   </ItemGroup>
 
-  <!-- Test sources live in their own project; keep the app's default glob from picking them up. -->
+  <!-- Test sources live in their own project; keep the app's default globs from picking them up. -->
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
+    <!-- Avalonia's default AvaloniaXaml glob otherwise picks up copied language resources
+         under tests/**/bin/**/Languages/Strings.*.axaml and compiles them into this app. -->
+    <AvaloniaXaml Remove="tests/**" />
+    <AvaloniaResource Remove="tests/**" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="config.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="assets\configs\profile_editor_schema.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="assets\configs\easy_profile_editor_schema.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="assets\configs\dlss_version_map.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="assets\configs\fsr_version_map.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="assets\configs\xess_version_map.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="assets\configs\help-pages.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="assets\configs\dlssg_sm86_manifest.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
     <EmbeddedResource Include="assets\OptiScaler_example.ini" />
+    <EmbeddedResource Include="config.json" LogicalName="config.json" />
     <AvaloniaResource Include="assets\**" />
-    <AvaloniaResource Include="Languages\**" />
+    <!-- icon.ico is embedded by ApplicationIcon (and Avalonia adds it as the default window
+         icon); OptiScaler_example.ini is the EmbeddedResource above. Keep both out of assets/**. -->
+    <AvaloniaResource Remove="assets\icon.ico" />
+    <AvaloniaResource Remove="assets\OptiScaler_example.ini" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.3.12" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.12" />
-    <PackageReference Include="Avalonia.Diagnostics" Version="11.3.12" Condition="'$(Configuration)'=='Debug'" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.12" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.12" />
-    <PackageReference Include="SharpCompress" Version="0.49.1" />
-    <PackageReference Include="System.Management" Version="10.0.0" />
-    <PackageReference Include="ValveKeyValue" Version="0.70.0.499" />
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="System.Management" />
+    <PackageReference Include="ValveKeyValue" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <!-- Expose internals to the test projects so tests can use injectable constructors and helpers -->
@@ -94,10 +94,14 @@
     filesystem mtime, which repackaging (Flatpak/OSTree in particular, which zeroes all
     timestamps for content-addressed storage) can't be trusted to preserve.
   -->
+  <PropertyGroup>
+    <BuildDateValue Condition="'$(SOURCE_DATE_EPOCH)' != ''">$([System.DateTimeOffset]::FromUnixTimeSeconds($(SOURCE_DATE_EPOCH)).UtcDateTime.ToString("yyyy-MM-dd"))</BuildDateValue>
+    <BuildDateValue Condition="'$(BuildDateValue)' == ''">$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd"))</BuildDateValue>
+  </PropertyGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>BuildDate</_Parameter1>
-      <_Parameter2>$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd"))</_Parameter2>
+      <_Parameter2>$(BuildDateValue)</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

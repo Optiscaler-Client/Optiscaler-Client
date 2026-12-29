@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -36,9 +35,7 @@ public partial class UpscalingQualityCustomWindow : Window, IGamepadInputHost
             : new PixelSize(2560, 1440);
         _controlsReady = true;
 
-        var titleBar = this.FindControl<Border>("TitleBar");
-        if (titleBar != null)
-            titleBar.PointerPressed += (_, e) => BeginMoveDrag(e);
+        DialogChromeHelper.AttachTitleBarDrag(this);
 
         Opened += (_, _) =>
         {

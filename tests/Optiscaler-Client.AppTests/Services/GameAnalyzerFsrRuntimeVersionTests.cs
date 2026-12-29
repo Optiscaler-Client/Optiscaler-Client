@@ -11,19 +11,15 @@ namespace OptiscalerClient.Tests.Unit.Services;
 [Trait("OS", "Shared")]
 public sealed class GameAnalyzerFsrRuntimeVersionTests : IDisposable
 {
+    private readonly TempDirectoryFixture _fixture = new("fsr-runtime-version");
     private readonly string _gameDir;
 
     public GameAnalyzerFsrRuntimeVersionTests()
     {
-        _gameDir = Path.Combine(Path.GetTempPath(), $"FsrRuntimeTest_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_gameDir);
+        _gameDir = _fixture.NewDir("game");
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_gameDir))
-            Directory.Delete(_gameDir, recursive: true);
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private string WriteLog(params string[] lines) => WriteLogIn(_gameDir, lines);
 

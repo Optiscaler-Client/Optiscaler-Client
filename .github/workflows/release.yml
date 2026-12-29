@@ -3,10 +3,15 @@ name: Release
 on:
   push:
     branches: [main, pre-release]
-    paths-ignore:
-      - "**.md"
-      - LICENSE
-      - .gitattributes
+    # A release is only assembled when the version in the csproj (or the release plumbing
+    # itself) changes. Gating at the trigger avoids starting a no-op workflow run — and
+    # its prepare job — for every unrelated push.
+    paths:
+      - OptiscalerClient.csproj
+      - CHANGELOG.md
+      - .github/workflows/release.yml
+      - scripts/check-changelog.sh
+      - scripts/check-version-drift.sh
   workflow_dispatch: {}
 
 permissions:
@@ -19,6 +24,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The reusable Tests workflow must be green before any publish/package job runs.
+  tests:
+    uses: ./.github/workflows/test.yml
+    with:
+      full_matrix: true
+
   prepare:
     runs-on: ubuntu-latest
     outputs:
@@ -27,7 +38,7 @@ jobs:
       should_release: ${{ steps.gate.outputs.should_release }}
       prerelease: ${{ steps.gate.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -50,13 +61,24 @@ jobs:
           fi
 
           TAG="OptiscalerClient-$VERSION$SUFFIX"
-          LATEST_TAG="$(git tag -l "OptiscalerClient-*$SUFFIX" | grep -E "^OptiscalerClient-[0-9]+(\.[0-9]+)*$SUFFIX\$" | sort -V | tail -n1)"
+          LATEST_TAG="$(git tag -l "OptiscalerClient-*$SUFFIX" | grep -E "^OptiscalerClient-[0-9]+(\.[0-9]+)*${SUFFIX}$" | sort -V | tail -n1)"
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "prev_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+          PREV_VERSION=""
+          if [ -n "$LATEST_TAG" ]; then
+            PREV_VERSION="${LATEST_TAG#OptiscalerClient-}"
+            PREV_VERSION="${PREV_VERSION%"$SUFFIX"}"
+          fi
+
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "prev_tag=$LATEST_TAG"
+          } >> "$GITHUB_OUTPUT"
           if [ "$TAG" = "$LATEST_TAG" ]; then
             echo "No version bump ($TAG already tagged) — skipping release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PREV_VERSION" ] && [ "$VERSION" != "$(printf '%s\n%s\n' "$PREV_VERSION" "$VERSION" | sort -V | tail -n1)" ]; then
+            echo "Version $VERSION is not newer than latest tag version $PREV_VERSION — refusing to release."
             echo "should_release=false" >> "$GITHUB_OUTPUT"
           else
             echo "Version bump detected: ${LATEST_TAG:-<none>} -> $TAG"
@@ -101,54 +123,153 @@ jobs:
             } >> release_body.md
           fi
 
-      - uses: actions/upload-artifact@v4
+          {
+            echo
+            echo "### Verification"
+            echo
+            echo "Every build artifact is listed in \`SHA256SUMS\`, \`SHA256SUMS\` is signed"
+            echo "with Sigstore keyless (\`SHA256SUMS.sigstore.json\`), and all release files"
+            echo "including the checksum signature are covered by a GitHub build provenance"
+            echo "attestation. Download the assets into one directory and verify:"
+            echo
+            echo '```bash'
+            echo "sha256sum -c SHA256SUMS"
+            echo "cosign verify-blob \\"
+            echo "  --bundle SHA256SUMS.sigstore.json \\"
+            echo "  --certificate-identity-regexp '^https://github\\.com/${{ github.repository }}/\\.github/workflows/release\\.yml@refs/(heads|tags)/.*\$' \\"
+            echo "  --certificate-oidc-issuer https://token.actions.githubusercontent.com \\"
+            echo "  SHA256SUMS"
+            echo 'for asset in OptiscalerClient-*; do'
+            echo "  gh attestation verify \"\$asset\" --repo ${{ github.repository }}"
+            echo 'done'
+            echo '```'
+            echo
+            echo "\`sbom.cdx.json\` is a CycloneDX JSON SBOM covering direct and transitive NuGet"
+            echo "dependencies; \`nuget-packages.txt\` is the \`dotnet list package --include-transitive\`"
+            echo "snapshot captured at release time. The same checks can be run in one step with"
+            echo "\`scripts/verify-release.sh ${{ steps.gate.outputs.tag }}\`."
+          } >> release_body.md
+
+      - uses: actions/upload-artifact@v7
         if: steps.gate.outputs.should_release == 'true'
         with:
           name: release-notes
           path: release_body.md
 
-  build:
-    needs: prepare
+  # One matrix leg per RID so the three self-contained publishes overlap instead of
+  # running back-to-back on a single runner.
+  publish:
+    needs: [prepare, tests]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        rid: [win-x64, linux-x64, linux-arm64]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
           cache: true
           cache-dependency-path: OptiscalerClient.csproj
 
-      - name: Publish win-x64
-        run: dotnet publish OptiscalerClient.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/win-x64
+      - name: Publish ${{ matrix.rid }}
+        run: dotnet publish OptiscalerClient.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:NuGetAudit=false -o dist/${{ matrix.rid }}
 
-      - name: Publish linux-x64
-        run: dotnet publish OptiscalerClient.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o dist/linux-x64
-
-      - name: Publish linux-arm64
-        run: dotnet publish OptiscalerClient.csproj -c Release -r linux-arm64 --self-contained true -p:PublishSingleFile=true -o dist/linux-arm64
+      # Optional Authenticode signing. The publish matrix runs on Linux, so the PKCS#12
+      # certificate is applied with osslsigncode when both secrets are configured. Without
+      # the secrets this step is a clean no-op and the unsigned executable is released.
+      - name: Sign Windows executable (optional)
+        if: matrix.rid == 'win-x64'
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$WINDOWS_CERTIFICATE_BASE64" ] || [ -z "$WINDOWS_CERTIFICATE_PASSWORD" ]; then
+            echo "::notice::WINDOWS_CERTIFICATE_BASE64 / WINDOWS_CERTIFICATE_PASSWORD not configured; releasing unsigned win-x64 executable."
+            exit 0
+          fi
+          sudo apt-get update
+          sudo apt-get install -y osslsigncode
+          CERT_FILE="$RUNNER_TEMP/optiscaler-authenticode.pfx"
+          SIGNED_FILE="$RUNNER_TEMP/OptiscalerClient.signed.exe"
+          (
+            umask 077
+            printf '%s' "$WINDOWS_CERTIFICATE_BASE64" | base64 --decode > "$CERT_FILE"
+          )
+          trap 'rm -f "$CERT_FILE" "$SIGNED_FILE"' EXIT
+          osslsigncode sign \
+            -pkcs12 "$CERT_FILE" \
+            -pass "$WINDOWS_CERTIFICATE_PASSWORD" \
+            -n "OptiScaler Client" \
+            -i "https://github.com/Optiscaler-Client/Optiscaler-Client" \
+            -ts "http://timestamp.digicert.com" \
+            -h sha256 \
+            -in dist/win-x64/OptiscalerClient.exe \
+            -out "$SIGNED_FILE"
+          mv "$SIGNED_FILE" dist/win-x64/OptiscalerClient.exe
 
       # The packaging scripts verify this marker before wrapping the publish output,
       # so a stale build directory can never be released as the current version.
       - name: Record published version
+        if: matrix.rid == 'linux-x64'
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: printf '%s\n' "$VERSION" > dist/linux-x64/optiscaler-client.version
+
+      # Hand the publish outputs to the packaging/flatpak jobs so they don't pay for
+      # another self-contained publish either.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: publish-${{ matrix.rid }}
+          path: dist/${{ matrix.rid }}/
+          if-no-files-found: error
+
+  package:
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: OptiscalerClient.csproj
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: publish-win-x64
+          path: dist/win-x64
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: publish-linux-x64
+          path: dist/linux-x64
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: publish-linux-arm64
+          path: dist/linux-arm64
+
+      # actions/upload-artifact does not preserve POSIX +x; restore it before packaging so
+      # the AppImage guard passes and the tar.gz archives keep an executable binary.
+      - name: Restore executable permissions
+        run: chmod +x dist/linux-x64/OptiscalerClient dist/linux-arm64/OptiscalerClient
 
       # Reuse the linux-x64 publish above; build.sh would otherwise publish it a second time.
       - name: Build AppImage
         env:
           PUBLISH_DIR: ${{ github.workspace }}/dist/linux-x64
         run: bash packaging/appimage/build.sh
-
-      # Hand the same publish output to the Flatpak job so it doesn't pay for another
-      # self-contained publish either.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: publish-linux-x64
-          path: dist/linux-x64/
-          if-no-files-found: error
 
       - name: Package artifacts
         env:
@@ -163,33 +284,61 @@ jobs:
           test -x "dist/OptiscalerClient-$VERSION-x86_64.AppImage"
           rm -rf dist/win-x64 dist/linux-x64 dist/linux-arm64
 
+      - name: Generate SBOM
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          dotnet tool install --tool-path "$RUNNER_TEMP/sbom-tools" CycloneDX --version 6.3.2
+          dotnet list OptiscalerClient.csproj package --include-transitive > dist/nuget-packages.txt
+          "$RUNNER_TEMP/sbom-tools/dotnet-CycloneDX" OptiscalerClient.csproj \
+            -o dist \
+            -fn sbom.cdx.json \
+            -F Json \
+            -sn OptiscalerClient \
+            -sv "$VERSION" \
+            -c Release
+          python3 - <<'PY'
+          import json
+          with open("dist/sbom.cdx.json", encoding="utf-8") as handle:
+              sbom = json.load(handle)
+          if sbom.get("bomFormat") != "CycloneDX" or not sbom.get("components"):
+              raise SystemExit("SBOM is missing CycloneDX components")
+          print(f"SBOM contains {len(sbom['components'])} components")
+          PY
+
       - name: Generate checksums
         run: |
-          ( cd dist && sha256sum * > ../SHA256SUMS )
-          cat SHA256SUMS
+          ( cd dist && sha256sum -- * > ../SHA256SUMS )
+          mv SHA256SUMS dist/SHA256SUMS
+          cat dist/SHA256SUMS
 
-      - uses: actions/upload-artifact@v4
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Sign checksums (Sigstore keyless)
+        run: |
+          cosign sign-blob --yes \
+            --bundle dist/SHA256SUMS.sigstore.json \
+            dist/SHA256SUMS
+          test -s dist/SHA256SUMS.sigstore.json
+
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/*
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: checksums
-          path: SHA256SUMS
-
   nix-build:
-    needs: prepare
+    needs: [prepare, tests]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The flake supplies its own .NET SDK and nix-deps.json is committed, so a
       # runner-level setup-dotnet here would only add an unused installation.
-      - uses: cachix/install-nix-action@v27
+      - uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: experimental-features = nix-command flakes
-      - uses: cachix/cachix-action@v14
+      - uses: cachix/cachix-action@v18
         with:
           name: optiscaler-client
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -197,23 +346,37 @@ jobs:
       # excludes the NuGet packages the .NET SDK derivation already provides. Regenerating it
       # here with a plain `dotnet restore` reintroduces them (SelfContained=true pulls
       # Microsoft.NETCore.App.Runtime.linux-x64) and configureNuget then fails linking a
-      # duplicate into the fallback folder. nix-build.yml validates the committed file.
+      # duplicate into the fallback folder. The `nix build` below validates the committed file.
       - run: nix build .#default -L
 
   flatpak-build:
-    needs: [prepare, build]
+    needs: [prepare, publish]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # Use the linux-x64 publish from the build job instead of installing an SDK
-      # and publishing a third time. The path matches the `build/publish` source in
+      # Use the linux-x64 publish from the publish job instead of installing an SDK
+      # and publishing another time. The path matches the `build/publish` source in
       # packaging/flatpak/*.yml.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: publish-linux-x64
           path: packaging/flatpak/build/publish
+
+      # Downloading the freedesktop Platform/SDK (~1.5 GB) dominated this job. Cache the
+      # per-user flatpak installation keyed by the runtime manifest so repeat releases only
+      # pay for the bundle build. restore-keys keeps the cache warm across manifest edits.
+      - name: Cache flatpak runtime
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/share/flatpak
+            ~/.cache/flatpak
+          key: flatpak-${{ runner.os }}-${{ hashFiles('packaging/flatpak/*.yml') }}
+          restore-keys: |
+            flatpak-${{ runner.os }}-
 
       - name: Install flatpak-builder and runtimes
         run: |
@@ -228,43 +391,75 @@ jobs:
         env:
           PUBLISH_DIR: ${{ github.workspace }}/packaging/flatpak/build/publish
         run: |
-          # actions/download-artifact@v4 does not preserve POSIX +x permissions.
+          # actions/download-artifact does not preserve POSIX +x permissions.
           chmod +x "$PUBLISH_DIR/OptiscalerClient"
           bash packaging/flatpak/build.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak
           path: dist/OptiscalerClient-*-x86_64.flatpak
 
   release:
-    needs: [prepare, build, nix-build, flatpak-build]
+    needs: [prepare, package, nix-build, flatpak-build]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Protected environment: configure required reviewers on this environment in GitHub
+    # so a green release pipeline still needs explicit human approval before publishing.
+    environment: release
     # Only this job pushes the tag and publishes the release; every other job stays read-only.
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-notes
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: flatpak
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: sigstore/cosign-installer@v3
+
+      # The Flatpak bundle is built in a separate job and merged here, so recompute the
+      # checksums and keyless signature over the complete final asset set.
+      - name: Generate final checksums and signature
+        run: |
+          rm -f dist/SHA256SUMS dist/SHA256SUMS.sigstore.json
+          ( cd dist && sha256sum -- * > ../SHA256SUMS )
+          mv SHA256SUMS dist/SHA256SUMS
+          cosign sign-blob --yes \
+            --bundle dist/SHA256SUMS.sigstore.json \
+            dist/SHA256SUMS
+          ( cd dist && sha256sum -c SHA256SUMS )
+          cat dist/SHA256SUMS
+
+      - name: Verify release asset set
+        run: |
+          test -s dist/SHA256SUMS
+          test -s dist/SHA256SUMS.sigstore.json
+          test -s dist/sbom.cdx.json
+          test -s dist/nuget-packages.txt
+          test -n "$(find dist -maxdepth 1 -name 'OptiscalerClient-*-x86_64.AppImage' -print -quit)"
+          test -n "$(find dist -maxdepth 1 -name 'OptiscalerClient-*-x86_64.flatpak' -print -quit)"
+          test -n "$(find dist -maxdepth 1 -name 'OptiscalerClient-*-win-x64.zip' -print -quit)"
+
+      # Keyless Sigstore provenance for every published artifact (verifiable with
+      # `gh attestation verify <file> --repo Optiscaler-Client/Optiscaler-Client`).
+      - uses: actions/attest-build-provenance@v2
         with:
-          name: checksums
-          path: dist
+          subject-path: "dist/*"
 
       - name: Tag and publish release
         env:

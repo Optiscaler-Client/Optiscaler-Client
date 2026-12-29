@@ -1,21 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.Versioning;
 
 namespace OptiscalerClient.Services;
@@ -61,8 +47,9 @@ public static class PlatformServiceFactory
         var descriptors = ScannerRegistry.CreateDescriptors(isWindows);
         IReadOnlyList<IGameScanner> scanners = isWindows
             ? [new SteamScanner(), new HeroicScanner(), new EpicScanner(), new GogScanner(),
-               new XboxScanner(), new EaScanner(), new BattleNetScanner(), new UbisoftScanner()]
-            : [new SteamScanner(), new HeroicScanner(), new LutrisScanner()];
+               new XboxScanner(), new EaScanner(), new BattleNetScanner(), new UbisoftScanner(),
+               new ItchScanner()]
+            : [new SteamScanner(), new HeroicScanner(), new LutrisScanner(), new ItchScanner()];
         return new ScannerRegistry(descriptors, scanners);
     }
 
@@ -95,24 +82,25 @@ public static class PlatformServiceFactory
         {
             if (!Directory.Exists(path))
                 Directory.CreateDirectory(path);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"")
-            {
-                UseShellExecute = true
-            });
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add(path);
+            using var proc = Process.Start(psi);
         }
 
-        public void OpenUrl(string url) =>
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        public void OpenUrl(string url)
+        {
+            using var proc = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
 
         // /select, highlights the file itself in the resulting Explorer window instead of just
         // opening its containing folder.
         public void OpenFolderAndSelect(string filePath)
         {
             if (!File.Exists(filePath)) { OpenFolder(Path.GetDirectoryName(filePath) ?? filePath); return; }
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"")
-            {
-                UseShellExecute = true
-            });
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add("/select,");
+            psi.ArgumentList.Add(filePath);
+            using var proc = Process.Start(psi);
         }
     }
 
@@ -141,7 +129,7 @@ public static class PlatformServiceFactory
                 {
                     var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
                     psi.ArgumentList.Add(target);
-                    Process.Start(psi);
+                    using var proc = Process.Start(psi);
                     return;
                 }
                 catch (System.ComponentModel.Win32Exception) { /* try next */ }

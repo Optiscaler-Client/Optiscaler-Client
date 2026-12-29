@@ -1,27 +1,8 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using Avalonia.Controls;
-using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services.DlssNr;
 
@@ -54,10 +35,8 @@ namespace OptiscalerClient.Services
     /// unlike a community build bundling pre-converted weights, see
     /// GameInstallationService.RedistributionRestrictedFileNames).
     /// </summary>
-    public class DlssNrOnAmdService
+    public class DlssNrOnAmdService : DlssNrReleaseServiceBase
     {
-        private const string RepoOwner = "danielblnc";
-        private const string RepoName = "DLSS-NR-on-AMD";
         private const string SetupExeName = "dlssnr_on_amd_setup.exe";
         public const string StagedExeFileName = SetupExeName;
         private const string CachedNvngxFileName = "nvngx_dlssnr.dll";
@@ -92,8 +71,6 @@ namespace OptiscalerClient.Services
         private readonly string _nvngxCacheDir;
         private readonly BackupStoreService _backupStore = new();
         private readonly IDiagnosticSink _log = AppServices.Diagnostics;
-        private readonly IReleaseCatalog _releases;
-        private readonly IReleaseDownloader _downloads;
         private readonly IModeBOutputCache _modeBCache;
         private readonly IExternalInstallerRunner _installerRunner;
         private readonly IDialogService _dialogs;
@@ -110,6 +87,8 @@ namespace OptiscalerClient.Services
         public DlssNrOnAmdService(
             IDialogService dialogs, ILocalizationService localization, IPlatformGuard platform,
             IDiagnosticSink? diagnostics = null)
+            : base(new DlssNrOnAmdReleasePolicy(), diagnostics ?? AppServices.Diagnostics,
+                "DlssNrOnAmd", "dlssnr_on_amd_releases_cache.json")
         {
             _log = diagnostics ?? AppServices.Diagnostics;
             _dialogs = dialogs ?? new HeadlessDialogService();
@@ -120,12 +99,6 @@ namespace OptiscalerClient.Services
             _cacheDir = Path.Combine(baseDir, "Cache", "DlssNrOnAmd");
             _nvngxCacheDir = Path.Combine(baseDir, "Cache", "DlssNr");
             var modeBCacheDir = Path.Combine(baseDir, "Cache", "DlssNrModeBOutput");
-            var releasesCacheFile = Path.Combine(baseDir, "dlssnr_on_amd_releases_cache.json");
-
-            var policy = new DlssNrOnAmdReleasePolicy();
-            Func<System.Net.Http.HttpClient> httpClient = () => NetworkService.GetHttpClient();
-            _releases = new ReleaseCatalog(policy, httpClient, _log, releasesCacheFile);
-            _downloads = new ReleaseDownloader(_releases, policy, httpClient, _log, _cacheDir);
             _modeBCache = new ModeBOutputCache(modeBCacheDir, WeightsMarkerFileName, StagedExeFileName,
                 CachedNvngxFileName, _backupStore, _log);
             _installerRunner = new ExternalInstallerRunner(_log, _platform);
@@ -228,33 +201,9 @@ namespace OptiscalerClient.Services
         public bool TryUseCachedModeBOutput(Game game, string gameDir, string danielVersion)
             => _modeBCache.TryApply(game, gameDir, danielVersion, gameDir + "::dlssnr");
 
-        // ── Release listing (GitHub Releases API, newest-first as returned by GitHub) ──
-
-        public Task<List<DlssNrOnAmdRelease>> GetReleasesAsync(bool forceRefresh = false)
-            => _releases.GetReleasesAsync(forceRefresh);
-
         // ── Download + cache ─────────────────────────────────────────────────────────
 
-        public string CacheRootPath => _downloads.CacheRootPath;
-        public string GetCachePath(string version) => _downloads.GetCachePath(version);
         public string GetCachedExePath(string version) => _downloads.GetCachedAssetPath(version);
-        public bool IsCached(string version) => _downloads.IsCached(version);
-
-        public void DeleteCache(string version) => _downloads.DeleteCache(version);
-
-        public List<string> GetDownloadedVersions() => _downloads.GetDownloadedVersions();
-
-        /// <summary>True while a download for this version is in progress (started by any caller,
-        /// e.g. Setup NR's background download) — used by Manage Local Versions to show status.</summary>
-        public bool IsDownloading(string version) => _downloads.IsDownloading(version);
-
-        /// <summary>Downloads the setup.exe for the given version if not already cached. Verifies
-        /// against the release's published SHA256 when one was found (integrity, not authenticity —
-        /// see the "mini security check" notes in the Setup NR plan). Never overwrites an existing
-        /// cached copy silently on a hash mismatch: throws instead, so a corrupted/tampered download
-        /// is never staged into a game folder. Concurrent calls for the same version share one task.</summary>
-        public Task<string> DownloadAsync(string version, IProgress<double>? progress = null)
-            => _downloads.DownloadAsync(version, progress);
 
         // ── Staging (the interactive part is never automated, see Setup NR plan) ──
 
@@ -437,11 +386,6 @@ namespace OptiscalerClient.Services
                 () => Task.FromResult(TryFinishInstall(session, game, danielVersion, isModeB)));
         }
 
-        /// <summary>Picks which numbered executable the installer prompt refers to; kept here as the
-        /// service's own helper so existing callers don't have to know about the runner.</summary>
-        private static string PickGameExecutableChoice(string promptText, string? expectedExeFileName)
-            => ExternalInstallerRunner.PickGameExecutableChoice(promptText, expectedExeFileName);
-
         /// <summary>Deletes every file the install session's manifest (ModInstallSession.SaveManifest) recorded as
         /// created during the daniel-only install, and restores whatever it backed up as overwritten —
         /// the uninstall counterpart, reusing the same storeKey convention (gameDir + "::dlssnr") so it
@@ -615,7 +559,8 @@ namespace OptiscalerClient.Services
                 }
                 else if (answer.Confirmed)
                 {
-                    game.DlssNrDefenderExclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(gameDir, CacheRootPath);
+                    game.DlssNrDefenderExclusionAdded = await WindowsDefenderExclusionHelper.TryAddExclusionsAsync(
+                        Path.Combine(gameDir, StagedExeFileName), CacheRootPath);
                     game.DlssNrDefenderExclusionVerified = game.DlssNrDefenderExclusionAdded;
                 }
                 else

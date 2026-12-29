@@ -1,23 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
 using System.Text.Json;
-using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services.Components;
@@ -37,7 +21,14 @@ public sealed class ComponentSession
         ConfigFile = dependencies.ConfigFile;
         ReleasesCacheFile = dependencies.ReleasesCacheFile;
         RenodxCacheFile = dependencies.RenodxCacheFile;
-        ConfigStore = dependencies.ConfigStore ?? new ConfigStore(ConfigFile);
+        var runtimeState = dependencies.RuntimeState ?? AppServices.RuntimeState;
+        State = runtimeState.Caches.GetOrCreate(ComponentState.CacheKey, () => new ComponentState());
+        ConfigStore = dependencies.ConfigStore ?? new ConfigStore(
+            ConfigFile,
+            new UiStateStore(Path.Combine(BaseDir, "ui-state.json")),
+            dependencies.Diagnostics,
+            dependencies.ConfigPersistencePolicy ?? AppServices.ConfigPersistence,
+            runtimeState);
         Diagnostics = dependencies.Diagnostics;
     }
 
@@ -49,6 +40,7 @@ public sealed class ComponentSession
     internal string RenodxCacheFile { get; }
     internal IConfigStore ConfigStore { get; }
     internal IDiagnosticSink Diagnostics { get; }
+    internal ComponentState State { get; }
 
     internal AppConfiguration Config { get; set; } = new();
     internal ComponentVersions LocalVersions { get; set; } = new();

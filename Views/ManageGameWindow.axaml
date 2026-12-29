@@ -3,7 +3,6 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:OptiscalerClient"
-        xmlns:converters="clr-namespace:OptiscalerClient.Converters"
         mc:Ignorable="d"
         x:Class="OptiscalerClient.Views.ManageGameWindow"
         Title="{DynamicResource TxtManageGameWindow}"
@@ -16,89 +15,6 @@
         CanResize="False"
         ShowInTaskbar="False">
 
-    <Window.Resources>
-        <converters:BoolToVisibilityConverter  x:Key="BoolToVisibilityConverter"/>
-        <converters:NullToVisibilityConverter  x:Key="NullToVisibilityConverter"/>
-        <converters:BoolToVisibilityConverter  x:Key="InverseBoolToVisibilityConverter" Invert="True"/>
-        <converters:MultiplyConverter x:Key="MultiplyConverter"/>
-    </Window.Resources>
-
-    <Window.Styles>
-        <Style Selector="Border.ImageCard">
-            <Setter Property="CornerRadius" Value="{StaticResource RadiusLarge}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
-        </Style>
-        <Style Selector="Border.ImageOverlay">
-            <Setter Property="Opacity" Value="0"/>
-            <Setter Property="Background" Value="#A0000000"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.ImageCard:pointerover Border.ImageOverlay">
-            <Setter Property="Opacity" Value="1"/>
-        </Style>
-
-        <Style Selector="Button.InvisibleBtn">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-        </Style>
-        <Style Selector="Button.InvisibleBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-        <Style Selector="Button.InvisibleBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-
-        <Style Selector="Button.IconBtn">
-            <Setter Property="Width" Value="34"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-
-        <!-- Unlike IconBtn, this one needs a border visible at rest (not only on hover/press),
-             so it can't reuse the transparent/borderless IconBtn chrome. -->
-        <Style Selector="Button.SidebarToggleBtn">
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}"/>
-            <Setter Property="Padding" Value="0"/>
-        </Style>
-        <Style Selector="Button.SidebarToggleBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#2A8B73F8"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-        </Style>
-        <Style Selector="Button.SidebarToggleBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#3D8B73F8"/>
-        </Style>
-
-        <!-- These two open an external browser via Process.Start, which hands OS focus to that
-             other app; Avalonia's own focus tracking never gets a "clicked elsewhere" signal to
-             clear it, so the global Button:focus accent ring (App.axaml) stays stuck on the
-             button until the window closes. Narrowed to :focus-visible (keyboard/gamepad only)
-             just for these two so a plain click settles back to the resting border instead. -->
-        <Style Selector="Button#BtnCompatSidebarLinkCollapsed:focus /template/ ContentPresenter#PART_ContentPresenter,
-                         Button#BtnGameWikiLinkCollapsed:focus /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
-        <Style Selector="Button#BtnCompatSidebarLinkCollapsed:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
-                         Button#BtnGameWikiLinkCollapsed:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-            <Setter Property="BorderThickness" Value="2"/>
-        </Style>
-    </Window.Styles>
-
     <Panel>
     <Panel Margin="12" Name="RootPanel" Opacity="0">
         <!-- Floating card: rounded, outlined, with a shadow in RootPanel's margin. On small screens
@@ -107,7 +23,7 @@
         <Border Name="BdManageFrame"
                 CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 24 64 -8 #CC000000, 0 0 24 0 #158B73F8"
+                BoxShadow="{StaticResource BrShadowWindowAccent}"
                 BorderBrush="{StaticResource BrBorderSubtle}"
                 BorderThickness="1">
             <Panel>
@@ -130,10 +46,10 @@
                                RenderOptions.BitmapInterpolationMode="HighQuality">
                             <Image.OpacityMask>
                                 <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
-                                    <GradientStop Color="#FF000000" Offset="0"/>
-                                    <GradientStop Color="#AC000000" Offset="0.45"/>
-                                    <GradientStop Color="#3D000000" Offset="0.75"/>
-                                    <GradientStop Color="#00000000" Offset="1"/>
+                                    <GradientStop Color="{StaticResource BrBlackColor}" Offset="0"/>
+                                    <GradientStop Color="{StaticResource BrScrimDarkColor}" Offset="0.45"/>
+                                    <GradientStop Color="{StaticResource BrOverlayFaintColor}" Offset="0.75"/>
+                                    <GradientStop Color="{StaticResource BrTransparentColor}" Offset="1"/>
                                 </RadialGradientBrush>
                             </Image.OpacityMask>
                             <Image.Transitions>
@@ -157,7 +73,7 @@
                                 MaxHeight="460"
                                 ClipToBounds="True"
                                 Background="{StaticResource BrBgElevated}"
-                                BoxShadow="0 8 24 -4 #60000000">
+                                BoxShadow="{StaticResource BrShadowPopupCompact}">
                             <Grid>
                                 <!-- Same no-cover fallback as the Games grid cards; the cover hides it once loaded. -->
                                 <TextBlock Text="🎮"
@@ -178,7 +94,10 @@
                                                    FontSize="{StaticResource FontSizeBody}"/>
                                     </StackPanel>
                                 </Border>
-                                <Button Name="BtnEditImage" Classes="InvisibleBtn" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Click="BtnEditImage_Click"/>
+                                <Button Name="BtnEditImage" Classes="InvisibleBtn" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        AutomationProperties.Name="{DynamicResource TxtEditImage}"
+                                        ToolTip.Tip="{DynamicResource TxtEditImage}"
+                                        Click="BtnEditImage_Click"/>
                             </Grid>
                         </Border>
 
@@ -212,7 +131,9 @@
                                         Name="BtnEditTitle"
                                         Classes="BtnBase"
                                         Padding="10,6"
-                                        Click="BtnEditTitle_Click">
+                                        Click="BtnEditTitle_Click"
+        AutomationProperties.Name="{DynamicResource TxtBtnEdit}"
+        ToolTip.Tip="{DynamicResource TxtBtnEdit}">
                                     <PathIcon Data="{StaticResource Icon.Pencil}" Width="12" Height="12"/>
                                 </Button>
                             </Grid>
@@ -248,7 +169,8 @@
                                 Padding="10,6"
                                 ToolTip.Tip="{DynamicResource TxtOpenFolder}"
                                 VerticalAlignment="Center"
-                                Click="BtnOpenFolder_Click">
+                                Click="BtnOpenFolder_Click"
+        AutomationProperties.Name="{DynamicResource TxtOpenFolderBtn}">
                             <PathIcon Data="{StaticResource Icon.Folder}" Width="14" Height="14"/>
                         </Button>
                     </Grid>
@@ -265,7 +187,7 @@
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="{StaticResource RadiusLarge}"
-                            BoxShadow="0 4 16 -4 #35000000"
+                            BoxShadow="{StaticResource BrShadowCardBase}"
                             Margin="0,6,0,10"
                             Padding="16,10">
                         <StackPanel>
@@ -299,7 +221,8 @@
                                 <Button Name="BtnHelp"
                                         Classes="IconBtn"
                                         ToolTip.Tip="{DynamicResource TxtContextHelpTip}"
-                                        Click="BtnHelp_Click">
+                                        Click="BtnHelp_Click"
+        AutomationProperties.Name="{DynamicResource TxtContextHelpTip}">
                                     <PathIcon Data="{StaticResource Icon.Help}"
                                               Width="15" Height="15"
                                               Foreground="{StaticResource BrTextSecondary}"
@@ -308,6 +231,8 @@
                                 </Button>
                                 <Button Name="BtnClose"
                                         Classes="IconBtn"
+                                        AutomationProperties.Name="{DynamicResource TxtClose}"
+                                        ToolTip.Tip="{DynamicResource TxtClose}"
                                         Click="BtnClose_Click">
                                     <Panel>
                                         <PathIcon Name="TxtCloseIconX"
@@ -317,7 +242,7 @@
                                                   HorizontalAlignment="Center"
                                                   VerticalAlignment="Center"/>
                                         <Border Name="BadgeCloseGamepadB"
-                                                Background="#E05252"
+                                                Background="{StaticResource BrErrorBright}"
                                                 CornerRadius="10"
                                                 Width="20" Height="20"
                                                 HorizontalAlignment="Center"
@@ -387,7 +312,9 @@
                                             Width="20" Height="20"
                                             Margin="8,0,0,0"
                                             VerticalAlignment="Center"
-                                            Click="BtnToastClose_Click">
+                                            Click="BtnToastClose_Click"
+        AutomationProperties.Name="{DynamicResource TxtClose}"
+        ToolTip.Tip="{DynamicResource TxtClose}">
                                         <PathIcon Data="{StaticResource Icon.Close}" Width="10" Height="10" Foreground="{StaticResource BrTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Button>
                                 </Grid>
@@ -410,7 +337,7 @@
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="{StaticResource RadiusLarge}"
-                            BoxShadow="0 4 16 -4 #25000000"
+                            BoxShadow="{StaticResource BrShadowCardFaint}"
                             Padding="12,10"
                             Margin="0,0,0,10">
                         <StackPanel Name="PnlDetectedComponents" Spacing="8">
@@ -469,7 +396,7 @@
                                                 CornerRadius="{StaticResource RadiusPill}"
                                                 Padding="10,6"
                                                 Margin="0,0,6,6"
-                                                BoxShadow="0 2 8 0 #20000000"
+                                                BoxShadow="{StaticResource BrShadowTiny}"
                                                 Classes.ViaOptiscaler="{Binding ViaOptiscaler}"
                                                 Classes.Swapped="{Binding IsSwapped}"
                                                 Classes.AddedMod="{Binding IsAddedMod}"
@@ -483,20 +410,20 @@
                                                     <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
                                                 </Style>
                                                 <Style Selector="Border.ViaOptiscaler">
-                                                    <Setter Property="Background" Value="#1E1530"/>
+                                                    <Setter Property="Background" Value="{StaticResource BrIndigoSurface}"/>
                                                     <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
                                                 </Style>
                                                 <!-- Distinct from both native (default) and ViaOptiscaler (purple) —
                                                      a DLL swapped directly into the game folder, without OptiScaler. -->
                                                 <Style Selector="Border.Swapped">
-                                                    <Setter Property="Background" Value="#2E2410"/>
+                                                    <Setter Property="Background" Value="{StaticResource BrWarmSurface}"/>
                                                     <Setter Property="BorderBrush" Value="{StaticResource BrWarning}"/>
                                                 </Style>
                                                 <!-- Distinct from native, ViaOptiscaler and Swapped — a standalone mod
                                                      the client added (DLSS FG for RTX 20/30). -->
                                                 <Style Selector="Border.AddedMod">
-                                                    <Setter Property="Background" Value="#10213A"/>
-                                                    <Setter Property="BorderBrush" Value="#4A90E2"/>
+                                                    <Setter Property="Background" Value="{StaticResource BrBlueDeepSurface}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource BrInfoBlue}"/>
                                                 </Style>
                                             </Border.Styles>
                                             <TextBlock Text="{Binding Text}" Foreground="{StaticResource BrTextPrimary}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"/>
@@ -506,7 +433,7 @@
                             </ListBox>
                             <!-- Anti-cheat detection (AntiCheatHelper) - same warning look as PanelModdedWarning -->
                             <Border Name="EasyAntiCheat"
-                                    Background="#2E2410"
+                                    Background="{StaticResource BrWarmSurface}"
                                     BorderBrush="{StaticResource BrWarning}"
                                     BorderThickness="1"
                                     CornerRadius="6"
@@ -545,7 +472,7 @@
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="{StaticResource RadiusLarge}"
-                            BoxShadow="0 4 16 -4 #35000000"
+                            BoxShadow="{StaticResource BrShadowCardBase}"
                             Padding="14,12">
                         <DockPanel>
                         <!-- Action row: pinned below the scroll area so Install stays reachable on small screens.
@@ -609,7 +536,7 @@
                                  does a swap-only install, so point it out while a real version is picked. -->
                             <Border Name="PanelFsr4SwapOnlyHint"
                                     Background="{StaticResource BrBgElevated}"
-                                    BorderBrush="#4A90E2"
+                                    BorderBrush="{StaticResource BrInfoBlue}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="10,6"
@@ -618,13 +545,13 @@
                                 <Grid ColumnDefinitions="Auto,*">
                                     <PathIcon Grid.Column="0"
                                               Data="{StaticResource Icon.Info}"
-                                              Foreground="#4A90E2"
+                                              Foreground="{StaticResource BrInfoBlue}"
                                               Width="16" Height="16"
                                               VerticalAlignment="Top"
                                               Margin="0,2,8,0"/>
                                     <TextBlock Grid.Column="1"
                                                Text="{DynamicResource TxtFsr4SwapOnlyHint}"
-                                               Foreground="#4A90E2"
+                                               Foreground="{StaticResource BrInfoBlue}"
                                                FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
@@ -636,7 +563,7 @@
                                  AMD-NR-bridge is third-party and forces the FSR upscaler / limits FG, which
                                  the user should know before installing. -->
                             <Border Name="PanelModdedWarning"
-                                    Background="#2E2410"
+                                    Background="{StaticResource BrWarmSurface}"
                                     BorderBrush="{StaticResource BrWarning}"
                                     BorderThickness="1"
                                     CornerRadius="6"
@@ -671,7 +598,7 @@
                                  nothing (no End menu) — same style as PanelFsr4SwapOnlyHint. -->
                             <Border Name="PanelDanielOnlyDx12Info"
                                     Background="{StaticResource BrBgElevated}"
-                                    BorderBrush="#4A90E2"
+                                    BorderBrush="{StaticResource BrInfoBlue}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="10,6"
@@ -680,13 +607,13 @@
                                 <Grid ColumnDefinitions="Auto,*">
                                     <PathIcon Grid.Column="0"
                                               Data="{StaticResource Icon.Info}"
-                                              Foreground="#4A90E2"
+                                              Foreground="{StaticResource BrInfoBlue}"
                                               Width="16" Height="16"
                                               VerticalAlignment="Top"
                                               Margin="0,2,8,0"/>
                                     <TextBlock Grid.Column="1"
                                                Text="{DynamicResource TxtSetupNrDanielOnlyDx12Info}"
-                                               Foreground="#4A90E2"
+                                               Foreground="{StaticResource BrInfoBlue}"
                                                FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
@@ -698,7 +625,7 @@
                                  there — points at 3zwr1's project instead (see AmdNrBridgeService.IsModeOffered). -->
                             <Border Name="PanelDanielWithOptiInfo"
                                     Background="{StaticResource BrBgElevated}"
-                                    BorderBrush="#9B7BEA"
+                                    BorderBrush="{StaticResource BrAccentMuted}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="10,6"
@@ -707,13 +634,13 @@
                                 <Grid ColumnDefinitions="Auto,*">
                                     <PathIcon Grid.Column="0"
                                               Data="{StaticResource Icon.Info}"
-                                              Foreground="#9B7BEA"
+                                              Foreground="{StaticResource BrAccentMuted}"
                                               Width="16" Height="16"
                                               VerticalAlignment="Top"
                                               Margin="0,2,8,0"/>
                                     <!-- Link icon inline, right after the text (wraps with it). -->
                                     <TextBlock Grid.Column="1"
-                                               Foreground="#9B7BEA"
+                                               Foreground="{StaticResource BrAccentMuted}"
                                                FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
@@ -721,7 +648,7 @@
                                         <Run Text="{DynamicResource TxtSetupNrWithOptiProjectInfo}"/>
                                         <InlineUIContainer BaselineAlignment="Center">
                                             <PathIcon Data="{StaticResource Icon.ExternalLink}"
-                                                      Foreground="#9B7BEA"
+                                                      Foreground="{StaticResource BrAccentMuted}"
                                                       Background="Transparent"
                                                       Width="13" Height="13"
                                                       Margin="4,0,0,0"
@@ -738,7 +665,7 @@
                                  (see ManageGameWindow.UpdateDanielGuiInstallerInfo). -->
                             <Border Name="PanelDanielGuiInstallerInfo"
                                     Background="{StaticResource BrBgElevated}"
-                                    BorderBrush="#4A90E2"
+                                    BorderBrush="{StaticResource BrInfoBlue}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="10,6"
@@ -747,12 +674,12 @@
                                 <Grid ColumnDefinitions="Auto,*">
                                     <PathIcon Grid.Column="0"
                                               Data="{StaticResource Icon.Info}"
-                                              Foreground="#4A90E2"
+                                              Foreground="{StaticResource BrInfoBlue}"
                                               Width="16" Height="16"
                                               VerticalAlignment="Top"
                                               Margin="0,2,8,0"/>
                                     <TextBlock Name="TxtDanielGuiInstallerInfo" Grid.Column="1"
-                                               Foreground="#4A90E2"
+                                               Foreground="{StaticResource BrInfoBlue}"
                                                FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
@@ -764,7 +691,7 @@
                                  put in (mod + OptiScaler, or only the mod when OptiScaler is "None"). Text set in code. -->
                             <Border Name="PanelLinuxNrWithOptiInfo"
                                     Background="{StaticResource BrBgElevated}"
-                                    BorderBrush="#4A90E2"
+                                    BorderBrush="{StaticResource BrInfoBlue}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="10,6"
@@ -773,13 +700,13 @@
                                 <Grid ColumnDefinitions="Auto,*">
                                     <PathIcon Grid.Column="0"
                                               Data="{StaticResource Icon.Info}"
-                                              Foreground="#4A90E2"
+                                              Foreground="{StaticResource BrInfoBlue}"
                                               Width="16" Height="16"
                                               VerticalAlignment="Top"
                                               Margin="0,2,8,0"/>
                                     <TextBlock Name="TxtLinuxNrWithOptiInfo"
                                                Grid.Column="1"
-                                               Foreground="#4A90E2"
+                                               Foreground="{StaticResource BrInfoBlue}"
                                                FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
@@ -795,7 +722,7 @@
                                  runtime so its GPU check can pass under Wine/Proton. See code-behind's
                                  CmbSetupNr_SelectionChanged and ExecuteLinuxWrapperInstallAsync. -->
                             <Border Name="PanelDlssNrLinuxWrapperWarning"
-                                    Background="#2E2410"
+                                    Background="{StaticResource BrWarmSurface}"
                                     BorderBrush="{StaticResource BrWarning}"
                                     BorderThickness="1"
                                     CornerRadius="6"
@@ -825,7 +752,7 @@
                                  install/swap buttons for this same combination). -->
                             <Border Name="PnlNothingToInstallInfo"
                                     Background="{StaticResource BrBgElevated}"
-                                    BorderBrush="#4A90E2"
+                                    BorderBrush="{StaticResource BrInfoBlue}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="10,6"
@@ -834,13 +761,13 @@
                                 <Grid ColumnDefinitions="Auto,*">
                                     <PathIcon Grid.Column="0"
                                               Data="{StaticResource Icon.Info}"
-                                              Foreground="#4A90E2"
+                                              Foreground="{StaticResource BrInfoBlue}"
                                               Width="16" Height="16"
                                               VerticalAlignment="Center"
                                               Margin="0,0,8,0"/>
                                     <TextBlock Grid.Column="1"
                                                Text="{DynamicResource TxtNothingToInstallInfo}"
-                                               Foreground="#4A90E2"
+                                               Foreground="{StaticResource BrInfoBlue}"
                                                FontSize="12"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
@@ -1001,7 +928,8 @@
                                                 Cursor="Hand"
                                                 ToolTip.ShowDelay="100"
                                                 ToolTip.Tip="{DynamicResource TxtViewIniTooltip}"
-                                                Click="BtnViewIni_Click">
+                                                Click="BtnViewIni_Click"
+        AutomationProperties.Name="{DynamicResource TxtViewIniTooltip}">
                                             <TextBlock Text="👁" FontSize="9"
                                                        Foreground="{StaticResource BrTextSecondary}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -1486,7 +1414,7 @@
 
                                             <!-- Why DLSS FG can't go into this game (the selector is locked then) -->
                                             <Border Name="PanelDlssgSm86Blocked"
-                                                    Background="#2E2410"
+                                                    Background="{StaticResource BrWarmSurface}"
                                                     BorderBrush="{StaticResource BrWarning}"
                                                     BorderThickness="1"
                                                     CornerRadius="6"
@@ -1512,7 +1440,7 @@
                                             <!-- A newer pinned version is available; the install buttons apply it -->
                                             <Border Name="PanelDlssgSm86Update"
                                                     Background="{StaticResource BrBgElevated}"
-                                                    BorderBrush="#4A90E2"
+                                                    BorderBrush="{StaticResource BrInfoBlue}"
                                                     BorderThickness="1"
                                                     CornerRadius="6"
                                                     Padding="10,6"
@@ -1520,13 +1448,13 @@
                                                 <Grid ColumnDefinitions="Auto,*">
                                                     <PathIcon Grid.Column="0"
                                                               Data="{StaticResource Icon.Info}"
-                                                              Foreground="#4A90E2"
+                                                              Foreground="{StaticResource BrInfoBlue}"
                                                               Width="16" Height="16"
                                                               VerticalAlignment="Top"
                                                               Margin="0,2,8,0"/>
                                                     <TextBlock Name="TxtDlssgSm86UpdateText"
                                                                Grid.Column="1"
-                                                               Foreground="#4A90E2"
+                                                               Foreground="{StaticResource BrInfoBlue}"
                                                                FontSize="12"
                                                                FontWeight="Medium"
                                                                TextWrapping="Wrap"
@@ -1535,7 +1463,7 @@
                                             </Border>
 
                                             <Border Name="PanelDlssgSm86Hags"
-                                                    Background="#2E2410"
+                                                    Background="{StaticResource BrWarmSurface}"
                                                     BorderBrush="{StaticResource BrWarning}"
                                                     BorderThickness="1"
                                                     CornerRadius="6"
@@ -1671,7 +1599,7 @@
                         BorderBrush="{StaticResource BrBorderSubtle}"
                         BorderThickness="1"
                         CornerRadius="{StaticResource RadiusLarge}"
-                        BoxShadow="0 4 16 -4 #35000000"
+                        BoxShadow="{StaticResource BrShadowCardBase}"
                         ClipToBounds="True">
                     <Grid RowDefinitions="Auto,*,Auto">
                         <!-- Stays in Row 0, top-aligned, in both states. Expanded: the clipboard
@@ -1700,6 +1628,7 @@
                                     Classes="SidebarToggleBtn"
                                     Width="44" Height="28"
                                     ToolTip.Tip="{DynamicResource TxtCompatSidebarCollapse}"
+                                    AutomationProperties.Name="{DynamicResource TxtCompatSidebarCollapse}"
                                     Click="BtnToggleCompatSidebar_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <TextBlock Name="TxtCompatSidebarBtnClipboardIcon"
@@ -1936,7 +1865,8 @@
                                     Classes="SidebarToggleBtn"
                                     Width="48" Height="28"
                                     ToolTip.Tip="{DynamicResource TxtCompatSidebarViewMore}"
-                                    Click="BtnCompatSidebarLink_Click">
+                                    Click="BtnCompatSidebarLink_Click"
+        AutomationProperties.Name="{DynamicResource TxtCompatSidebarViewMore}">
                                 <!-- Icon + trailing "external link" arrow side by side, same
                                      layout as the header's clipboard+arrow toggle button. -->
                                 <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -1957,7 +1887,8 @@
                                     Width="48" Height="28"
                                     ToolTip.Tip="{DynamicResource TxtCompatSidebarViewGamePage}"
                                     IsVisible="{Binding IsVisible, ElementName=BtnGameWikiLink}"
-                                    Click="BtnGameWikiLink_Click">
+                                    Click="BtnGameWikiLink_Click"
+        AutomationProperties.Name="{DynamicResource TxtCompatSidebarViewGamePage}">
                                 <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <PathIcon Data="{StaticResource Icon.Games}"
                                               Width="14" Height="14"
@@ -1975,7 +1906,7 @@
 
                 <!-- FOLDER CLEANUP CONFIRMATION MODAL -->
                 <!-- CORRUPT INSTALL DETECTED MODAL -->
-                <Grid Name="BdConfirmCorruptInstall" Grid.ColumnSpan="3" Background="#80000000" IsVisible="False" ZIndex="22">
+                <Grid Name="BdConfirmCorruptInstall" Grid.ColumnSpan="3" Background="{StaticResource BrScrimMedium}" IsVisible="False" ZIndex="22">
                     <Border Background="{StaticResource BrBgElevated}"
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
@@ -2006,7 +1937,7 @@
                     </Border>
                 </Grid>
 
-                <Grid Name="BdConfirmFolderCleanup" Grid.ColumnSpan="3" Background="#80000000" IsVisible="False" ZIndex="21">
+                <Grid Name="BdConfirmFolderCleanup" Grid.ColumnSpan="3" Background="{StaticResource BrScrimMedium}" IsVisible="False" ZIndex="21">
                     <Border Background="{StaticResource BrBgElevated}"
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
@@ -2075,7 +2006,7 @@
                 </Grid>
 
                 <!-- FSR4 SWAP: CHOOSE WHICH PACKAGED FILES TO SWAP/COPY -->
-                <Grid Name="BdFsr4SwapSelection" Grid.ColumnSpan="3" Background="#80000000" IsVisible="False" ZIndex="22">
+                <Grid Name="BdFsr4SwapSelection" Grid.ColumnSpan="3" Background="{StaticResource BrScrimMedium}" IsVisible="False" ZIndex="22">
                     <Border Background="{StaticResource BrBgElevated}"
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
@@ -2128,7 +2059,7 @@
                 </Grid>
 
                 <!-- UNINSTALL CONFIRMATION MODAL -->
-                <Grid Name="BdConfirmUninstall" Grid.ColumnSpan="3" Background="#80000000" IsVisible="False" ZIndex="20">
+                <Grid Name="BdConfirmUninstall" Grid.ColumnSpan="3" Background="{StaticResource BrScrimMedium}" IsVisible="False" ZIndex="20">
                     <Border Background="{StaticResource BrBgElevated}"
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
@@ -2158,12 +2089,12 @@
                 </Grid>
 
                 <!-- COVER IMAGE MODAL -->
-                <Grid Name="BdCoverModal" Grid.ColumnSpan="3" Background="#A0000000" IsVisible="False" ZIndex="30">
+                <Grid Name="BdCoverModal" Grid.ColumnSpan="3" Background="{StaticResource BrScrimStrong}" IsVisible="False" ZIndex="30">
                     <Border Background="{StaticResource BrBgElevated}"
                             BorderBrush="{StaticResource BrBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="{StaticResource RadiusLarge}"
-                            BoxShadow="0 8 32 0 #80000000"
+                            BoxShadow="{StaticResource BrShadowDialogSmall}"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Padding="24"
@@ -2242,7 +2173,7 @@
         <!-- Dim backdrop shown behind child dialogs -->
         <Border Name="DimOverlay"
                 CornerRadius="12"
-                Background="#A0000000"
+                Background="{StaticResource BrScrimStrong}"
                 IsVisible="False"
                 ZIndex="9999"/>
     </Panel>

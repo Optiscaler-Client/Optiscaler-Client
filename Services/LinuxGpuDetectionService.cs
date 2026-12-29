@@ -490,7 +490,17 @@ public class LinuxGpuDetectionService : IGpuDetectionService
         return "Unknown";
     }
 
-    private string? RunProcess(string fileName, string args, int timeoutMs, bool readAllLines = false)
+    /// <summary>
+    /// Task-based process helper used by the synchronous contract below and available to async
+    /// callers/tests. Reads both pipes concurrently while the process runs, enforces the same
+    /// timeout/kill/drain bounds as the old blocking implementation, and reports failures as null.
+    /// </summary>
+    internal static async Task<string?> RunProcessAsync(
+        string fileName,
+        string args,
+        int timeoutMs,
+        bool readAllLines = false,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -504,27 +514,78 @@ public class LinuxGpuDetectionService : IGpuDetectionService
             using var proc = Process.Start(psi);
             if (proc == null) return null;
 
-            // Read both streams asynchronously to avoid the classic read-before-exit deadlock
-            // when the process fills a pipe buffer.
-            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
-            var stderrTask = proc.StandardError.ReadToEndAsync();
+            // Start draining both streams before waiting to avoid the classic pipe-buffer deadlock
+            // when the child writes more than the OS pipe buffer.
+            var stdoutTask = proc.StandardOutput.ReadToEndAsync(cancellationToken);
+            var stderrTask = proc.StandardError.ReadToEndAsync(cancellationToken);
 
-            if (!proc.WaitForExit(timeoutMs))
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(Math.Max(0, timeoutMs));
+            try
+            {
+                await proc.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
             {
                 try { proc.Kill(entireProcessTree: true); } catch { }
-                proc.WaitForExit();
+                // Bounded wait: a grandchild holding the pipes must not hang GPU detection forever.
+                try
+                {
+                    await proc.WaitForExitAsync(CancellationToken.None)
+                        .WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None)
+                        .ConfigureAwait(false);
+                }
+                catch { }
+                try
+                {
+                    await Task.WhenAll(
+                        stdoutTask.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None),
+                        stderrTask.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None)).ConfigureAwait(false);
+                }
+                catch { }
                 return null;
             }
 
-            _ = stderrTask; // drained; value intentionally unused
-            var output = stdoutTask.GetAwaiter().GetResult();
-            return readAllLines ? output : output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            // Bounded stream drain too: WaitForExit can return while a child still holds stdout.
+            var output = await DrainWithTimeoutAsync(stdoutTask, TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            if (output is null)
+                return null;
+
+            // stderr content is intentionally unused, but observe it so a late failure is not unobserved.
+            try { await stderrTask.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); }
+            catch { }
+
+            return readAllLines
+                ? output
+                : output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
         }
         catch
         {
             return null;
         }
     }
+
+    private static async Task<string?> DrainWithTimeoutAsync(Task<string> readTask, TimeSpan timeout)
+    {
+        try
+        {
+            return await readTask.WaitAsync(timeout).ConfigureAwait(false);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private string? RunProcess(string fileName, string args, int timeoutMs, bool readAllLines = false)
+        => RunProcessAsync(fileName, args, timeoutMs, readAllLines).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Runs detection off the caller's thread. The synchronous <see cref="IGpuDetectionService"/>
+    /// contract stays intact; UI code that has an async context can await this instead.
+    /// </summary>
+    public virtual Task<GpuInfo[]> DetectGPUsAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(DetectGPUs, cancellationToken);
 
     public GpuInfo? GetPrimaryGPU() => GpuSelectionPolicy.SelectPrimary(DetectGPUs());
 

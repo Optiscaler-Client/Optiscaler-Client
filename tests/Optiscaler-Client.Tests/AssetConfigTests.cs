@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
 using System.Collections.Generic;
@@ -72,6 +59,23 @@ public class AssetConfigTests
             Assert.Equal(JsonValueKind.String, entry.Value.ValueKind);
             Assert.False(string.IsNullOrWhiteSpace(entry.Value.GetString()), $"{fileName}/{entry.Name} has a blank value");
         }
+    }
+
+    [Fact]
+    public void BundledConfigExclusionsMatchCanonicalDefaults()
+    {
+        using var doc = Load("config.json");
+        var configured = doc.RootElement.GetProperty("ScanExclusions").EnumerateArray()
+            .Select(e => (
+                Name: e.TryGetProperty("Name", out var n) ? n.GetString() ?? "" : "",
+                PathSegment: e.TryGetProperty("PathSegment", out var s) ? s.GetString() ?? "" : "",
+                PathRegex: e.TryGetProperty("PathRegex", out var r) ? r.GetString() ?? "" : ""))
+            .ToList();
+        var defaults = OptiscalerClient.Models.ScanExclusionDefaults.CreateDefaultList()
+            .Select(e => (Name: e.Name, PathSegment: e.PathSegment, PathRegex: e.PathRegex ?? ""))
+            .ToList();
+
+        Assert.Equal(defaults, configured);
     }
 
     [Fact]

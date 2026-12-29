@@ -1,31 +1,13 @@
 // Phase 3 presentation split: ManageGameWindow member group.
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
 using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
 
 using Avalonia.Layout;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Input;
-using Avalonia.VisualTree;
 
 
 namespace OptiscalerClient.Views
@@ -59,7 +41,7 @@ namespace OptiscalerClient.Views
             var componentService = AppServices.Components;
 
             // Load profiles (purely local/disk — always fast)
-            var profileService = new ProfileManagementService();
+            var profileService = AppServices.Profiles;
             var profiles = profileService.GetAllProfiles();
             var defaultProfileName = componentService.Config.DefaultProfileName;
             _defaultProfileName = !string.IsNullOrWhiteSpace(defaultProfileName)
@@ -76,15 +58,8 @@ namespace OptiscalerClient.Views
                 var cmbInjection = this.FindControl<ComboBox>("CmbInjectionMethod");
                 if (cmbInjection != null)
                 {
-                    for (int i = 0; i < cmbInjection.Items.Count; i++)
-                    {
-                        if ((cmbInjection.Items[i] as ComboBoxItem)?.Tag?.ToString() == defaultInjectionMethod)
-                        {
-                            cmbInjection.SelectedIndex = i;
-                            _injectionMethodPinnedByConfig = true;
-                            break;
-                        }
-                    }
+                    if (VersionComboHelper.SelectItemByTag(cmbInjection, defaultInjectionMethod))
+                        _injectionMethodPinnedByConfig = true;
                 }
             }
 
@@ -173,7 +148,7 @@ namespace OptiscalerClient.Views
             if (gridExperimentalZone != null) gridExperimentalZone.IsVisible = showExperimental;
             if (showExperimental)
                 PopulateRenodxComboBox(componentService);
-            _ = PopulateDlssgSm86Async(componentService);
+            SafeFireAndForget.Run(() => PopulateDlssgSm86Async(componentService), context: nameof(PopulateVersionSelectors));
 
             // "Setup NR" — on Linux this runs guentra/DLSS-NR-on-AMD-Linux (an unofficial third-party
             // fork) instead of danielblnc's own installer directly, since the mod's HIP-based GPU
@@ -271,7 +246,7 @@ namespace OptiscalerClient.Views
             // Linux: the mod combo is always live (it carries "None"), not only once a mode is chosen —
             // the mode cases above already fill it, "none" doesn't (and re-selecting an unchanged tag
             // fires nothing).
-            if (showExperimental && targetSetupNrTag == "none") _ = PopulateDlssNrDanielVersionComboAsync();
+            if (showExperimental && targetSetupNrTag == "none") SafeFireAndForget.Run(() => PopulateDlssNrDanielVersionComboAsync(), context: nameof(PopulateVersionSelectors));
 
             // This is the point where all five "hard" combos (OptiVersion/Extras/OptiPatcher/
             // NukemFG/Fakenvapi) have real selections for the first time — LoadVersionsAsync runs
@@ -385,15 +360,9 @@ namespace OptiscalerClient.Views
                       betaVersions.Contains(configDefault) == _optiShowingBeta);
             if (defaultInChannel)
             {
-                for (int i = 1; i < cmbOptiVersion.Items.Count; i++)
-                {
-                    if (cmbOptiVersion.Items[i] is ComboBoxItem ci &&
-                        string.Equals(ci.Tag?.ToString(), configDefault, StringComparison.OrdinalIgnoreCase))
-                    {
-                        selectedIndex = i;
-                        break;
-                    }
-                }
+                int foundIndex = VersionComboHelper.FindItemIndexByTag(
+                    cmbOptiVersion, configDefault, startIndex: 1, StringComparison.OrdinalIgnoreCase);
+                if (foundIndex >= 0) selectedIndex = foundIndex;
             }
 
             cmbOptiVersion.SelectedIndex = selectedIndex;
@@ -409,79 +378,55 @@ namespace OptiscalerClient.Views
         {
             var cmb = this.FindControl<ComboBox>("CmbOptiVersion");
             if (cmb == null) return;
-            for (int i = 0; i < cmb.Items.Count; i++)
-            {
-                if (cmb.Items[i] is ComboBoxItem item && string.Equals(item.Tag?.ToString(), version, StringComparison.OrdinalIgnoreCase))
-                {
-                    cmb.SelectedIndex = i;
-                    break;
-                }
-            }
+            VersionComboHelper.SelectItemByTag(cmb, version, comparison: StringComparison.OrdinalIgnoreCase);
         }
 
         private void UpdateOptiChannelButtons()
         {
-            var btnStable = this.FindControl<Button>("BtnOptiStable");
-            var btnBeta = this.FindControl<Button>("BtnOptiBeta");
-            var btnNightly = this.FindControl<Button>("BtnOptiNightly");
-            var btnCustom = this.FindControl<Button>("BtnOptiCustom");
-            if (btnStable == null || btnBeta == null || btnNightly == null) return;
-
-            void SetActive(Button b) { b.Classes.Remove("BtnSecondary"); b.Classes.Add("BtnPrimary"); }
-            void SetInactive(Button b) { b.Classes.Remove("BtnPrimary"); b.Classes.Add("BtnSecondary"); }
-
-            if (_optiShowingCustom)
-            {
-                SetInactive(btnStable);
-                SetInactive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetActive(btnCustom);
-            }
-            else if (_optiShowingNightly)
-            {
-                SetInactive(btnStable);
-                SetInactive(btnBeta);
-                SetActive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
-            else if (_optiShowingBeta)
-            {
-                SetInactive(btnStable);
-                SetActive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
-            else
-            {
-                SetActive(btnStable);
-                SetInactive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
+            VersionComboHelper.UpdateChannelButtons(
+                this.FindControl<Button>("BtnOptiStable"),
+                this.FindControl<Button>("BtnOptiBeta"),
+                this.FindControl<Button>("BtnOptiNightly"),
+                this.FindControl<Button>("BtnOptiCustom"),
+                _optiShowingCustom, _optiShowingNightly, _optiShowingBeta);
         }
 
         private async void BtnOptiStable_Click(object? sender, RoutedEventArgs e)
         {
-            if (!_optiShowingBeta && !_optiShowingNightly && !_optiShowingCustom) return;
-            _optiShowingBeta = false;
-            _optiShowingNightly = false;
-            _optiShowingCustom = false;
-            UpdateOptiChannelButtons();
-            if (_cachedComponentService != null)
-                PopulateOptiVersionCombo(_cachedComponentService);
-            await WarnIfMfgEnablerNeedsNightlyAsync();
+            try
+            {
+                if (!_optiShowingBeta && !_optiShowingNightly && !_optiShowingCustom) return;
+                _optiShowingBeta = false;
+                _optiShowingNightly = false;
+                _optiShowingCustom = false;
+                UpdateOptiChannelButtons();
+                if (_cachedComponentService != null)
+                    PopulateOptiVersionCombo(_cachedComponentService);
+                await WarnIfMfgEnablerNeedsNightlyAsync();
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnOptiStable_Click));
+            }
         }
 
         private async void BtnOptiBeta_Click(object? sender, RoutedEventArgs e)
         {
-            if (_optiShowingBeta) return;
-            _optiShowingBeta = true;
-            _optiShowingNightly = false;
-            _optiShowingCustom = false;
-            UpdateOptiChannelButtons();
-            if (_cachedComponentService != null)
-                PopulateOptiVersionCombo(_cachedComponentService);
-            await WarnIfMfgEnablerNeedsNightlyAsync();
+            try
+            {
+                if (_optiShowingBeta) return;
+                _optiShowingBeta = true;
+                _optiShowingNightly = false;
+                _optiShowingCustom = false;
+                UpdateOptiChannelButtons();
+                if (_cachedComponentService != null)
+                    PopulateOptiVersionCombo(_cachedComponentService);
+                await WarnIfMfgEnablerNeedsNightlyAsync();
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnOptiBeta_Click));
+            }
         }
 
         /// <summary>Warns when the user switches to an OptiScaler version that doesn't ship
@@ -645,15 +590,8 @@ namespace OptiscalerClient.Views
                 else
                 {
                     // Global preference exists (e.g. "v1.0.0"), find it in items
-                    for (int i = 1; i < cmb.Items.Count; i++)
-                    {
-                        var itemVer = (cmb.Items[i] as ComboBoxItem)?.Tag?.ToString();
-                        if (itemVer == globalDefault)
-                        {
-                            targetIndex = i;
-                            break;
-                        }
-                    }
+                    int foundIndex = VersionComboHelper.FindItemIndexByTag(cmb, globalDefault, startIndex: 1);
+                    if (foundIndex >= 0) targetIndex = foundIndex;
 
                     // If not found (e.g. it was an old version), fallback logic:
                     if (targetIndex == 0)
@@ -688,32 +626,10 @@ namespace OptiscalerClient.Views
 
         private void UpdateExtrasVariantButtons()
         {
-            var int8 = this.FindControl<Button>("BtnExtrasInt8");
-            var fp8 = this.FindControl<Button>("BtnExtrasFp8");
-            if (int8 == null || fp8 == null) return;
-
-            void SetActive(Button button)
-            {
-                button.Classes.Remove("BtnSecondary");
-                button.Classes.Add("BtnPrimary");
-            }
-
-            void SetInactive(Button button)
-            {
-                button.Classes.Remove("BtnPrimary");
-                button.Classes.Add("BtnSecondary");
-            }
-
-            if (_extrasVariant == Fsr4DllVariant.Int8)
-            {
-                SetActive(int8);
-                SetInactive(fp8);
-            }
-            else
-            {
-                SetInactive(int8);
-                SetActive(fp8);
-            }
+            VersionComboHelper.UpdateExtrasVariantButtons(
+                this.FindControl<Button>("BtnExtrasInt8"),
+                this.FindControl<Button>("BtnExtrasFp8"),
+                _extrasVariant);
         }
 
         private void BtnExtrasInt8_Click(object? sender, RoutedEventArgs e)
@@ -731,14 +647,6 @@ namespace OptiscalerClient.Views
             if (_cachedComponentService != null)
                 PopulateExtrasComboBox(_cachedComponentService);
         }
-
-        private static Border CreateFsr4VariantBadge(Fsr4DllVariant variant) => new()
-        {
-            CornerRadius = new CornerRadius(4),
-            Background = new SolidColorBrush(Color.Parse(variant == Fsr4DllVariant.Fp8 ? "#2563EB" : "#16A34A")),
-            Padding = new Thickness(5, 1),
-            Child = new TextBlock { Text = variant == Fsr4DllVariant.Fp8 ? "FP8" : "INT8", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center }
-        };
 
         /// <summary>
         /// Recomputes the Auto/Manual-Install vs. Auto/Manual-Swap-DLL button state whenever either
@@ -782,20 +690,6 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbOptiPatcherVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-
-            // Option 0: None (default — opt-in)
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-
-            var versions = componentService.OptiPatcherAvailableVersions;
-            foreach (var ver in versions)
-            {
-                var isLatest = ver == componentService.LatestOptiPatcherVersion;
-                cmb.Items.Add(BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-            }
-
-            int targetIndex = 0;
-
             // The wiki's Compatibility List flags this game as needing OptiPatcher — auto-select
             // the latest version instead of falling back to the user's saved global default.
             var latestVersion = componentService.LatestOptiPatcherVersion;
@@ -808,20 +702,16 @@ namespace OptiscalerClient.Views
             var wantsAutoLatest = patcherIsAuto && _compatEntry != null && _compatEntry.OptiPatcherSupported && !string.IsNullOrEmpty(latestVersion);
             var targetVersion = wantsAutoLatest ? latestVersion : configuredPatcherDefault;
 
-            if (!string.IsNullOrEmpty(targetVersion) && !targetVersion.Equals("none", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if (cmb.Items[i] is ComboBoxItem ci &&
-                        string.Equals(ci.Tag?.ToString(), targetVersion, StringComparison.OrdinalIgnoreCase))
-                    {
-                        targetIndex = i;
-                        break;
-                    }
-                }
-            }
-
-            cmb.SelectedIndex = targetIndex;
+            VersionComboHelper.PopulateOptiPatcherCombo(
+                cmb,
+                componentService.OptiPatcherAvailableVersions,
+                "None",
+                ver => BuildVersionItem(ver, isBeta: false, isLatest: ver == componentService.LatestOptiPatcherVersion),
+                includeAutoSentinel: false,
+                targetVersion: targetVersion,
+                fallbackIndex: 0,
+                searchStartIndex: 1,
+                comparison: StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -832,48 +722,19 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbNukemFGVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-
-            // Option 0: None (default — opt-in)
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-
             var versions = componentService.GetDownloadedNukemFGVersions();
-            foreach (var ver in versions)
-            {
-                cmb.Items.Add(new ComboBoxItem { Content = ver, Tag = ver });
-            }
-
-            // Last option: Manage versions...
-            cmb.Items.Add(ComboActionItemHelper.Build(this, "Manage versions…", "__manage__"));
-
-            // Pre-select configured default
             var savedNukemFG = componentService.Config.DefaultNukemFGVersion;
             if (savedNukemFG == ComponentManagementService.LatestAvailableTag)
                 savedNukemFG = versions.FirstOrDefault();
-            cmb.SelectedIndex = 0;
-            if (!string.IsNullOrEmpty(savedNukemFG) && !savedNukemFG.Equals("none", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == savedNukemFG)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
 
-            cmb.SelectionChanged += (s, e) =>
-            {
-                if (cmb.SelectedItem is ComboBoxItem item && item.Tag?.ToString() == "__manage__")
-                {
-                    // Reset selection to None
-                    cmb.SelectedIndex = 0;
-                    // Open CacheManagementWindow
-                    var cacheWindow = new CacheManagementWindow("nukemfg");
-                    cacheWindow.ShowDialog(this);
-                }
-            };
+            VersionComboHelper.PopulateNoneVersionsManageCombo(
+                this,
+                cmb,
+                versions,
+                "None",
+                savedNukemFG,
+                manageText: "Manage versions…",
+                manageSection: "nukemfg");
         }
 
         /// <summary>
@@ -885,47 +746,20 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbFakenvapiVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-
-            // Option 0: None (default — opt-in)
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-
             var versions = componentService.FakenvapiAvailableVersions;
-            foreach (var ver in versions)
-            {
-                var isLatest = ver == componentService.LatestFakenvapiVersion;
-                cmb.Items.Add(BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-            }
-
-            // Last option: Manage versions…
-            cmb.Items.Add(ComboActionItemHelper.Build(this, "Manage versions…", "__manage__"));
-
-            // Pre-select configured default
             var savedFakenvapi = componentService.Config.DefaultFakenvapiVersion;
             if (savedFakenvapi == ComponentManagementService.LatestAvailableTag)
                 savedFakenvapi = componentService.LatestFakenvapiVersion;
-            cmb.SelectedIndex = 0;
-            if (!string.IsNullOrEmpty(savedFakenvapi) && !savedFakenvapi.Equals("none", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == savedFakenvapi)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
 
-            cmb.SelectionChanged += (s, e) =>
-            {
-                if (cmb.SelectedItem is ComboBoxItem item && item.Tag?.ToString() == "__manage__")
-                {
-                    cmb.SelectedIndex = 0;
-                    var cacheWindow = new CacheManagementWindow("fakenvapi");
-                    cacheWindow.ShowDialog(this);
-                }
-            };
+            VersionComboHelper.PopulateNoneVersionsManageCombo(
+                this,
+                cmb,
+                versions,
+                "None",
+                savedFakenvapi,
+                buildVersionItem: ver => BuildVersionItem(ver, isBeta: false, isLatest: ver == componentService.LatestFakenvapiVersion),
+                manageText: "Manage versions…",
+                manageSection: "fakenvapi");
         }
     }
 }

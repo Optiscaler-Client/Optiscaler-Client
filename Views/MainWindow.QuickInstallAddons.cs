@@ -1,29 +1,11 @@
 // Phase 3 split: quick-install add-on helpers.
 using Avalonia.Media;
 using Avalonia.Threading;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
-using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 
 
@@ -77,7 +59,8 @@ namespace OptiscalerClient.Views
                     await new ConfirmDialog(
                         this,
                         GetResourceString("TxtWarning", "Warning"),
-                        $"FSR 4 Swap download/inject failed (OptiScaler was still installed):\n{ex.Message}",
+                        UserErrorFormatter.Format(GetResourceString("TxtQuickFsr4SwapErrorFormat",
+                            "FSR 4 Swap download/inject failed (OptiScaler was still installed):\n{0}"), ex),
                         isAlert: true
                     ).ShowDialog<bool>(this);
                 }
@@ -95,7 +78,7 @@ namespace OptiscalerClient.Views
             try
             {
                 if (patcherIsAuto &&
-                    new CompatibilityListService().TryGetForGame(selectedGame.Name, out var compatEntryForPatcher) &&
+                    _viewServices.CompatibilityList.TryGetForGame(selectedGame.Name, out var compatEntryForPatcher) &&
                     compatEntryForPatcher != null && compatEntryForPatcher.OptiPatcherSupported)
                 {
                     configuredPatcher = await _componentService.ResolveLatestOptiPatcherVersionAsync()
@@ -145,7 +128,8 @@ namespace OptiscalerClient.Views
                     await new ConfirmDialog(
                         this,
                         GetResourceString("TxtWarning", "Warning"),
-                        $"OptiPatcher download/inject failed (OptiScaler was still installed):\n{ex.Message}",
+                        UserErrorFormatter.Format(GetResourceString("TxtQuickOptiPatcherErrorFormat",
+                            "OptiPatcher download/inject failed (OptiScaler was still installed):\n{0}"), ex),
                         isAlert: true
                     ).ShowDialog<bool>(this);
                 }
@@ -186,7 +170,8 @@ namespace OptiscalerClient.Views
                     await new ConfirmDialog(
                         this,
                         GetResourceString("TxtWarning", "Warning"),
-                        $"XeSS MFG unlock plugin download/inject failed (OptiScaler was still installed):\n{ex.Message}",
+                        UserErrorFormatter.Format(GetResourceString("TxtQuickXeFgUnlockErrorFormat",
+                            "XeSS MFG unlock plugin download/inject failed (OptiScaler was still installed):\n{0}"), ex),
                         isAlert: true
                     ).ShowDialog<bool>(this);
                 }
@@ -239,7 +224,7 @@ namespace OptiscalerClient.Views
                 {
                     var bridgeGameDir = result.GameDir ?? AppServices.Installations.DetermineInstallDirectory(selectedGame) ?? selectedGame.InstallPath;
                     if (_platform.IsWindows())
-                        await new AmdNrBridgeService().EnsureAppliedAsync(selectedGame, bridgeGameDir);
+                        await _viewServices.AmdNrBridge.EnsureAppliedAsync(selectedGame, bridgeGameDir);
                     else
                         // Linux: no bridge — OptiScaler's ini values + Steam launch options.
                         await LinuxNrInstallHelper.FinishWithOptiScalerAsync(this, selectedGame, bridgeGameDir, result.InjectionMethod);
@@ -249,7 +234,7 @@ namespace OptiscalerClient.Views
                     DebugWindow.Log($"[QuickInstall] AMD-NR-bridge could not be applied: {ex.Message}");
                     await new ConfirmDialog(this, GetResourceString("TxtWarning", "Warning"),
                         string.Format(GetResourceString("TxtSetupNrBridgeApplyFailedFormat",
-                            "AMD-NR-bridge could not be applied: {0}\n\nOptiScaler itself was installed. Reinstall from Manage to try again."), ex.Message),
+                            "AMD-NR-bridge could not be applied: {0}\n\nOptiScaler itself was installed. Reinstall from Manage to try again."), UserErrorFormatter.Describe(ex)),
                         isAlert: true).ShowDialog<bool>(this);
                 }
             }
@@ -264,7 +249,7 @@ namespace OptiscalerClient.Views
             // Refresh UI
             RefreshGameLists();
 
-            _persistenceService.SaveGames(_games);
+            _persistenceService.SaveGames(_allGames);
 
             // Final toast: report what was installed
             var parts = new System.Collections.Generic.List<string> { $"OptiScaler {versionToInstall}" };
@@ -295,23 +280,33 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                if (sender is Button button && button.DataContext is Game game)
+                try
                 {
-                    var title = GetResourceString("TxtRemoveGameTitle", "Remove Game");
-                    var confirmFormat = GetResourceString("TxtRemoveGameConfirm", "Are you sure you want to remove '{0}' from the list?");
-                    var message = string.Format(confirmFormat, game.Name);
-
-                    var dialog = new ConfirmDialog(this, title, message, false);
-                    var result = await dialog.ShowDialog<bool>(this); // true if confirmed
-
-                    if (result)
+                    if (sender is Button button && button.DataContext is Game game)
                     {
-                        _games.Remove(game);
-                        _persistenceService.SaveGames(_games);
+                        var title = GetResourceString("TxtRemoveGameTitle", "Remove Game");
+                        var confirmFormat = GetResourceString("TxtRemoveGameConfirm", "Are you sure you want to remove '{0}' from the list?");
+                        var message = string.Format(confirmFormat, game.Name);
+
+                        var dialog = new ConfirmDialog(this, title, message, false);
+                        var result = await dialog.ShowDialog<bool>(this); // true if confirmed
+
+                        if (result)
+                        {
+                            _allGames.Remove(game);
+                            ApplyFilter(_txtSearch?.Text);
+                            _persistenceService.SaveGames(_allGames);
+                            RefreshGameLists();
+                            UpdateEmptyLibraryState();
+                        }
                     }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Remove game failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Remove game failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnRemoveGame_Click));
+            }
         }
 
         private async Task LoadGpuInfoAsync()
@@ -391,7 +386,7 @@ namespace OptiscalerClient.Views
                         _txtGpuInfo.Text = GetResourceString("TxtGpuFail", "⚠️ GPU detection failed");
                         _txtGpuInfo.Foreground = Brushes.Gray;
                         var format = GetResourceString("TxtGpuFailTipFormat", "Error detecting GPU: {0}");
-                        ToolTip.SetTip(_txtGpuInfo, string.Format(format, ex.Message));
+                        ToolTip.SetTip(_txtGpuInfo, string.Format(format, UserErrorFormatter.Describe(ex)));
                     }
                 });
             }
@@ -399,73 +394,74 @@ namespace OptiscalerClient.Views
 
         private void ReseedQuickInstallFrameGeneration(Game selectedGame)
         {
-// Re-seed from the configured default (cloned, so ApplyFrameGenerationSettings
-// below stamping AppliedAtUtc on it doesn't mutate the shared default object)
-// whenever this game's FG hasn't actually been applied yet — same AppliedAtUtc
-// check as ManageGameWindow.SetupFrameGenerationButton (IsOptiscalerInstalled is
-// always false here, we're in the install branch, so that half of that check is
-// implied). Without this, a game whose FrameGenerationSettings was ever touched
-// (e.g. just by opening Manage once) stayed frozen on that stale snapshot forever
-// and silently ignored any default configured afterward — Quick Install only
-// picked up a new default after Manage happened to be reopened for that game.
-var defaultFgSettings = _componentService.Config.DefaultFrameGenerationSettings;
-if ((selectedGame.FrameGenerationSettings == null || selectedGame.FrameGenerationSettings.AppliedAtUtc == null) && defaultFgSettings != null)
-{
-    selectedGame.FrameGenerationSettings = new GameFrameGenerationSettings
-    {
-        Route = defaultFgSettings.Route,
-        Output = defaultFgSettings.Output,
-        MultiFrameMode = defaultFgSettings.MultiFrameMode,
-        AdvancedMode = defaultFgSettings.AdvancedMode,
-        DynamicTargetFps = defaultFgSettings.DynamicTargetFps,
-        NvngxReplacement = defaultFgSettings.NvngxReplacement,
-        DlssEnablerVersion = defaultFgSettings.DlssEnablerVersion
-    };
-}
+            // Re-seed from the configured default (cloned, so ApplyFrameGenerationSettings
+            // below stamping AppliedAtUtc on it doesn't mutate the shared default object)
+            // whenever this game's FG hasn't actually been applied yet — same AppliedAtUtc
+            // check as ManageGameWindow.SetupFrameGenerationButton (IsOptiscalerInstalled is
+            // always false here, we're in the install branch, so that half of that check is
+            // implied). Without this, a game whose FrameGenerationSettings was ever touched
+            // (e.g. just by opening Manage once) stayed frozen on that stale snapshot forever
+            // and silently ignored any default configured afterward — Quick Install only
+            // picked up a new default after Manage happened to be reopened for that game.
+            var defaultFgSettings = _componentService.Config.DefaultFrameGenerationSettings;
+            if ((selectedGame.FrameGenerationSettings == null || selectedGame.FrameGenerationSettings.AppliedAtUtc == null) && defaultFgSettings != null)
+            {
+                selectedGame.FrameGenerationSettings = new GameFrameGenerationSettings
+                {
+                    Route = defaultFgSettings.Route,
+                    Output = defaultFgSettings.Output,
+                    MultiFrameMode = defaultFgSettings.MultiFrameMode,
+                    AdvancedMode = defaultFgSettings.AdvancedMode,
+                    DynamicTargetFps = defaultFgSettings.DynamicTargetFps,
+                    NvngxReplacement = defaultFgSettings.NvngxReplacement,
+                    DlssEnablerVersion = defaultFgSettings.DlssEnablerVersion
+                };
+            }
         }
 
         private async Task<string?> ResolveDlssEnablerCacheForQuickInstallAsync(Game selectedGame, bool mfgWithEnabler)
         {
-var quickInstallDlssEnablerCacheDir = string.Empty;
-if (mfgWithEnabler)
-{
-    var enablerVersion = selectedGame.FrameGenerationSettings!.DlssEnablerVersion;
-    if (string.IsNullOrEmpty(enablerVersion))
-    {
-        HideToast();
-        await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-            GetResourceString("TxtNoDlssEnablerVersionSelected", "No DLSS Enabler version selected. Configure Frame Generation for this game first."),
-            isAlert: true).ShowDialog<bool>(this);
-        return null;
-    }
+            var quickInstallDlssEnablerCacheDir = string.Empty;
+            if (mfgWithEnabler)
+            {
+                var enablerVersion = selectedGame.FrameGenerationSettings!.DlssEnablerVersion;
+                if (string.IsNullOrEmpty(enablerVersion))
+                {
+                    HideToast();
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        GetResourceString("TxtNoDlssEnablerVersionSelected", "No DLSS Enabler version selected. Configure Frame Generation for this game first."),
+                        isAlert: true).ShowDialog<bool>(this);
+                    return null;
+                }
 
-    if (ComponentManagementService.IsDlssEnablerMirrorTag(enablerVersion))
-    {
-        var mirrorVersion = ComponentManagementService.StripDlssEnablerMirrorTag(enablerVersion);
-        quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerMirrorCachePath(mirrorVersion);
-        if (!_componentService.IsDlssEnablerMirrorCached(mirrorVersion))
-        {
-            try
-            {
-                ShowToast($"Downloading DLSS Enabler v{mirrorVersion}...", showProgress: true, progressPercent: 0);
-                var dlssEnablerProgress = new Progress<double>(p =>
-                    UpdateToastProgress($"Downloading DLSS Enabler v{mirrorVersion}... {(int)p}%", p));
-                quickInstallDlssEnablerCacheDir = await _componentService.DownloadDlssEnablerMirrorAsync(mirrorVersion, dlssEnablerProgress);
+                if (ComponentManagementService.IsDlssEnablerMirrorTag(enablerVersion))
+                {
+                    var mirrorVersion = ComponentManagementService.StripDlssEnablerMirrorTag(enablerVersion);
+                    quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerMirrorCachePath(mirrorVersion);
+                    if (!_componentService.IsDlssEnablerMirrorCached(mirrorVersion))
+                    {
+                        try
+                        {
+                            ShowToast($"Downloading DLSS Enabler v{mirrorVersion}...", showProgress: true, progressPercent: 0);
+                            var dlssEnablerProgress = new Progress<double>(p =>
+                                UpdateToastProgress($"Downloading DLSS Enabler v{mirrorVersion}... {(int)p}%", p));
+                            quickInstallDlssEnablerCacheDir = await _componentService.DownloadDlssEnablerMirrorAsync(mirrorVersion, dlssEnablerProgress);
+                        }
+                        catch (Exception downloadEx)
+                        {
+                            HideToast();
+                            await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                                UserErrorFormatter.Describe(downloadEx), isAlert: true)
+                                .ShowDialog<bool>(this);
+                            return null;
+                        }
+                    }
+                }
+                else
+                {
+                    quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerCachePath(enablerVersion);
+                }
             }
-            catch (Exception downloadEx)
-            {
-                HideToast();
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), downloadEx.Message, isAlert: true)
-                    .ShowDialog<bool>(this);
-                return null;
-            }
-        }
-    }
-    else
-    {
-        quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerCachePath(enablerVersion);
-    }
-}
 
             return quickInstallDlssEnablerCacheDir;
         }

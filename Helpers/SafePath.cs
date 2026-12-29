@@ -1,21 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-using System;
-using System.IO;
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 namespace OptiscalerClient.Helpers;
 
@@ -61,12 +45,28 @@ public static class SafePath
     {
         if (string.IsNullOrWhiteSpace(relativePath))
             return false;
-        if (relativePath.Contains("../", StringComparison.Ordinal) ||
-            relativePath.Contains("..\\", StringComparison.Ordinal))
-            return false;
 
-        return TryResolveUnderRoot(
-            Path.Combine(Path.GetTempPath(), "optic-relative-path-probe"), relativePath, out _);
+        // Reject any "." / ".." segment lexically (both separators). Otherwise "sub/.." or "."
+        // resolves to the root directory itself and is accepted by the containment check, which
+        // would let a manifest point at the game folder itself.
+        foreach (var segment in relativePath.Split('/', '\\'))
+        {
+            if (segment is "." or "..")
+                return false;
+        }
+
+        try
+        {
+            PathContainment.ResolveUnderRoot(
+                Path.Combine(Path.GetTempPath(), "optic-relative-path-probe"),
+                relativePath,
+                allowRoot: false);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

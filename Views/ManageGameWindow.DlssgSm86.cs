@@ -1,25 +1,7 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -318,8 +300,8 @@ namespace OptiscalerClient.Views
                 {
                     var applied = await Task.Run(() => service.SetMaxGeneratedFrames(game, multiplier));
                     if (showToast)
-                        _ = ShowToastAsync(string.Format(GetResourceString("TxtDlssgSm86AppliedToast", "Max frame generation set to {0}."),
-                            DlssgSm86Multipliers.Label(applied.MaxGeneratedFrames)));
+                        SafeFireAndForget.Run(() => ShowToastAsync(string.Format(GetResourceString("TxtDlssgSm86AppliedToast", "Max frame generation set to {0}."),
+                            DlssgSm86Multipliers.Label(applied.MaxGeneratedFrames))), context: nameof(RunDlssgSm86InstallStepAsync));
                     return true;
                 }
 
@@ -335,11 +317,11 @@ namespace OptiscalerClient.Views
 
                 var result = await service.InstallAsync(game, build.Id, multiplier, progress, targetDirectory);
                 if (showToast)
-                    _ = ShowToastAsync(result.MultiplierClamped
+                    SafeFireAndForget.Run(() => ShowToastAsync(result.MultiplierClamped
                         ? string.Format(GetResourceString("TxtDlssgSm86ClampedToast",
                             "DLSS FG for RTX 20/30 installed. Runtime {0} supports up to {1}, so the maximum was lowered."),
                             build.Id, DlssgSm86Multipliers.Label(build.MaxGeneratedFrames))
-                        : GetResourceString("TxtDlssgSm86InstalledToast", "DLSS FG for RTX 20/30 installed."));
+                        : GetResourceString("TxtDlssgSm86InstalledToast", "DLSS FG for RTX 20/30 installed.")), context: nameof(RunDlssgSm86InstallStepAsync));
                 return true;
             }
             catch (DlssgSm86BlockedException ex)
@@ -364,7 +346,7 @@ namespace OptiscalerClient.Views
             finally
             {
                 if (bdProgress != null) bdProgress.IsVisible = false;
-                await PopulateDlssgSm86Async(_cachedComponentService ?? new ComponentManagementService());
+                await PopulateDlssgSm86Async(_cachedComponentService ?? AppServices.Components);
             }
         }
 
@@ -454,7 +436,7 @@ namespace OptiscalerClient.Views
             NeedsScan = true;
             UpdateStatus();
             LoadComponents();
-            _ = ShowToastAsync(GetResourceString("TxtDlssgSm86UninstalledToast", "DLSS FG for RTX 20/30 uninstalled."));
+            SafeFireAndForget.Run(() => ShowToastAsync(GetResourceString("TxtDlssgSm86UninstalledToast", "DLSS FG for RTX 20/30 uninstalled.")), context: nameof(UninstallDlssgSm86WithMainAsync));
             return false;
         }
 
@@ -501,7 +483,7 @@ namespace OptiscalerClient.Views
             }
             finally
             {
-                await PopulateDlssgSm86Async(_cachedComponentService ?? new ComponentManagementService());
+                await PopulateDlssgSm86Async(_cachedComponentService ?? AppServices.Components);
             }
         }
 

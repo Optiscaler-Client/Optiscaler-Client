@@ -1,6 +1,4 @@
-using Microsoft.Win32;
 using OptiscalerClient.Models;
-using System.IO;
 using System.Runtime.Versioning;
 
 namespace OptiscalerClient.Services;
@@ -28,21 +26,18 @@ public class BattleNetScanner : GameScannerBase
                 // Some Battle.net games might be "Battle.net" launcher itself
                 if (gameName == "Battle.net" || gameName == "Blizzard Battle.net App") continue;
 
-                if (!string.IsNullOrEmpty(gameName) && !string.IsNullOrEmpty(path) && Directory.Exists(path))
+                TryAddInstalledGame(games, new Game
                 {
-                    games.Add(new Game
-                    {
-                        AppId = entry.SubKeyName,
-                        Name = gameName.Replace(" (PTR)", ""),
-                        InstallPath = path,
-                        Platform = GamePlatform.BattleNet
-                    });
-                }
+                    AppId = entry.SubKeyName,
+                    Name = gameName?.Replace(" (PTR)", "") ?? string.Empty,
+                    InstallPath = path ?? string.Empty,
+                    Platform = GamePlatform.BattleNet
+                });
             }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[BattleNet] Error scanning registry: {ex.Message}");
+            AppLogger.Shared.Warn($"[BattleNet] Error scanning registry: {ex.Message}");
         }
 
         return games;

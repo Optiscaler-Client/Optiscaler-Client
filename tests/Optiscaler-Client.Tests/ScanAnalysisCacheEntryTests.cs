@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
 using OptiscalerClient.Helpers;
@@ -29,17 +16,30 @@ public class ScanAnalysisCacheEntryTests
         var stamp = new DateTime(2026, 12, 7, 10, 30, 0, DateTimeKind.Utc);
         var source = new Game
         {
-            DlssVersion = "3.7.10", DlssPath = "/game/nvngx_dlss.dll", DlssViaOptiscaler = true,
-            DlssFrameGenVersion = "3.7.10", DlssFrameGenPath = "/game/nvngx_dlssg.dll",
-            FsrVersion = "4.1.1", FsrPath = "/game/amd_fidelityfx_dx12.dll", FsrViaOptiscaler = true,
-            IsFsr4DllSwapped = true, Fsr4DllSwapTargetFileName = "amd_fidelityfx_dx12.dll",
+            DlssVersion = "3.7.10",
+            DlssPath = "/game/nvngx_dlss.dll",
+            DlssViaOptiscaler = true,
+            DlssFrameGenVersion = "3.7.10",
+            DlssFrameGenPath = "/game/nvngx_dlssg.dll",
+            FsrVersion = "4.1.1",
+            FsrPath = "/game/amd_fidelityfx_dx12.dll",
+            FsrViaOptiscaler = true,
+            IsFsr4DllSwapped = true,
+            Fsr4DllSwapTargetFileName = "amd_fidelityfx_dx12.dll",
             Fsr4ExtraVersion = "4.0.3",
-            XessVersion = "2.1.0", XessPath = "/game/libxess.dll", XessViaOptiscaler = true,
-            IsOptiscalerInstalled = true, OptiscalerVersion = "0.9.4",
-            IsHelixSRInstalled = true, HelixSRVersion = "HelixSR 1.0",
+            XessVersion = "2.1.0",
+            XessPath = "/game/libxess.dll",
+            XessViaOptiscaler = true,
+            IsOptiscalerInstalled = true,
+            OptiscalerVersion = "0.9.4",
+            IsHelixSRInstalled = true,
+            HelixSRVersion = "HelixSR 1.0",
             HasAntiCheat = true,
-            IsAmdNrBridgeInstalled = true, IsDlssNrOnAmdInstalled = true,
-            IsDlssgSm86Installed = true, DlssgSm86Version = "1.0.0", DlssgSm86Build = "1234"
+            IsAmdNrBridgeInstalled = true,
+            IsDlssNrOnAmdInstalled = true,
+            IsDlssgSm86Installed = true,
+            DlssgSm86Version = "1.0.0",
+            DlssgSm86Build = "1234"
         };
 
         var cached = ScanAnalysisCacheEntry.FromGame(source, stamp);
@@ -91,8 +91,10 @@ public class ScanAnalysisCacheEntryTests
         var cached = ScanAnalysisCacheEntry.FromGame(new Game(), DeterministicClock.Frozen().UtcNow);
         var game = new Game
         {
-            IsFsr4DllSwapped = true, IsAmdNrBridgeInstalled = true,
-            IsDlssNrOnAmdInstalled = true, IsDlssgSm86Installed = true
+            IsFsr4DllSwapped = true,
+            IsAmdNrBridgeInstalled = true,
+            IsDlssNrOnAmdInstalled = true,
+            IsDlssgSm86Installed = true
         };
 
         cached.ApplyTo(game);

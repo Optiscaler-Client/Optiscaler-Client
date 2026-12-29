@@ -5,14 +5,8 @@ namespace OptiscalerClient.Tests;
 
 public class GpuSelectionPolicyTests
 {
-    private const ulong GiB = 1024UL * 1024 * 1024;
-
-    private static GpuInfo Gpu(GpuVendor vendor, string name, double memoryGb = 0) => new()
-    {
-        Vendor = vendor,
-        Name = name,
-        VideoMemoryBytes = (ulong)(memoryGb * GiB)
-    };
+    private static GpuInfo Gpu(GpuVendor vendor, string name, double memoryGb = 0)
+        => TestModelFactories.Gpu(vendor, name, memoryGb);
 
     [Fact]
     public void SelectPrimary_ReturnsFirstGpuOrNull()

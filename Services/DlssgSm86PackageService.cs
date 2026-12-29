@@ -1,29 +1,10 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 
@@ -75,19 +56,16 @@ namespace OptiscalerClient.Services
 
         private static DlssgSm86PackageManifest? LoadManifest()
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "assets", "configs", ManifestFileName);
             try
             {
-                Stream stream = File.Exists(path)
-                    ? File.OpenRead(path)
-                    : Avalonia.Platform.AssetLoader.Open(new Uri($"avares://OptiscalerClient/assets/configs/{ManifestFileName}"));
-                using (stream)
-                {
-                    var manifest = JsonSerializer.Deserialize(stream, DlssgSm86JsonContext.Default.DlssgSm86PackageManifest);
-                    if (manifest == null || manifest.Builds.Count == 0 || string.IsNullOrEmpty(manifest.Commit))
-                        return null;
-                    return manifest;
-                }
+                // Trust only the compiled Avalonia resource, never a loose file beside the
+                // executable that a writable install folder could replace.
+                using var stream = Avalonia.Platform.AssetLoader.Open(
+                    new Uri($"avares://OptiscalerClient/assets/configs/{ManifestFileName}"));
+                var manifest = JsonSerializer.Deserialize(stream, DlssgSm86JsonContext.Default.DlssgSm86PackageManifest);
+                if (manifest == null || manifest.Builds.Count == 0 || string.IsNullOrEmpty(manifest.Commit))
+                    return null;
+                return manifest;
             }
             catch (Exception ex)
             {

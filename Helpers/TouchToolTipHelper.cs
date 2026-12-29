@@ -15,7 +15,8 @@ namespace OptiscalerClient.Helpers;
 /// </summary>
 public static class TouchToolTipHelper
 {
-    private static Control? _openTarget;
+    // Weak so a tooltip left open when its window closes doesn't pin the whole visual tree.
+    private static WeakReference<Control>? _openTarget;
     private static bool _registered;
 
     /// <summary>Class handler on TopLevel: sees every bubbled tap in every window.</summary>
@@ -33,9 +34,16 @@ public static class TouchToolTipHelper
 
         var target = FindToolTipTarget(e.Source as Visual);
 
-        if (_openTarget != null && _openTarget != target)
+        if (_openTarget != null && _openTarget.TryGetTarget(out var previous))
         {
-            ToolTip.SetIsOpen(_openTarget, false);
+            if (!ReferenceEquals(previous, target))
+            {
+                ToolTip.SetIsOpen(previous, false);
+                _openTarget = null;
+            }
+        }
+        else
+        {
             _openTarget = null;
         }
 
@@ -43,7 +51,7 @@ public static class TouchToolTipHelper
 
         var open = !ToolTip.GetIsOpen(target);
         ToolTip.SetIsOpen(target, open);
-        _openTarget = open ? target : null;
+        _openTarget = open ? new WeakReference<Control>(target) : null;
     }
 
     private static Control? FindToolTipTarget(Visual? visual)

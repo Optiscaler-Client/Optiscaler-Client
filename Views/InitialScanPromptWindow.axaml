@@ -19,35 +19,14 @@
         </Style>
 
         <!-- Make interactive borders focusable and highlight them natively when focused -->
-        <Style Selector="Border.InteractiveOption">
-            <Setter Property="Focusable" Value="True"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
-                    <BrushTransition Property="Background" Duration="0:0:0.15"/>
-                </Transitions>
-            </Setter>
-        </Style>
 
-        <!-- Use CardOption for items that should have a background even when not focused -->
-        <Style Selector="Border.CardOption">
-            <Setter Property="Background" Value="{StaticResource BrBgCard}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrBorderSubtle}"/>
-        </Style>
 
-        <Style Selector="Border.InteractiveOption:focus">
-            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-        </Style>
     </Window.Styles>
 
     <Panel Margin="16" Name="RootPanel" Opacity="0">
         <Border CornerRadius="12"
                 Background="{StaticResource BrBgBase}"
-                BoxShadow="0 10 30 0 #A0000000">
+                BoxShadow="{StaticResource BrShadowDialog}">
             <Grid>
                 <Border CornerRadius="12"
                         BorderBrush="{StaticResource BrBorderSubtle}"
@@ -195,8 +174,8 @@
                                                            TextWrapping="Wrap"
                                                            FontSize="{StaticResource FontSizeCaption}"
                                                            Margin="0,2,0,0"/>
-                                                <Border Background="#1AF59E0B"
-                                                        BorderBrush="#40F59E0B"
+                                                <Border Background="{StaticResource BrAmberSoft}"
+                                                        BorderBrush="{StaticResource BrAmberBorder}"
                                                         BorderThickness="1"
                                                         CornerRadius="6"
                                                         Padding="10,7">
@@ -204,11 +183,11 @@
                                                         <TextBlock Grid.Column="0" Text="&#xE7BA;"
                                                                    FontFamily="{StaticResource FontIcons}"
                                                                    FontSize="13"
-                                                                   Foreground="#F59E0B"
+                                                                   Foreground="{StaticResource BrAmber}"
                                                                    VerticalAlignment="Top"
                                                                    Margin="0,1,8,0"/>
                                                         <TextBlock Grid.Column="1" Text="{DynamicResource TxtFilterSkipWarning}"
-                                                                   Foreground="#F59E0B"
+                                                                   Foreground="{StaticResource BrAmber}"
                                                                    TextWrapping="Wrap"
                                                                    FontSize="{StaticResource FontSizeCaption}"/>
                                                     </Grid>
@@ -304,6 +283,13 @@
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Grid.Column="0" Text="Lutris" VerticalAlignment="Center" Foreground="{StaticResource BrTextPrimary}"/>
                                                 <ToggleSwitch Grid.Column="1" Name="TglLutris" OnContent="" OffContent="" IsChecked="True" Focusable="False"/>
+                                            </Grid>
+                                        </Border>
+                                        <!-- itch.io (Windows, Linux and Flatpak) -->
+                                        <Border Name="GridItch" Classes="InteractiveOption" CornerRadius="6" Padding="8,4" Margin="-8,0">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="itch.io" VerticalAlignment="Center" Foreground="{StaticResource BrTextPrimary}"/>
+                                                <ToggleSwitch Grid.Column="1" Name="TglItch" OnContent="" OffContent="" IsChecked="True" Focusable="False"/>
                                             </Grid>
                                         </Border>
                                     </StackPanel>

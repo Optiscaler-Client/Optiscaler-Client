@@ -1,21 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Collections.Generic;
-using System.IO;
 using System.Text.Json;
 
 namespace OptiscalerClient.Helpers;
@@ -107,11 +92,15 @@ public static class Eglv2ManifestHelper
 
             foreach (var entry in items.EnumerateObject())
             {
+                if (entry.Value.ValueKind != JsonValueKind.Object) continue;
                 if (entry.Value.TryGetProperty("item", out var item) && GetString(item, "title") is { } title)
                     titles.TryAdd(entry.Name, title);
             }
         }
-        catch (JsonException) { /* one broken cache file must not hide the other caches */ }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            /* one broken cache file must not hide the other caches */
+        }
 
         return titles;
     }

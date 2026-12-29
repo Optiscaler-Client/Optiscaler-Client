@@ -1,22 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OptiscalerClient.Models;
@@ -95,14 +79,19 @@ public static class HeroicLibraryHelper
             if (entry.IsDlc || !string.Equals(entry.OsPlatform, "windows", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var name = entry.Title ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(entry.InstallPath));
+            var installPath = entry.InstallPath ?? string.Empty;
+            var name = !string.IsNullOrWhiteSpace(entry.Title)
+                ? entry.Title
+                : string.IsNullOrEmpty(installPath)
+                    ? null
+                    : Path.GetFileName(Path.TrimEndingDirectorySeparator(installPath));
             if (string.IsNullOrEmpty(name)) continue;
 
             games.Add(new Game
             {
-                AppId = entry.AppId,
+                AppId = entry.AppId ?? string.Empty,
                 Name = name,
-                InstallPath = entry.InstallPath,
+                InstallPath = installPath,
                 Platform = entry.Platform
             });
         }

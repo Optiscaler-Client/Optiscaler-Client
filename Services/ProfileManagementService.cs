@@ -1,9 +1,5 @@
-using System;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 
@@ -67,7 +63,8 @@ namespace OptiscalerClient.Services
             {
                 if (!forceRefresh && (DateTime.Now - _lastCacheTime).TotalSeconds < 5 && _cachedProfiles.Count > 0)
                 {
-                    return _cachedProfiles;
+                    // Copy the list so callers mutating it can't corrupt the shared cache.
+                    return new List<OptiScalerProfile>(_cachedProfiles);
                 }
 
                 var profiles = new List<OptiScalerProfile>();
@@ -378,8 +375,5 @@ namespace OptiscalerClient.Services
             var sanitized = string.Join("_", fileName.Split(invalid, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.');
             return sanitized;
         }
-
-        public string GetProfilesDirectory() => _profilesDir;
-        public string GetCustomProfilesDirectory() => _customProfilesDir;
     }
 }

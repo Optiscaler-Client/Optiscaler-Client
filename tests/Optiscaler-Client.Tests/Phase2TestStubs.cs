@@ -6,25 +6,6 @@ using System.IO;
 using System.Text.Json;
 using OptiscalerClient.Models;
 
-namespace OptiscalerClient.Models
-{
-    public sealed class UiState
-    {
-        public double WindowWidth { get; set; } = 1200;
-        public double WindowHeight { get; set; } = 720;
-        public bool WindowMaximized { get; set; } = false;
-        public double WindowLeft { get; set; } = double.NaN;
-        public double WindowTop { get; set; } = double.NaN;
-        public bool HideGamesWithoutUpscaler { get; set; } = false;
-        public bool ShowOnlyInstalled { get; set; } = false;
-        public bool ShowOnlyFavorites { get; set; } = false;
-        public string? DefaultGpuId { get; set; } = null;
-        public bool HasShownInitialScanPrompt { get; set; } = false;
-        public bool HasCompletedInitialScan { get; set; } = false;
-        public List<string> ScanDriveRoots { get; set; } = new();
-    }
-}
-
 namespace OptiscalerClient.Services
 {
     public interface IConfigStore

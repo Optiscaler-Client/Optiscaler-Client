@@ -27,14 +27,14 @@ public sealed class GameAnalyzerFsrDetectionTests : IDisposable
     private static readonly Lazy<(string LowPath, string LowVersion, string HighPath, string HighVersion)> VersionedDlls =
         new(PickVersionedDlls);
 
+    private readonly TempDirectoryFixture _fixture = new("fsr-detect");
     private readonly string _gameDir;
     private readonly string _lowVersion;
     private readonly string _highVersion;
 
     public GameAnalyzerFsrDetectionTests()
     {
-        _gameDir = Path.Combine(Path.GetTempPath(), $"FsrDetectTest_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_gameDir);
+        _gameDir = _fixture.NewDir("game");
         _lowVersion = VersionedDlls.Value.LowVersion;
         _highVersion = VersionedDlls.Value.HighVersion;
     }
@@ -42,8 +42,7 @@ public sealed class GameAnalyzerFsrDetectionTests : IDisposable
     public void Dispose()
     {
         GameAnalyzerService.InvalidateCacheForPath(_gameDir);
-        if (Directory.Exists(_gameDir))
-            Directory.Delete(_gameDir, recursive: true);
+        _fixture.Dispose();
     }
 
     /// <summary>

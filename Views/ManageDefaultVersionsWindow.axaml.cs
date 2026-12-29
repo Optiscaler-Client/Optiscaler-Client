@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -14,9 +11,10 @@ using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Views
 {
-    public partial class ManageDefaultVersionsWindow : Window, IGamepadInputHost
+    public partial class ManageDefaultVersionsWindow : DialogWindowBase, IGamepadInputHost
     {
         private readonly IPlatformCapabilities _platform = PlatformServiceFactory.CreatePlatformCapabilities();
+        private IViewServices _viewServices = AppViewServices.Default;
         private readonly ComponentManagementService _componentService;
         private readonly IGpuDetectionService? _gpuService;
         private bool _optiDefaultShowingBeta;
@@ -29,58 +27,33 @@ namespace OptiscalerClient.Views
         private GameFrameGenerationSettings? _defaultFrameGenerationSettings;
         private bool _fsr4SwapAskEveryTime = true;
         private List<string> _fsr4SwapDefaultFileKeys = new();
-        private GamepadDialogNavigationHelper? _gamepadHelper;
-        private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
-        private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
-        private readonly AmdNrBridgeService _amdNrBridgeService = new();
+        private DlssNrOnAmdService? _dlssNrServiceInstance;
+        private DlssNrOnAmdService _dlssNrService => _dlssNrServiceInstance ??= _viewServices.CreateDlssNrService();
+        private DlssNrLinuxWrapperService _dlssNrLinuxWrapperService => _viewServices.DlssNrLinuxWrapper;
+        private AmdNrBridgeService _amdNrBridgeService => _viewServices.AmdNrBridge;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public ManageDefaultVersionsWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
-            _componentService = new ComponentManagementService();
+            InitializeDialogBehavior();
+            _componentService = _viewServices.Components;
         }
 
-        public ManageDefaultVersionsWindow(Window owner, ComponentManagementService componentService)
+        public ManageDefaultVersionsWindow(
+            Window owner,
+            ComponentManagementService componentService,
+            IViewServices? viewServices = null)
         {
+            if (viewServices != null) _viewServices = viewServices;
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior(owner);
             _componentService = componentService;
 
             _gpuService = PlatformServiceFactory.CreateGpuDetectionService();
 
-            WindowScreenFitHelper.FitToScreen(this);
-
-            this.Opacity = 0;
-
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-            {
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-            }
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, this.FindControl<ScrollViewer>("MainScrollViewer"));
-                }
-            };
-
-            this.Closed += (s, e) =>
-            {
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+            InitializeDialogPresentation(fitToScreen: true);
 
             LoadCurrentSettings();
         }
@@ -203,16 +176,7 @@ namespace OptiscalerClient.Views
             {
                 var saved = _componentService.Config.DefaultOptiScalerVersion;
                 if (!string.IsNullOrEmpty(saved))
-                {
-                    for (int i = 1; i < cmb.Items.Count; i++)
-                    {
-                        if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                        {
-                            cmb.SelectedIndex = i;
-                            break;
-                        }
-                    }
-                }
+                    VersionComboHelper.SelectItemByTag(cmb, saved, startIndex: 1);
             }
 
             UpdateFakenvapiNukemFGLockState();
@@ -260,43 +224,12 @@ namespace OptiscalerClient.Views
 
         private void UpdateOptiDefaultChannelButtons()
         {
-            var btnStable = this.FindControl<Button>("BtnOptiDefaultStable");
-            var btnBeta = this.FindControl<Button>("BtnOptiDefaultBeta");
-            var btnNightly = this.FindControl<Button>("BtnOptiDefaultNightly");
-            var btnCustom = this.FindControl<Button>("BtnOptiDefaultCustom");
-            if (btnStable == null || btnBeta == null || btnNightly == null) return;
-
-            void SetActive(Button b) { b.Classes.Remove("BtnSecondary"); b.Classes.Add("BtnPrimary"); }
-            void SetInactive(Button b) { b.Classes.Remove("BtnPrimary"); b.Classes.Add("BtnSecondary"); }
-
-            if (_optiDefaultShowingCustom)
-            {
-                SetInactive(btnStable);
-                SetInactive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetActive(btnCustom);
-            }
-            else if (_optiDefaultShowingNightly)
-            {
-                SetInactive(btnStable);
-                SetInactive(btnBeta);
-                SetActive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
-            else if (_optiDefaultShowingBeta)
-            {
-                SetInactive(btnStable);
-                SetActive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
-            else
-            {
-                SetActive(btnStable);
-                SetInactive(btnBeta);
-                SetInactive(btnNightly);
-                if (btnCustom != null) SetInactive(btnCustom);
-            }
+            VersionComboHelper.UpdateChannelButtons(
+                this.FindControl<Button>("BtnOptiDefaultStable"),
+                this.FindControl<Button>("BtnOptiDefaultBeta"),
+                this.FindControl<Button>("BtnOptiDefaultNightly"),
+                this.FindControl<Button>("BtnOptiDefaultCustom"),
+                _optiDefaultShowingCustom, _optiDefaultShowingNightly, _optiDefaultShowingBeta);
         }
 
         private void CmbDefaultOptiScalerVersion_SelectionChanged(object? sender, Avalonia.Controls.SelectionChangedEventArgs e)
@@ -404,14 +337,8 @@ namespace OptiscalerClient.Views
 
             if (!string.IsNullOrEmpty(saved) && !saved.Equals("none", StringComparison.OrdinalIgnoreCase))
             {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        targetIndex = i;
-                        break;
-                    }
-                }
+                int foundIndex = VersionComboHelper.FindItemIndexByTag(cmb, saved, startIndex: 1);
+                if (foundIndex >= 0) targetIndex = foundIndex;
             }
             else if (!string.IsNullOrEmpty(saved))
             {
@@ -432,7 +359,7 @@ namespace OptiscalerClient.Views
                     }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine($"[ManageDefaultVersions] GPU detection failed: {ex.Message}");
+                        AppLogger.Shared.Warn($"[ManageDefaultVersions] GPU detection failed: {ex.Message}");
                     }
                 }
 
@@ -449,23 +376,10 @@ namespace OptiscalerClient.Views
 
         private void UpdateExtrasDefaultVariantButtons()
         {
-            var int8 = this.FindControl<Button>("BtnExtrasDefaultInt8");
-            var fp8 = this.FindControl<Button>("BtnExtrasDefaultFp8");
-            if (int8 == null || fp8 == null) return;
-
-            void SetActive(Button b) { b.Classes.Remove("BtnSecondary"); b.Classes.Add("BtnPrimary"); }
-            void SetInactive(Button b) { b.Classes.Remove("BtnPrimary"); b.Classes.Add("BtnSecondary"); }
-
-            if (_extrasDefaultVariant == Fsr4DllVariant.Int8)
-            {
-                SetActive(int8);
-                SetInactive(fp8);
-            }
-            else
-            {
-                SetInactive(int8);
-                SetActive(fp8);
-            }
+            VersionComboHelper.UpdateExtrasVariantButtons(
+                this.FindControl<Button>("BtnExtrasDefaultInt8"),
+                this.FindControl<Button>("BtnExtrasDefaultFp8"),
+                _extrasDefaultVariant);
         }
 
         private void BtnExtrasDefaultInt8_Click(object? sender, RoutedEventArgs e)
@@ -489,43 +403,24 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbDefaultOptiPatcherVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-
             // "Auto" reproduces the existing per-game behavior (ManageGameWindow / Quick Install):
             // installs the latest OptiPatcher version when the compatibility list flags a game as
             // needing it. Pinning a specific version here (or "None") now overrides that instead of
             // always being ignored.
-            cmb.Items.Add(new ComboBoxItem { Content = "Auto", Tag = "auto", Classes = { "SentinelOption" } });
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-
-            var versions = _componentService.OptiPatcherAvailableVersions;
-            if (versions.Count == 0)
-            {
-                cmb.SelectedIndex = 0;
-                return;
-            }
-
-            foreach (var ver in versions)
-            {
-                bool isLatest = ver == _componentService.LatestOptiPatcherVersion;
-                cmb.Items.Add(ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-            }
-
             // Restore saved: null/empty → "Auto" (default), "none" → never install, else a pinned version.
             var saved = _componentService.Config.DefaultOptiPatcherVersion;
-            cmb.SelectedIndex = 0; // Auto
-            if (!string.IsNullOrEmpty(saved) && !saved.Equals("auto", StringComparison.OrdinalIgnoreCase))
-            {
-                cmb.SelectedIndex = 1; // None, unless a pinned version is found below
-                for (int i = 2; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            bool restoreNone = !string.IsNullOrEmpty(saved) && !saved.Equals("auto", StringComparison.OrdinalIgnoreCase);
+
+            VersionComboHelper.PopulateOptiPatcherCombo(
+                cmb,
+                _componentService.OptiPatcherAvailableVersions,
+                "None",
+                ver => ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: ver == _componentService.LatestOptiPatcherVersion),
+                includeAutoSentinel: true,
+                targetVersion: restoreNone ? saved : null,
+                fallbackIndex: restoreNone ? 1 : 0,
+                searchStartIndex: 2,
+                comparison: StringComparison.Ordinal);
         }
 
         // ── Fakenvapi ───────────────────────────────────────────────────────
@@ -535,29 +430,15 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbDefaultFakenvapiVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-            cmb.Items.Add(new ComboBoxItem { Content = "Latest version available", Tag = ComponentManagementService.LatestAvailableTag, Classes = { "SentinelOption" } });
-
-            foreach (var ver in _componentService.FakenvapiAvailableVersions)
-            {
-                var isLatest = ver == _componentService.LatestFakenvapiVersion;
-                cmb.Items.Add(ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: isLatest));
-            }
-
-            var saved = _componentService.Config.DefaultFakenvapiVersion;
-            cmb.SelectedIndex = 0;
-            if (!string.IsNullOrEmpty(saved) && !saved.Equals("none", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            VersionComboHelper.PopulateNoneVersionsManageCombo(
+                this,
+                cmb,
+                _componentService.FakenvapiAvailableVersions,
+                "None",
+                _componentService.Config.DefaultFakenvapiVersion,
+                buildVersionItem: ver => ManageGameWindow.BuildVersionItem(ver, isBeta: false, isLatest: ver == _componentService.LatestFakenvapiVersion),
+                includeLatestSentinel: true,
+                latestSentinelText: "Latest version available");
         }
 
         // ── NukemFG ─────────────────────────────────────────────────────────
@@ -567,28 +448,14 @@ namespace OptiscalerClient.Views
             var cmb = this.FindControl<ComboBox>("CmbDefaultNukemFGVersion");
             if (cmb == null) return;
 
-            cmb.Items.Clear();
-            cmb.Items.Add(new ComboBoxItem { Content = "None", Tag = "none", Classes = { "SentinelOption" } });
-            cmb.Items.Add(new ComboBoxItem { Content = "Latest version available", Tag = ComponentManagementService.LatestAvailableTag, Classes = { "SentinelOption" } });
-
-            foreach (var ver in _componentService.GetDownloadedNukemFGVersions())
-            {
-                cmb.Items.Add(new ComboBoxItem { Content = ver, Tag = ver });
-            }
-
-            var saved = _componentService.Config.DefaultNukemFGVersion;
-            cmb.SelectedIndex = 0;
-            if (!string.IsNullOrEmpty(saved) && !saved.Equals("none", StringComparison.OrdinalIgnoreCase))
-            {
-                for (int i = 1; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            VersionComboHelper.PopulateNoneVersionsManageCombo(
+                this,
+                cmb,
+                _componentService.GetDownloadedNukemFGVersions(),
+                "None",
+                _componentService.Config.DefaultNukemFGVersion,
+                includeLatestSentinel: true,
+                latestSentinelText: "Latest version available");
         }
 
         // ── Injection Method ────────────────────────────────────────────────
@@ -601,16 +468,7 @@ namespace OptiscalerClient.Views
             var saved = _componentService.Config.DefaultInjectionMethod;
             cmb.SelectedIndex = 0; // Auto
             if (!string.IsNullOrEmpty(saved))
-            {
-                for (int i = 0; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+                VersionComboHelper.SelectItemByTag(cmb, saved);
         }
 
         // ── Spoofing (Dxgi + StreamlineSpoofing + VulkanExtensionSpoofing) ────
@@ -623,16 +481,7 @@ namespace OptiscalerClient.Views
             var saved = _componentService.Config.DefaultDxgiSpoofing;
             cmb.SelectedIndex = 0; // Auto
             if (!string.IsNullOrEmpty(saved))
-            {
-                for (int i = 0; i < cmb.Items.Count; i++)
-                {
-                    if ((cmb.Items[i] as ComboBoxItem)?.Tag?.ToString() == saved)
-                    {
-                        cmb.SelectedIndex = i;
-                        break;
-                    }
-                }
-            }
+                VersionComboHelper.SelectItemByTag(cmb, saved);
         }
 
         // ── RenoDX default ───────────────────────────────────────────────────
@@ -703,7 +552,7 @@ namespace OptiscalerClient.Views
                         "danielblnc's DLSS Neural Rendering mod for AMD GPUs, installed through bulacha3's Linux fork. Pick a version to install it together with the OptiScaler version selected above; set OptiScaler to \"None\" to install only the mod. \"None\" here removes the mod."));
             SetDefaultOptionsLocked(false);
             SetDefaultAmdNrBridgePanelVisible(false);
-            if (showDlssNr) _ = PopulateDefaultDlssNrDanielVersionComboAsync();
+            if (showDlssNr) SafeFireAndForget.Run(() => PopulateDefaultDlssNrDanielVersionComboAsync(), context: nameof(PopulateDefaultDlssNrOnAmdModeCombo));
         }
 
         private void CmbDefaultDlssNrOnAmdMode_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -753,9 +602,9 @@ namespace OptiscalerClient.Views
                 return;
             }
 
-            _ = PopulateDefaultDlssNrDanielVersionComboAsync();
+            SafeFireAndForget.Run(() => PopulateDefaultDlssNrDanielVersionComboAsync(), context: nameof(ApplyDlssNrOnAmdModeSelection));
             if (mode == AmdNrBridgeService.BridgeMode)
-                _ = PopulateDefaultAmdNrBridgeVersionComboAsync();
+                SafeFireAndForget.Run(() => PopulateDefaultAmdNrBridgeVersionComboAsync(), context: nameof(ApplyDlssNrOnAmdModeSelection));
         }
 
         /// <summary>Populates CmbDefaultDlssNrDanielVersion from danielblnc's own releases — same
@@ -890,7 +739,7 @@ namespace OptiscalerClient.Views
 
             cmb.Items.Clear();
 
-            var profileService = new ProfileManagementService();
+            var profileService = AppServices.Profiles;
             var profiles = profileService.GetAllProfiles()
                 .OrderByDescending(p => p.Name == OptiScalerProfile.BuiltInDefaultName)
                 .ToList();
@@ -970,15 +819,22 @@ namespace OptiscalerClient.Views
 
         private async void CmbDefaultUpscalingQuality_SelectionChanged(object? sender, Avalonia.Controls.SelectionChangedEventArgs e)
         {
-            if (_isUpdatingDefaultUpscalingQuality || sender is not ComboBox combo
-                || combo.SelectedItem is not ComboBoxItem item
-                || item.Tag is not UpscalingQualityPreset selected)
-                return;
-
-            if (selected == UpscalingQualityPreset.Custom)
+            try
             {
-                _defaultQualityCustomHandledForOpen = true;
-                await HandleCustomUpscalingQualitySelectionAsync();
+                if (_isUpdatingDefaultUpscalingQuality || sender is not ComboBox combo
+                    || combo.SelectedItem is not ComboBoxItem item
+                    || item.Tag is not UpscalingQualityPreset selected)
+                    return;
+
+                if (selected == UpscalingQualityPreset.Custom)
+                {
+                    _defaultQualityCustomHandledForOpen = true;
+                    await HandleCustomUpscalingQualitySelectionAsync();
+                }
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbDefaultUpscalingQuality_SelectionChanged));
             }
         }
 
@@ -987,14 +843,21 @@ namespace OptiscalerClient.Views
 
         private async void CmbDefaultUpscalingQuality_DropDownClosed(object? sender, EventArgs e)
         {
-            if (_isUpdatingDefaultUpscalingQuality || _defaultQualityCustomHandledForOpen
-                || sender is not ComboBox combo
-                || combo.SelectedItem is not ComboBoxItem item
-                || item.Tag is not UpscalingQualityPreset.Custom)
-                return;
+            try
+            {
+                if (_isUpdatingDefaultUpscalingQuality || _defaultQualityCustomHandledForOpen
+                    || sender is not ComboBox combo
+                    || combo.SelectedItem is not ComboBoxItem item
+                    || item.Tag is not UpscalingQualityPreset.Custom)
+                    return;
 
-            _defaultQualityCustomHandledForOpen = true;
-            await HandleCustomUpscalingQualitySelectionAsync();
+                _defaultQualityCustomHandledForOpen = true;
+                await HandleCustomUpscalingQualitySelectionAsync();
+            }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(CmbDefaultUpscalingQuality_DropDownClosed));
+            }
         }
 
         private async System.Threading.Tasks.Task HandleCustomUpscalingQualitySelectionAsync()
@@ -1076,15 +939,22 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var capabilities = BuildPermissiveFrameGenerationCapabilities();
-                var dialog = new FrameGenerationSettingsWindow(this, capabilities, _defaultFrameGenerationSettings);
-                var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
-                if (settings == null) return;
+                try
+                {
+                    var capabilities = BuildPermissiveFrameGenerationCapabilities();
+                    var dialog = new FrameGenerationSettingsWindow(this, capabilities, _defaultFrameGenerationSettings);
+                    var settings = await dialog.ShowDialog<GameFrameGenerationSettings?>(this);
+                    if (settings == null) return;
 
-                _defaultFrameGenerationSettings = settings;
-                UpdateDefaultFrameGenerationSummary();
+                    _defaultFrameGenerationSettings = settings;
+                    UpdateDefaultFrameGenerationSummary();
+                }
+                catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] Frame generation dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] Frame generation dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnDefaultFrameGeneration_Click));
+            }
         }
 
         private void UpdateDefaultFrameGenerationSummary()
@@ -1121,15 +991,22 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var dialog = new Fsr4SwapOptionsWindow(this, _fsr4SwapAskEveryTime, _fsr4SwapDefaultFileKeys);
-                var saved = await dialog.ShowDialog<bool>(this);
-                if (!saved) return;
+                try
+                {
+                    var dialog = new Fsr4SwapOptionsWindow(this, _fsr4SwapAskEveryTime, _fsr4SwapDefaultFileKeys);
+                    var saved = await dialog.ShowDialog<bool>(this);
+                    if (!saved) return;
 
-                _fsr4SwapAskEveryTime = dialog.AskEveryTime;
-                _fsr4SwapDefaultFileKeys = dialog.SelectedFileKeys;
-                UpdateFsr4SwapOptionsSummary();
+                    _fsr4SwapAskEveryTime = dialog.AskEveryTime;
+                    _fsr4SwapDefaultFileKeys = dialog.SelectedFileKeys;
+                    UpdateFsr4SwapOptionsSummary();
+                }
+                catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] FSR 4 Swap Options dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[ManageDefaultVersions] FSR 4 Swap Options dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnFsr4SwapOptions_Click));
+            }
         }
 
         private void UpdateFsr4SwapOptionsSummary()

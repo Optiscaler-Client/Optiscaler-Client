@@ -76,6 +76,14 @@ public sealed class SafeArchivePathTests
             SafeArchivePath.ResolveWithCommonPrefix(Root, entry, prefix));
     }
 
+    [Fact]
+    public void ResolveWithCommonPrefix_RequiresSegmentBoundaryAfterPrefix()
+    {
+        var dest = Path.GetFullPath(Path.Combine(Root, "OptiScalerEvil", "dxgi.dll"));
+        Assert.Equal(dest,
+            SafeArchivePath.ResolveWithCommonPrefix(Root, "OptiScalerEvil/dxgi.dll", "OptiScaler"));
+    }
+
     [Theory]
     [InlineData("OptiScaler/../evil.dll")]
     [InlineData("OptiScaler/sub/../../evil.dll")]

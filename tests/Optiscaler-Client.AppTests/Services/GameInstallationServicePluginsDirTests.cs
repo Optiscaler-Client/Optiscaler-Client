@@ -1,4 +1,3 @@
-using OptiscalerClient.Helpers;
 using FluentAssertions;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
@@ -14,42 +13,26 @@ namespace OptiscalerClient.Tests.Unit.Services;
 [Trait("OS", "Shared")]
 public sealed class GameInstallationServicePluginsDirTests : IDisposable
 {
-    private readonly string _root;
-    private readonly string _gameDir;
-    private readonly string _cache;
+    private readonly GameInstallationTestFixture _fixture;
     private readonly string _asiSource;
-    private readonly Game _game;
+
+    private string _root => _fixture.Root;
+    private string _gameDir => _fixture.GameDir;
+    private string _cache => _fixture.CacheDir;
+    private Game _game => _fixture.Game;
 
     public GameInstallationServicePluginsDirTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"PluginsDirTest_{Guid.NewGuid():N}");
-        _gameDir = Path.Combine(_root, "Game");
-        _cache = Path.Combine(_root, "cache");
+        _fixture = new GameInstallationTestFixture("plugins-dir");
+        _fixture.TrackGameBackup();
         _asiSource = Path.Combine(_root, "asi");
-
-        Directory.CreateDirectory(_gameDir);
-        Directory.CreateDirectory(_cache);
         Directory.CreateDirectory(_asiSource);
 
         File.WriteAllBytes(Path.Combine(_cache, "OptiScaler.dll"), [1, 2, 3]);
         File.WriteAllText(Path.Combine(_cache, "OptiScaler.ini"), "[Render]\r\nUpscalerBackend=fsr\r\n");
-
-        _game = new Game { Name = "TestGame", InstallPath = _gameDir, ExecutablePath = Path.Combine(_gameDir, "game.exe") };
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-        try
-        {
-            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            var backupRoot = Path.Combine(appData, "OptiscalerClient", "Backups", GameDirectorySlugHelper.ComputeGameSlug(_gameDir));
-            if (Directory.Exists(backupRoot))
-                Directory.Delete(backupRoot, recursive: true);
-        }
-        catch { }
-    }
+    public void Dispose() => _fixture.Dispose();
 
     private string Plugins => Path.Combine(_gameDir, "plugins");
 

@@ -1,84 +1,34 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models;
 using OptiscalerClient.Services;
 
 namespace OptiscalerClient.Views
 {
-    public partial class ProxySettingsWindow : Window, IGamepadInputHost
+    public partial class ProxySettingsWindow : DialogWindowBase, IGamepadInputHost
     {
         private readonly ComponentManagementService _componentService;
         private bool _isLoading;
-        private GamepadDialogNavigationHelper? _gamepadHelper;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public ProxySettingsWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
-            _componentService = new ComponentManagementService();
+            InitializeDialogBehavior();
+            _componentService = AppServices.Components;
         }
 
         public ProxySettingsWindow(Window owner, ComponentManagementService componentService)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior(owner);
             _componentService = componentService;
-
-            this.Opacity = 0;
-
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
-
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-
-                if (_gamepadHelper == null)
-                {
-                    _gamepadHelper = new GamepadDialogNavigationHelper(this, null);
-                }
-
-                if (owner is IGamepadInputHost host)
-                    host.SuspendInput();
-            };
-
-            this.Closed += (s, e) =>
-            {
-                if (owner is IGamepadInputHost closedHost)
-                    closedHost.ResumeInput();
-
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+            InitializeDialogPresentation();
 
             LoadCurrentSettings();
         }
@@ -208,25 +158,32 @@ namespace OptiscalerClient.Views
 
         private async void BtnTestProxyConnection_Click(object sender, RoutedEventArgs e)
         {
-            var resultTxt = this.FindControl<TextBlock>("TxtProxyTestResult");
-            if (resultTxt != null)
-                resultTxt.Text = GetResourceString("TxtNetworkTestTesting", "Testing…");
-
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                var response = await NetworkService.GetHttpClient()
-                    .GetAsync("https://api.github.com/", cts.Token);
+                var resultTxt = this.FindControl<TextBlock>("TxtProxyTestResult");
+                if (resultTxt != null)
+                    resultTxt.Text = GetResourceString("TxtNetworkTestTesting", "Testing…");
 
-                if (resultTxt != null)
-                    resultTxt.Text = response.IsSuccessStatusCode
-                        ? $"{GetResourceString("TxtNetworkTestOk", "✓ Connected")} (HTTP {(int)response.StatusCode})"
-                        : $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")} (HTTP {(int)response.StatusCode})";
+                try
+                {
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    var response = await NetworkService.GetHttpClient()
+                        .GetAsync("https://api.github.com/", cts.Token);
+
+                    if (resultTxt != null)
+                        resultTxt.Text = response.IsSuccessStatusCode
+                            ? $"{GetResourceString("TxtNetworkTestOk", "✓ Connected")} (HTTP {(int)response.StatusCode})"
+                            : $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")} (HTTP {(int)response.StatusCode})";
+                }
+                catch (Exception ex)
+                {
+                    if (resultTxt != null)
+                        resultTxt.Text = $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")}: {ex.Message}";
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                if (resultTxt != null)
-                    resultTxt.Text = $"{GetResourceString("TxtNetworkTestFail", "✗ Failed")}: {ex.Message}";
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnTestProxyConnection_Click));
             }
         }
 

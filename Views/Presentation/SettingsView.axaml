@@ -3,15 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:OptiscalerClient"
-             xmlns:converters="clr-namespace:OptiscalerClient.Converters"
              xmlns:models="clr-namespace:OptiscalerClient.Models"
              mc:Ignorable="d"
              x:Class="OptiscalerClient.Views.Presentation.SettingsView">
-    <UserControl.Resources>
-        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <converters:BitmapValueConverter x:Key="BitmapValueConverter"/>
-        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-    </UserControl.Resources>
              <Grid Name="ViewSettings" Opacity="0" IsHitTestVisible="False">
                  <Grid.Transitions>
                      <Transitions>
@@ -31,7 +25,8 @@
                                  Tag="settings"
                                  VerticalAlignment="Center"
                                  ToolTip.Tip="{DynamicResource TxtContextHelpTip}"
-                                 Click="BtnContextHelp_Click"/>
+                                 Click="BtnContextHelp_Click"
+        AutomationProperties.Name="{DynamicResource TxtContextHelpTip}"/>
                      </Grid>
                  </Border>
 
@@ -53,7 +48,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -101,7 +96,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -143,7 +138,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -185,7 +180,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -227,7 +222,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -322,7 +317,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -364,7 +359,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -406,7 +401,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">
@@ -451,7 +446,7 @@
                                     BorderBrush="{StaticResource BrBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource RadiusLarge}"
-                                    BoxShadow="0 4 16 -4 #35000000"
+                                    BoxShadow="{StaticResource BrShadowCardBase}"
                                     Padding="20,16"
                                     Margin="0,0,16,16"
                                     HorizontalAlignment="Left">

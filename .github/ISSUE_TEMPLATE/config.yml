@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question or start a discussion
+    url: https://github.com/Optiscaler-Client/Optiscaler-Client/discussions
+    about: General usage questions, setup help and ideas that are not bug reports.
+  - name: Read the documentation
+    url: https://github.com/Optiscaler-Client/Optiscaler-Client#readme
+    about: Installation, Linux packaging and build instructions.

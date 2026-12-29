@@ -1,31 +1,8 @@
 // Phase 3 presentation split: ManageGameWindow member group.
-using System;
-using System.Linq;
-using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
-using OptiscalerClient.Models;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using Avalonia.Controls.Shapes;
-
-using Avalonia.Layout;
 using OptiscalerClient.Services;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.Collections.Generic;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Views.Presentation;
-using Avalonia.Input;
-using Avalonia.VisualTree;
 
 
 namespace OptiscalerClient.Views
@@ -161,64 +138,71 @@ namespace OptiscalerClient.Views
 
         private async void BtnConfirmFolderCleanupYes_Click(object sender, RoutedEventArgs e)
         {
-            var bdConfirm = this.FindControl<Grid>("BdConfirmFolderCleanup");
-            if (bdConfirm != null) bdConfirm.IsVisible = false;
-
-            var btnInstall = this.FindControl<Button>("BtnInstall");
-            var btnInstallManual = this.FindControl<Button>("BtnInstallManual");
-            var btnUninstall = this.FindControl<Button>("BtnUninstall");
-            var btnCleanup = this.FindControl<Button>("BtnFolderCleanup");
-
-            if (btnInstall != null) btnInstall.IsEnabled = true;
-            if (btnInstallManual != null) btnInstallManual.IsEnabled = true;
-            if (btnUninstall != null) btnUninstall.IsEnabled = true;
-            if (btnCleanup != null) btnCleanup.IsEnabled = true;
-
-            // Collect which sensitive files the user opted to delete.
-            var sensitiveMap = new[]
-            {
-                ("ChkSensitive_amd_fidelityfx_dx12",    "amd_fidelityfx_dx12.dll"),
-                ("ChkSensitive_amd_fidelityfx_fg_dx12", "amd_fidelityfx_framegeneration_dx12.dll"),
-                ("ChkSensitive_amd_fidelityfx_vk",      "amd_fidelityfx_vk.dll"),
-                ("ChkSensitive_dxgi",                    "dxgi.dll"),
-                ("ChkSensitive_libxell",                 "libxell.dll"),
-                ("ChkSensitive_libxess",                 "libxess.dll"),
-                ("ChkSensitive_libxess_dx11",            "libxess_dx11.dll"),
-                ("ChkSensitive_libxess_fg",              "libxess_fg.dll"),
-            };
-            var selectedSensitive = sensitiveMap
-                .Where(pair => this.FindControl<CheckBox>(pair.Item1)?.IsChecked == true)
-                .Select(pair => pair.Item2)
-                .ToList();
-
-            // If opened from the corrupt-install flow, store the selection and hand control
-            // back to ExecuteInstallAsync — it will run the cleanup then the install.
-            if (_cleanupIsPreInstall)
-            {
-                _cleanupIsPreInstall = false;
-                _preInstallCleanupSelectedFiles = selectedSensitive;
-                _corruptInstallTcs?.TrySetResult("clean");
-                _corruptInstallTcs = null;
-                return;
-            }
-
             try
             {
-                var installService = AppServices.Installations;
-                installService.ForceFolderCleanup(_game, selectedSensitive);
+                var bdConfirm = this.FindControl<Grid>("BdConfirmFolderCleanup");
+                if (bdConfirm != null) bdConfirm.IsVisible = false;
 
-                NeedsScan = true;
-                UpdateStatus();
-                LoadComponents();
+                var btnInstall = this.FindControl<Button>("BtnInstall");
+                var btnInstallManual = this.FindControl<Button>("BtnInstallManual");
+                var btnUninstall = this.FindControl<Button>("BtnUninstall");
+                var btnCleanup = this.FindControl<Button>("BtnFolderCleanup");
 
-                var successMsg = GetResourceString("TxtFolderCleanupSuccess", "Folder cleanup completed.");
-                await ShowToastAsync(successMsg);
+                if (btnInstall != null) btnInstall.IsEnabled = true;
+                if (btnInstallManual != null) btnInstallManual.IsEnabled = true;
+                if (btnUninstall != null) btnUninstall.IsEnabled = true;
+                if (btnCleanup != null) btnCleanup.IsEnabled = true;
+
+                // Collect which sensitive files the user opted to delete.
+                var sensitiveMap = new[]
+                {
+                    ("ChkSensitive_amd_fidelityfx_dx12",    "amd_fidelityfx_dx12.dll"),
+                    ("ChkSensitive_amd_fidelityfx_fg_dx12", "amd_fidelityfx_framegeneration_dx12.dll"),
+                    ("ChkSensitive_amd_fidelityfx_vk",      "amd_fidelityfx_vk.dll"),
+                    ("ChkSensitive_dxgi",                    "dxgi.dll"),
+                    ("ChkSensitive_libxell",                 "libxell.dll"),
+                    ("ChkSensitive_libxess",                 "libxess.dll"),
+                    ("ChkSensitive_libxess_dx11",            "libxess_dx11.dll"),
+                    ("ChkSensitive_libxess_fg",              "libxess_fg.dll"),
+                };
+                var selectedSensitive = sensitiveMap
+                    .Where(pair => this.FindControl<CheckBox>(pair.Item1)?.IsChecked == true)
+                    .Select(pair => pair.Item2)
+                    .ToList();
+
+                // If opened from the corrupt-install flow, store the selection and hand control
+                // back to ExecuteInstallAsync — it will run the cleanup then the install.
+                if (_cleanupIsPreInstall)
+                {
+                    _cleanupIsPreInstall = false;
+                    _preInstallCleanupSelectedFiles = selectedSensitive;
+                    _corruptInstallTcs?.TrySetResult("clean");
+                    _corruptInstallTcs = null;
+                    return;
+                }
+
+                try
+                {
+                    var installService = AppServices.Installations;
+                    installService.ForceFolderCleanup(_game, selectedSensitive);
+
+                    NeedsScan = true;
+                    UpdateStatus();
+                    LoadComponents();
+
+                    var successMsg = GetResourceString("TxtFolderCleanupSuccess", "Folder cleanup completed.");
+                    await ShowToastAsync(successMsg);
+                }
+                catch (Exception ex)
+                {
+                    var failFormat = GetResourceString("TxtFolderCleanupFail", "Folder cleanup failed: {0}");
+                    var titleMsg = GetResourceString("TxtError", "Error");
+                    await new ConfirmDialog(this, titleMsg, string.Format(failFormat, UserErrorFormatter.Describe(ex))).ShowDialog<object>(this);
+                }
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                var failFormat = GetResourceString("TxtFolderCleanupFail", "Folder cleanup failed: {0}");
-                var titleMsg = GetResourceString("TxtError", "Error");
-                await new ConfirmDialog(this, titleMsg, string.Format(failFormat, ex.Message)).ShowDialog<object>(this);
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnConfirmFolderCleanupYes_Click));
             }
         }
     }

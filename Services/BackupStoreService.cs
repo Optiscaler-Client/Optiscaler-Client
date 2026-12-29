@@ -1,26 +1,9 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 
@@ -38,6 +21,10 @@ namespace OptiscalerClient.Services
 
         private readonly string _backupsRoot;
 
+        // Per-service-instance cache of hashed directory contents (formerly static/process-wide).
+        private readonly ConcurrentDictionary<string, (DateTime Stamp, HashSet<string> Hashes)> _cacheHashSetCache =
+            new(StringComparer.OrdinalIgnoreCase);
+
         // Names that are unambiguously OptiScaler's — no game ships these
         private static readonly HashSet<string> _unambiguousResidueNames = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -46,10 +33,23 @@ namespace OptiscalerClient.Services
         };
 
         public BackupStoreService()
+            : this(new AppDataRoot())
         {
-            _backupsRoot = Path.Combine(AppPaths.GetAppDataRoot(), "Backups");
+        }
+
+        public BackupStoreService(string appDataRoot)
+            : this(new AppDataRoot(appDataRoot))
+        {
+        }
+
+        public BackupStoreService(IAppDataRoot appDataRoot)
+        {
+            ArgumentNullException.ThrowIfNull(appDataRoot);
+            _backupsRoot = Path.Combine(appDataRoot.RootPath, "Backups");
             Directory.CreateDirectory(_backupsRoot);
         }
+
+        internal int HashCacheEntryCount => _cacheHashSetCache.Count;
 
         // ── Path helpers ─────────────────────────────────────────────────────────
 
@@ -332,7 +332,8 @@ namespace OptiscalerClient.Services
             }
 
             // Collect all backup file relative paths (union of both v1 and v2 tracking)
-            var filesToCopy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var filesToCopy = new HashSet<string>(
+                OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
             foreach (var f in manifest.BackedUpFiles)
                 filesToCopy.Add(f);
             foreach (var f in manifest.FilesOverwritten)
@@ -377,9 +378,6 @@ namespace OptiscalerClient.Services
 
         // ── Private helpers ───────────────────────────────────────────────────────
 
-        private static readonly ConcurrentDictionary<string, (DateTime Stamp, HashSet<string> Hashes)> _cacheHashSetCache =
-            new(StringComparer.OrdinalIgnoreCase);
-
         private static DateTime GetDirectoryStamp(string path)
         {
             try
@@ -400,7 +398,7 @@ namespace OptiscalerClient.Services
             }
         }
 
-        private static HashSet<string> BuildCacheHashSet(IEnumerable<string> cacheDirs)
+        private HashSet<string> BuildCacheHashSet(IEnumerable<string> cacheDirs)
         {
             var hashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var cacheDir in cacheDirs)

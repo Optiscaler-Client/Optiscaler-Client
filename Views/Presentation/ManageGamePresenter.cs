@@ -1,15 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Models;
 using OptiscalerClient.Services;
-using OptiscalerClient.Views;
 
 namespace OptiscalerClient.Views.Presentation;
 
@@ -21,12 +15,19 @@ public sealed class ManageGamePresenter
 {
     private readonly IManageGameHost Host;
     private readonly IPlatformCapabilities _platform;
+    private readonly IViewServices _viewServices;
 
-    public ManageGamePresenter(IManageGameHost host, IPlatformCapabilities? platform = null)
+    public ManageGamePresenter(
+        IManageGameHost host,
+        IPlatformCapabilities? platform = null,
+        IViewServices? viewServices = null)
     {
         Host = host ?? throw new ArgumentNullException(nameof(host));
         _platform = platform ?? PlatformServiceFactory.CreatePlatformCapabilities();
+        _viewServices = viewServices ?? AppViewServices.Default;
     }
+
+    internal IViewServices ViewServices => _viewServices;
 
     /// <summary>The capability instance driving this presenter's platform branches.</summary>
     public IPlatformCapabilities Platform => _platform;
@@ -47,7 +48,7 @@ public sealed class ManageGamePresenter
             // prompt, a wrapper-download error, InstallOptiScaler itself throwing) used to leave that
             // half-done state sitting in the game folder with nothing to clean it up. These three
             // track whether Host.Owner call needs to undo that half if the OptiScaler half never finishes —
-            // see RollbackFreshDanielModIfNeeded and its call sites below.
+            // see RollbackFreshDanielModAsync and its call sites below.
             bool danielFreshThisRun = false;
             string? danielFreshGameDir = null;
             bool moddedInstallSucceeded = false;
@@ -57,30 +58,6 @@ public sealed class ManageGamePresenter
             // Manual Install that could point at a different folder than the one the mod just used.
             string? linuxModeBGameDir = null;
 
-            async Task RollbackFreshDanielModIfNeeded()
-            {
-                if (!danielFreshThisRun || moddedInstallSucceeded || danielFreshGameDir == null) return;
-                try
-                {
-                    if (_platform.IsWindows())
-                        Host.DlssNr.RestoreFromManifest(danielFreshGameDir);
-                    else
-                        await Host.UninstallLinuxForkAsync(danielFreshGameDir);
-                    var rolledBackVersion = Host.Game.DlssNrOnAmdVersion;
-                    Host.Game.IsDlssNrOnAmdInstalled = false;
-                    Host.Game.DlssNrOnAmdVersion = null;
-                    Host.Game.InstalledDlssNrOnAmdMode = null;
-                    Host.Game.AmdNrBridgeVersion = null;
-                    // The selector still shows "Mod + OptiScaler" and nothing is installed any more, so
-                    // that's a pending install again — restore it, otherwise the retry would skip the
-                    // mod step entirely (ExecuteInstallAsync keys off Host.Owner field) and install only
-                    // OptiScaler while claiming success.
-                    Host.Game.PendingDlssNrOnAmdMode = "daniel-and-opti";
-                    Host.Game.PendingDlssNrOnAmdVersion = rolledBackVersion;
-                    DebugWindow.Log("[SetupNr] OptiScaler half of \"Mod + OptiScaler\" didn't complete — rolled back the daniel mod files placed moments ago.");
-                }
-                catch (Exception rbEx) { DebugWindow.Log($"[SetupNr] Rollback of daniel mod files failed: {rbEx.Message}"); }
-            }
 
             // A saved "Setup NR" run is pending for Host.Owner game (see CmbSetupNr_SelectionChanged) — the
             // interactive part (staging + running danielblnc's console installer) happens here,
@@ -94,123 +71,11 @@ public sealed class ManageGamePresenter
 
             if (!string.IsNullOrEmpty(Host.Game.PendingDlssNrOnAmdMode))
             {
-                var isModeB = Host.Game.PendingDlssNrOnAmdMode == "daniel-and-opti";
-                bool danielSucceeded;
-
-                // Weights (+ whatever else Mode B's installer produces) are machine-invariant once
-                // generated once — see DlssNrOnAmdService's Mode B output cache notes. Skip staging and
-                // running danielblnc's installer altogether when we already have that output cached.
-                // Windows only: guentra's Linux fork (see ExecuteLinuxWrapperInstallAsync) has to
-                // run per-game every time regardless — it generates a per-game launch.sh script, so
-                // there is nothing game-invariant to reuse the way there is for danielblnc's own exe.
-                var cachedModeBGameDir = isModeB ? Host.ResolveDanielModGameDir() : null;
-                if (_platform.IsWindows() && isModeB && cachedModeBGameDir != null && Host.DlssNr.IsModeBOutputCached())
-                {
-                    // Outside Host.Owner method's own try/catch (that one only wraps the shared OptiScaler
-                    // install further below) — a locked target file (e.g. the game is currently
-                    // running and has last install's dbghelp.dll loaded) would otherwise throw straight
-                    // out of Host.Owner button click with no visible error at all.
-                    try
-                    {
-                        danielSucceeded = Host.DlssNr.TryUseCachedModeBOutput(Host.Game, cachedModeBGameDir, Host.Game.PendingDlssNrOnAmdVersion ?? "");
-                    }
-                    catch (Exception ex)
-                    {
-                        DebugWindow.Log($"[SetupNr] Could not reuse cached Mode B output: {ex.Message}");
-                        await new ConfirmDialog(Host.Owner, Host.String("TxtError", "Error"),
-                            string.Format(Host.String("TxtSetupNrReuseWeightsCacheFailedFormat",
-                                "Could not reuse the cached weights: {0}\n\nIs the game currently running? Close it and try again."), ex.Message),
-                            isAlert: true).ShowDialog<object>(Host.Owner);
-                        danielSucceeded = false;
-                    }
-                }
-                else if (!_platform.IsWindows())
-                {
-                    // danielblnc's own installer is a native Windows .exe whose HIP-based GPU check
-                    // can never pass under Wine (see context/dlssnr-on-amd-linux-setup.md) — on Linux,
-                    // guentra/DLSS-NR-on-AMD-Linux's unofficial fork is run instead, fully headless.
-                    var linuxResult = await Host.ExecuteLinuxWrapperInstallAsync(isModeB, isManualMode);
-                    danielSucceeded = linuxResult.Success;
-                    linuxModeBGameDir = linuxResult.GameDir;
-                }
-                else if (isManualMode && !DlssNrOnAmdService.HasGuiInstaller(Host.Game.PendingDlssNrOnAmdVersion))
-                {
-                    if (await Host.DownloadAndStageDanielModAsync(Host.Game.PendingDlssNrOnAmdVersion ?? "") == null) return;
-                    var wizard = new DlssNrOnAmdWizardWindow(Host.Owner, Host.Game, Host.Game.PendingDlssNrOnAmdVersion ?? "", isModeB);
-                    await wizard.ShowDialog<bool>(Host.Owner);
-                    danielSucceeded = wizard.Succeeded;
-                    if (!danielSucceeded)
-                    {
-                        // Closed (X, or the weights marker never showed up) without finishing — the
-                        // staged exe never means it's installed, so clean it up now instead of leaving
-                        // it for the user to notice and clear manually via "Cancel Setup NR install".
-                        await Host.CancelStagedDanielModInstallAsync();
-                    }
-                }
-                else
-                {
-                    danielSucceeded = await Host.RunDanielModAutoInstallAsync(isModeB);
-                }
-
-                // Re-derive the lock from whatever's left instead of assuming success unlocked things
-                // (both paths above clear PendingDlssNrOnAmdMode on success, either outcome).
-                Host.SetOptiScalerControlsLocked(_platform.IsWindows() && Host.Game.PendingDlssNrOnAmdMode == "daniel-only");
-                if (!danielSucceeded) return;
-
-                if (!isModeB)
-                {
-                    Host.UpdateStatus();
-                    // Fire-and-forget, same reasoning as the OptiScaler success toast further below:
-                    // ShowToastAsync's fade animation would otherwise delay the launch-command dialog.
-                    _ = Host.ShowToastAsync(Host.String("TxtSetupNrDanielInstalledDone", "danielblnc's mod installed successfully."));
-
-                    // FSR 4 DLL Swap doesn't touch OptiScaler at all — no D3D12/DXGI proxy, no Present
-                    // hook, just a passive drop-in replacement of the game's own FidelityFX upscaler
-                    // DLL (amd_fidelityfx_dx12.dll/amdxcffx64.dll/amdxc64.dll) — so unlike OptiScaler
-                    // itself it isn't locked out by "daniel-only" (see OptiScalerOptionPanelNames'
-                    // notes on why). Run it here too if the user picked a version, passing the exact
-                    // folder the mod was just installed into rather than letting ExecuteDllSwapAsync
-                    // re-resolve it: on Linux under Manual Install that could otherwise land on a
-                    // different folder than the one just picked for the mod, splitting the install.
-                    var cmbExtrasVersionDanielOnly = Host.FindControl<ComboBox>("CmbExtrasVersion");
-                    var selectedExtrasTagDanielOnly = (cmbExtrasVersionDanielOnly?.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-                    if (!string.IsNullOrEmpty(selectedExtrasTagDanielOnly) &&
-                        !selectedExtrasTagDanielOnly.Equals("none", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // On Windows the mod's own folder is always DetermineInstallDirectory anyway
-                        // (Windows never offers a manual folder picker for the mod step itself — see
-                        // DownloadAndStageDanielModAsync/DlssNrOnAmdWizardWindow), so re-resolving it
-                        // here matches exactly. On Linux, linuxModeBGameDir is the fork's own resolved
-                        // folder for Host.Owner run (auto or manually picked).
-                        var modGameDirForExtras = !_platform.IsWindows() ? linuxModeBGameDir : Host.ResolveDanielModGameDir();
-                        await Host.ExecuteDllSwapAsync(isManualMode, selectedExtrasTagDanielOnly, modGameDirForExtras);
-                    }
-
-                    // Mode A on Linux has no further OptiScaler step to fall through to (unlike Mode
-                    // B below), so Host.Owner is the one place to hand the user guentra's launch command —
-                    // it needs no WINEDLLOVERRIDES of its own (the fork's own launch.sh already
-                    // sets everything its DLLs need internally).
-                    if (!_platform.IsWindows() && !string.IsNullOrEmpty(Host.Game.DlssNrLinuxWrapperLaunchCommand))
-                        await LinuxNrInstallHelper.ApplyLaunchOptionsAsync(Host.Owner, Host.Game);
-                    return;
-                }
-
-                // Reached only for Mode B, past its own success check above — everything from here on
-                // needs the rollback guard declared at the top of Host.Owner method. On Linux Host.Owner must be
-                // the fork's own resolved folder (linuxModeBGameDir), not the always-auto-detected
-                // cachedModeBGameDir — the two can differ under Manual Install.
-                danielFreshThisRun = true;
-                danielFreshGameDir = !_platform.IsWindows() ? linuxModeBGameDir : cachedModeBGameDir;
-
-                // Mode B: the mod is in place — make sure AMD-NR-bridge is downloaded before falling
-                // through to the normal OptiScaler install below (whatever channel/version is picked in
-                // CmbOptiVersion); it is applied right after that install. Windows only: on Linux the
-                // fork runs alongside OptiScaler without it (see AmdNrBridgeService.LinuxModSettings).
-                if (_platform.IsWindows() && !await Host.PrepareAmdNrBridgeVersionAsync())
-                {
-                    await RollbackFreshDanielModIfNeeded();
-                    return;
-                }
+                var pendingOutcome = await RunPendingModStageAsync(isManualMode);
+                if (!pendingOutcome.Continue) return;
+                danielFreshThisRun = pendingOutcome.DanielFreshThisRun;
+                danielFreshGameDir = pendingOutcome.DanielFreshGameDir;
+                linuxModeBGameDir = pendingOutcome.LinuxModeBGameDir;
             }
             else if (Host.Game.InstalledDlssNrOnAmdMode == AmdNrBridgeService.BridgeMode && _platform.IsWindows())
             {
@@ -675,7 +540,7 @@ public sealed class ManageGamePresenter
                         renodxAddonPath = componentService.GetCachedRenodxAddonPath(renodxGameKey);
                         if (string.IsNullOrEmpty(renodxAddonPath))
                         {
-                            var renodxModsService = new RenodxModsService();
+                            var renodxModsService = _viewServices.RenodxMods;
                             if (renodxModsService.TryGetForGame(Host.Game.Name, out var renodxEntry) &&
                                 !string.IsNullOrEmpty(renodxEntry?.SnapshotUrl))
                             {
@@ -859,24 +724,22 @@ public sealed class ManageGamePresenter
                 string? resolvedGameDir = null;
                 try
                 {
-                    await Task.Run(() => {
-                        resolvedGameDir = installService.InstallOptiScaler(Host.Game, optiCacheDir, injectionMethod,
-                                                        installFakenvapi, fakeCacheDir,
-                                                        installNukemFG, nukemCacheDir,
-                                                        optiscalerVersion: optiscalerVersion,
-                                                        overrideGameDir: overrideGameDir,
-                                                        profile: selectedProfile,
-                                                        isRdna4: isRdna4, isRdna2: isRdna2,
-                                                        installStreamline: installStreamline,
-                                                        streamlineCachePath: streamlineCacheDir,
-                                                        ensureFakenvapiIfMissing: isNightlyChannel,
-                                                        installDlssEnabler: mfgWithEnabler,
-                                                        dlssEnablerCachePath: dlssEnablerCacheDir,
-                                                        installRenodx: installRenodx,
-                                                        renodxAddonCachePath: renodxAddonPath ?? "",
-                                                        gpu: preferredGpuForFsr4,
-                                                        dxgiSpoofing: selectedSpoofing);
-                    });
+                    resolvedGameDir = await installService.InstallOptiScalerAsync(Host.Game, optiCacheDir, injectionMethod,
+                                                    installFakenvapi, fakeCacheDir,
+                                                    installNukemFG, nukemCacheDir,
+                                                    optiscalerVersion: optiscalerVersion,
+                                                    overrideGameDir: overrideGameDir,
+                                                    profile: selectedProfile,
+                                                    isRdna4: isRdna4, isRdna2: isRdna2,
+                                                    installStreamline: installStreamline,
+                                                    streamlineCachePath: streamlineCacheDir,
+                                                    ensureFakenvapiIfMissing: isNightlyChannel,
+                                                    installDlssEnabler: mfgWithEnabler,
+                                                    dlssEnablerCachePath: dlssEnablerCacheDir,
+                                                    installRenodx: installRenodx,
+                                                    renodxAddonCachePath: renodxAddonPath ?? "",
+                                                    gpu: preferredGpuForFsr4,
+                                                    dxgiSpoofing: selectedSpoofing);
                 }
                 catch (Exception instEx) when ((instEx.Message.Contains("corrupt or incomplete") || instEx.Message.Contains("not found in the downloaded package")) && !retryDone &&
                     // A custom-imported OptiScaler version has no remote source to redownload from —
@@ -1002,7 +865,7 @@ public sealed class ManageGamePresenter
                         {
                             var installSvc = Host.Installations;
                             var gameDir = resolvedGameDir ?? installSvc.DetermineInstallDirectory(Host.Game) ?? Host.Game.InstallPath;
-                            
+
                             foreach (var file in filesToInject)
                             {
                                 if (!File.Exists(file.SourceContentPath))
@@ -1162,7 +1025,7 @@ public sealed class ManageGamePresenter
                 // Host.Owner half (OptiScaler itself stays installed).
                 var bridgeGameDir = overrideGameDir ?? resolvedGameDir ?? Host.Installations.DetermineInstallDirectory(Host.Game) ?? Host.Game.InstallPath;
                 if (!await Host.ApplyAmdNrBridgeAfterIniWriteAsync(bridgeGameDir))
-                    await RollbackFreshDanielModIfNeeded();
+                    await RollbackFreshDanielModAsync(danielFreshThisRun, moddedInstallSucceeded, danielFreshGameDir);
 
                 moddedInstallSucceeded = true;
                 Host.NeedsScan = true;
@@ -1179,7 +1042,7 @@ public sealed class ManageGamePresenter
                 // Fire-and-forget: ShowToastAsync runs its own multi-second fade loop before returning,
                 // and awaiting it here would delay the Wine-override reminder dialog right below until
                 // the toast finished animating, instead of both appearing together.
-                _ = Host.ShowToastAsync(string.Format(successFormat, installedComponents));
+                SafeFireAndForget.Run(() => Host.ShowToastAsync(string.Format(successFormat, installedComponents)), context: nameof(RunAsync));
 
                 await ConfirmDialog.VerifyIniAfterInstallAsync(Host.Owner,
                     overrideGameDir ?? resolvedGameDir ?? Host.Installations.DetermineInstallDirectory(Host.Game) ?? Host.Game.InstallPath);
@@ -1203,7 +1066,7 @@ public sealed class ManageGamePresenter
                     if (btnUninstall != null) btnUninstall.IsEnabled = true;
                     if (cmbOptiVersion != null) cmbOptiVersion.IsEnabled = true;
                 });
-                await new ConfirmDialog(Host.Owner, "Error", $"Installation failed: {ex.Message}"). ShowDialog<object>(Host.Owner);
+                await new ConfirmDialog(Host.Owner, "Error", $"Installation failed: {ex.Message}").ShowDialog<object>(Host.Owner);
             }
             finally
             {
@@ -1211,7 +1074,7 @@ public sealed class ManageGamePresenter
                 // picker cancelled, corrupt-artifact prompt cancelled, "no version selected", etc.) as
                 // well as any exception already handled by the catch — one guard instead of patching
                 // each exit point by hand.
-                await RollbackFreshDanielModIfNeeded();
+                await RollbackFreshDanielModAsync(danielFreshThisRun, moddedInstallSucceeded, danielFreshGameDir);
             }
         }
         finally
@@ -1219,4 +1082,168 @@ public sealed class ManageGamePresenter
             IsRunning = false;
         }
     }
+
+    private sealed record PendingModOutcome(
+        bool Continue, bool DanielFreshThisRun, string? DanielFreshGameDir, string? LinuxModeBGameDir)
+    {
+        public static readonly PendingModOutcome Stop = new(false, false, null, null);
+    }
+
+    /// <summary>Handles the pending "Setup NR" install (Mode A / Mode B) before the normal OptiScaler flow.</summary>
+    private async Task<PendingModOutcome> RunPendingModStageAsync(bool isManualMode)
+    {
+        bool danielFreshThisRun = false;
+        string? danielFreshGameDir = null;
+        string? linuxModeBGameDir = null;
+        if (!string.IsNullOrEmpty(Host.Game.PendingDlssNrOnAmdMode))
+        {
+            var isModeB = Host.Game.PendingDlssNrOnAmdMode == "daniel-and-opti";
+            bool danielSucceeded;
+
+            // Weights (+ whatever else Mode B's installer produces) are machine-invariant once
+            // generated once — see DlssNrOnAmdService's Mode B output cache notes. Skip staging and
+            // running danielblnc's installer altogether when we already have that output cached.
+            // Windows only: guentra's Linux fork (see ExecuteLinuxWrapperInstallAsync) has to
+            // run per-game every time regardless — it generates a per-game launch.sh script, so
+            // there is nothing game-invariant to reuse the way there is for danielblnc's own exe.
+            var cachedModeBGameDir = isModeB ? Host.ResolveDanielModGameDir() : null;
+            if (_platform.IsWindows() && isModeB && cachedModeBGameDir != null && Host.DlssNr.IsModeBOutputCached())
+            {
+                // Outside Host.Owner method's own try/catch (that one only wraps the shared OptiScaler
+                // install further below) — a locked target file (e.g. the game is currently
+                // running and has last install's dbghelp.dll loaded) would otherwise throw straight
+                // out of Host.Owner button click with no visible error at all.
+                try
+                {
+                    danielSucceeded = Host.DlssNr.TryUseCachedModeBOutput(Host.Game, cachedModeBGameDir, Host.Game.PendingDlssNrOnAmdVersion ?? "");
+                }
+                catch (Exception ex)
+                {
+                    DebugWindow.Log($"[SetupNr] Could not reuse cached Mode B output: {ex.Message}");
+                    await new ConfirmDialog(Host.Owner, Host.String("TxtError", "Error"),
+                        string.Format(Host.String("TxtSetupNrReuseWeightsCacheFailedFormat",
+                            "Could not reuse the cached weights: {0}\n\nIs the game currently running? Close it and try again."), ex.Message),
+                        isAlert: true).ShowDialog<object>(Host.Owner);
+                    danielSucceeded = false;
+                }
+            }
+            else if (!_platform.IsWindows())
+            {
+                // danielblnc's own installer is a native Windows .exe whose HIP-based GPU check
+                // can never pass under Wine (see context/dlssnr-on-amd-linux-setup.md) — on Linux,
+                // guentra/DLSS-NR-on-AMD-Linux's unofficial fork is run instead, fully headless.
+                var linuxResult = await Host.ExecuteLinuxWrapperInstallAsync(isModeB, isManualMode);
+                danielSucceeded = linuxResult.Success;
+                linuxModeBGameDir = linuxResult.GameDir;
+            }
+            else if (isManualMode && !DlssNrOnAmdService.HasGuiInstaller(Host.Game.PendingDlssNrOnAmdVersion))
+            {
+                if (await Host.DownloadAndStageDanielModAsync(Host.Game.PendingDlssNrOnAmdVersion ?? "") == null) return PendingModOutcome.Stop;
+                var wizard = new DlssNrOnAmdWizardWindow(Host.Owner, Host.Game, Host.Game.PendingDlssNrOnAmdVersion ?? "", isModeB);
+                await wizard.ShowDialog<bool>(Host.Owner);
+                danielSucceeded = wizard.Succeeded;
+                if (!danielSucceeded)
+                {
+                    // Closed (X, or the weights marker never showed up) without finishing — the
+                    // staged exe never means it's installed, so clean it up now instead of leaving
+                    // it for the user to notice and clear manually via "Cancel Setup NR install".
+                    await Host.CancelStagedDanielModInstallAsync();
+                }
+            }
+            else
+            {
+                danielSucceeded = await Host.RunDanielModAutoInstallAsync(isModeB);
+            }
+
+            // Re-derive the lock from whatever's left instead of assuming success unlocked things
+            // (both paths above clear PendingDlssNrOnAmdMode on success, either outcome).
+            Host.SetOptiScalerControlsLocked(_platform.IsWindows() && Host.Game.PendingDlssNrOnAmdMode == "daniel-only");
+            if (!danielSucceeded) return PendingModOutcome.Stop;
+
+            if (!isModeB)
+            {
+                Host.UpdateStatus();
+                // Fire-and-forget, same reasoning as the OptiScaler success toast further below:
+                // ShowToastAsync's fade animation would otherwise delay the launch-command dialog.
+                SafeFireAndForget.Run(() => Host.ShowToastAsync(Host.String("TxtSetupNrDanielInstalledDone", "danielblnc's mod installed successfully.")), context: nameof(RunPendingModStageAsync));
+
+                // FSR 4 DLL Swap doesn't touch OptiScaler at all — no D3D12/DXGI proxy, no Present
+                // hook, just a passive drop-in replacement of the game's own FidelityFX upscaler
+                // DLL (amd_fidelityfx_dx12.dll/amdxcffx64.dll/amdxc64.dll) — so unlike OptiScaler
+                // itself it isn't locked out by "daniel-only" (see OptiScalerOptionPanelNames'
+                // notes on why). Run it here too if the user picked a version, passing the exact
+                // folder the mod was just installed into rather than letting ExecuteDllSwapAsync
+                // re-resolve it: on Linux under Manual Install that could otherwise land on a
+                // different folder than the one just picked for the mod, splitting the install.
+                var cmbExtrasVersionDanielOnly = Host.FindControl<ComboBox>("CmbExtrasVersion");
+                var selectedExtrasTagDanielOnly = (cmbExtrasVersionDanielOnly?.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+                if (!string.IsNullOrEmpty(selectedExtrasTagDanielOnly) &&
+                    !selectedExtrasTagDanielOnly.Equals("none", StringComparison.OrdinalIgnoreCase))
+                {
+                    // On Windows the mod's own folder is always DetermineInstallDirectory anyway
+                    // (Windows never offers a manual folder picker for the mod step itself — see
+                    // DownloadAndStageDanielModAsync/DlssNrOnAmdWizardWindow), so re-resolving it
+                    // here matches exactly. On Linux, linuxModeBGameDir is the fork's own resolved
+                    // folder for Host.Owner run (auto or manually picked).
+                    var modGameDirForExtras = !_platform.IsWindows() ? linuxModeBGameDir : Host.ResolveDanielModGameDir();
+                    await Host.ExecuteDllSwapAsync(isManualMode, selectedExtrasTagDanielOnly, modGameDirForExtras);
+                }
+
+                // Mode A on Linux has no further OptiScaler step to fall through to (unlike Mode
+                // B below), so Host.Owner is the one place to hand the user guentra's launch command —
+                // it needs no WINEDLLOVERRIDES of its own (the fork's own launch.sh already
+                // sets everything its DLLs need internally).
+                if (!_platform.IsWindows() && !string.IsNullOrEmpty(Host.Game.DlssNrLinuxWrapperLaunchCommand))
+                    await LinuxNrInstallHelper.ApplyLaunchOptionsAsync(Host.Owner, Host.Game);
+                return PendingModOutcome.Stop;
+            }
+
+            // Reached only for Mode B, past its own success check above — everything from here on
+            // needs the rollback guard declared at the top of Host.Owner method. On Linux Host.Owner must be
+            // the fork's own resolved folder (linuxModeBGameDir), not the always-auto-detected
+            // cachedModeBGameDir — the two can differ under Manual Install.
+            danielFreshThisRun = true;
+            danielFreshGameDir = !_platform.IsWindows() ? linuxModeBGameDir : cachedModeBGameDir;
+
+            // Mode B: the mod is in place — make sure AMD-NR-bridge is downloaded before falling
+            // through to the normal OptiScaler install below (whatever channel/version is picked in
+            // CmbOptiVersion); it is applied right after that install. Windows only: on Linux the
+            // fork runs alongside OptiScaler without it (see AmdNrBridgeService.LinuxModSettings).
+            if (_platform.IsWindows() && !await Host.PrepareAmdNrBridgeVersionAsync())
+            {
+                await RollbackFreshDanielModAsync(
+                    danielFreshThisRun: true, moddedInstallSucceeded: false, danielFreshGameDir);
+                return PendingModOutcome.Stop;
+            }
+        }
+        return new PendingModOutcome(true, danielFreshThisRun, danielFreshGameDir, linuxModeBGameDir);
+    }
+
+    /// <summary>Undoes a freshly-committed Mode B mod half when the OptiScaler half never finishes.</summary>
+    private async Task RollbackFreshDanielModAsync(
+        bool danielFreshThisRun, bool moddedInstallSucceeded, string? danielFreshGameDir)
+    {
+        if (!danielFreshThisRun || moddedInstallSucceeded || danielFreshGameDir == null) return;
+        try
+        {
+            if (_platform.IsWindows())
+                Host.DlssNr.RestoreFromManifest(danielFreshGameDir);
+            else
+                await Host.UninstallLinuxForkAsync(danielFreshGameDir);
+            var rolledBackVersion = Host.Game.DlssNrOnAmdVersion;
+            Host.Game.IsDlssNrOnAmdInstalled = false;
+            Host.Game.DlssNrOnAmdVersion = null;
+            Host.Game.InstalledDlssNrOnAmdMode = null;
+            Host.Game.AmdNrBridgeVersion = null;
+            // The selector still shows "Mod + OptiScaler" and nothing is installed any more, so
+            // that's a pending install again — restore it, otherwise the retry would skip the
+            // mod step entirely (ExecuteInstallAsync keys off Host.Owner field) and install only
+            // OptiScaler while claiming success.
+            Host.Game.PendingDlssNrOnAmdMode = "daniel-and-opti";
+            Host.Game.PendingDlssNrOnAmdVersion = rolledBackVersion;
+            DebugWindow.Log("[SetupNr] OptiScaler half of \"Mod + OptiScaler\" didn't complete — rolled back the daniel mod files placed moments ago.");
+        }
+        catch (Exception rbEx) { DebugWindow.Log($"[SetupNr] Rollback of daniel mod files failed: {rbEx.Message}"); }
+    }
+
 }

@@ -1,25 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 using static OptiscalerClient.Helpers.HttpRetryHelper;
 
@@ -34,19 +15,22 @@ public sealed class ReleaseDownloader : IReleaseDownloader
     private readonly Func<HttpClient> _getClient;
     private readonly INetworkClientFactory _networkClients;
     private readonly IDiagnosticSink _diagnostics;
+    private readonly ComponentState _state;
 
     public ReleaseDownloader(
         Func<HttpClient>? getClient = null,
         INetworkClientFactory? networkClients = null,
-        IDiagnosticSink? diagnostics = null)
+        IDiagnosticSink? diagnostics = null,
+        ComponentState? state = null)
     {
         _getClient = getClient ?? NetworkService.GetHttpClient;
         _networkClients = networkClients ?? AppServices.NetworkClientFactory;
         _diagnostics = diagnostics ?? AppServices.Diagnostics;
+        _state = state ?? ComponentState.Resolve();
     }
 
-    internal ReleaseDownloader(ComponentServiceDependencies dependencies)
-        : this(dependencies.GetClient, dependencies.NetworkClients, dependencies.Diagnostics)
+    internal ReleaseDownloader(ComponentServiceDependencies dependencies, ComponentState? state = null)
+        : this(dependencies.GetClient, dependencies.NetworkClients, dependencies.Diagnostics, state)
     {
     }
 
@@ -73,12 +57,17 @@ public sealed class ReleaseDownloader : IReleaseDownloader
             _getClient, request.Url, request.DestinationPath,
             request.Progress, request.EstimatedBytes, request.MaxRetries, request.TimeoutSeconds);
 
+        if (request.AllowUnverified)
+        {
+            _diagnostics.Log($"[{request.Label}] No checksum available for {Path.GetFileName(request.Url)} — allowed by request.");
+            return;
+        }
         await VerifyAsync(request.DestinationPath, request.ReleaseJson, request.Url, request.Label);
     }
 
     /// <summary>
-    /// Verifies against checksum metadata published with the release. Missing metadata only warns
-    /// (never fail closed); a published checksum that fails is fatal and the temp file is deleted.
+    /// Verifies against checksum metadata published with the release. Fails closed when no
+    /// checksum can be resolved or the published checksum does not match; rejected files are deleted.
     /// </summary>
     public async Task VerifyAsync(
         string filePath, string? releaseJson, string downloadUrl, string label)
@@ -96,7 +85,7 @@ public sealed class ReleaseDownloader : IReleaseDownloader
                 {
                     using var client = _networkClients.CreateClient(
                         TimeSpan.FromSeconds(15), "OptiscalerClient/1.0");
-                    var resp = await GetWithRetryAsync(() => client, sidecar.Value.Url,
+                    using var resp = await GetWithRetryNoRateLimitAsync(() => client, sidecar.Value.Url,
                         maxRetries: 1, timeoutSeconds: 15);
                     if (resp.IsSuccessStatusCode)
                     {
@@ -123,8 +112,10 @@ public sealed class ReleaseDownloader : IReleaseDownloader
         var fileName = Path.GetFileName(downloadUrl);
         if (string.IsNullOrEmpty(hash))
         {
-            _diagnostics.Log($"[{label}] No published checksum for {fileName} — skipped verification.");
-            return;
+            try { if (File.Exists(filePath)) File.Delete(filePath); } catch { /* best effort */ }
+            _diagnostics.Log($"[{label}] No published checksum for {fileName} — rejecting unverified download.");
+            throw new InvalidOperationException(
+                $"No published SHA-256 checksum is available for {fileName}; refusing to use an unverified download.");
         }
 
         var result = size.HasValue
@@ -146,40 +137,48 @@ public sealed class ReleaseDownloader : IReleaseDownloader
         _diagnostics.Log($"[{label}] Checksum verified{(size.HasValue ? " (size + SHA-256)" : " (SHA-256)")} for {fileName}");
     }
 
-    public bool IsDownloadActive(string version) => IsDownloadActiveStatic(version);
+    public bool IsDownloadActive(string version) => IsDownloadActiveCore(_state, version);
 
-    /// <summary>Process-wide lease check used by the facade's legacy static API.</summary>
+    /// <summary>Legacy static lease check forwarded to the shared runtime state.</summary>
     public static bool IsDownloadActiveStatic(string version)
+        => IsDownloadActiveCore(ComponentState.Resolve(), version);
+
+    private static bool IsDownloadActiveCore(ComponentState state, string version)
     {
         if (string.IsNullOrWhiteSpace(version)) return false;
-        lock (ComponentState._downloadLock)
-            return ComponentState._activeOptiDownloads.Contains(version);
+        lock (state._downloadLock)
+            return state._activeOptiDownloads.Contains(version);
     }
 
     public IDisposable TrackDownload(string version)
     {
-        lock (ComponentState._downloadLock)
+        lock (_state._downloadLock)
         {
-            if (ComponentState._activeOptiDownloads.Contains(version))
+            if (_state._activeOptiDownloads.Contains(version))
                 throw new VersionUnavailableException(version, "Download already in progress for this version.");
-            ComponentState._activeOptiDownloads.Add(version);
+            _state._activeOptiDownloads.Add(version);
         }
-        return new DownloadLease(version);
+        return new DownloadLease(_state, version);
     }
 
     private sealed class DownloadLease : IDisposable
     {
+        private readonly ComponentState _state;
         private readonly string _version;
         private bool _released;
 
-        internal DownloadLease(string version) => _version = version;
+        internal DownloadLease(ComponentState state, string version)
+        {
+            _state = state;
+            _version = version;
+        }
 
         public void Dispose()
         {
             if (_released) return;
             _released = true;
-            lock (ComponentState._downloadLock)
-                ComponentState._activeOptiDownloads.Remove(_version);
+            lock (_state._downloadLock)
+                _state._activeOptiDownloads.Remove(_version);
         }
     }
 }

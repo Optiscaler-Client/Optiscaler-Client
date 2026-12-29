@@ -1,34 +1,15 @@
 // Phase 3 presentation split: MainWindow shell member group.
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using OptiscalerClient.Models;
-using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
-using System.Collections.ObjectModel;
-using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
 using Avalonia.Styling;
-using System.Text.Json;
-using System.Globalization;
-using System.Reflection;
 
 
 namespace OptiscalerClient.Views
@@ -497,27 +478,25 @@ namespace OptiscalerClient.Views
 
             if (!isVisible)
             {
-                _ = HideGridCardHoverAfterFadeAsync(overlay, actions, favoriteBtn, removeBtn);
+                SafeFireAndForget.Run(() => HideGridCardHoverAfterFadeAsync(overlay, actions, favoriteBtn, removeBtn), context: nameof(ToggleGridCardHover));
             }
         }
 
-        private static void EnsureHoverOpacityTransition(Visual visual)
-        {
-            if (visual.Transitions == null)
-            {
-                visual.Transitions = new Avalonia.Animation.Transitions();
-            }
-
-            if (!visual.Transitions.OfType<Avalonia.Animation.DoubleTransition>()
-                .Any(t => t.Property == Visual.OpacityProperty))
-            {
-                visual.Transitions.Add(new Avalonia.Animation.DoubleTransition
+        private static void EnsureHoverOpacityTransition(Visual visual) =>
+            EnsureTransition<Avalonia.Animation.DoubleTransition>(visual, t => t.Property == Visual.OpacityProperty,
+                () => new Avalonia.Animation.DoubleTransition
                 {
                     Property = Visual.OpacityProperty,
                     Duration = TimeSpan.FromMilliseconds(150),
                     Easing = new Avalonia.Animation.Easings.CubicEaseOut()
                 });
-            }
+
+        private static void EnsureTransition<TTransition>(Visual visual, Func<TTransition, bool> matches, Func<TTransition> create)
+            where TTransition : Avalonia.Animation.ITransition
+        {
+            visual.Transitions ??= new Avalonia.Animation.Transitions();
+            if (visual.Transitions.OfType<TTransition>().Any(matches)) return;
+            visual.Transitions.Add(create());
         }
 
         private static async Task HideGridCardHoverAfterFadeAsync(Border overlay, Panel actions, Button? favoriteBtn = null, Button? removeBtn = null)
@@ -634,7 +613,7 @@ namespace OptiscalerClient.Views
 
         private void ApplyEditModeToCards(bool editMode)
         {
-            var warmBrush   = this.FindResource("BrAccentWarm") as IBrush ?? Brushes.Orange;
+            var warmBrush = this.FindResource("BrAccentWarm") as IBrush ?? Brushes.Orange;
             var secondaryBrush = this.FindResource("BrTextSecondary") as IBrush ?? Brushes.Gray;
 
             // List view
@@ -795,7 +774,7 @@ namespace OptiscalerClient.Views
             if (!e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
 
             _draggedGame = game;
-            _isDragging   = false;
+            _isDragging = false;
             _currentDropIndex = -1;
             _dragCaptureControl = handle;
 
@@ -812,7 +791,7 @@ namespace OptiscalerClient.Views
             }
 
             e.Pointer.Capture(handle);
-            handle.AddHandler(InputElement.PointerMovedEvent,   OnDragPointerMoved,    handledEventsToo: true);
+            handle.AddHandler(InputElement.PointerMovedEvent, OnDragPointerMoved, handledEventsToo: true);
             handle.AddHandler(InputElement.PointerReleasedEvent, OnDragPointerReleased, handledEventsToo: true);
             e.Handled = true;
         }
@@ -835,7 +814,7 @@ namespace OptiscalerClient.Views
             if (_dragGhost != null)
             {
                 Canvas.SetLeft(_dragGhost, pos.X - _ghostOffset.X);
-                Canvas.SetTop(_dragGhost,  pos.Y - _ghostOffset.Y);
+                Canvas.SetTop(_dragGhost, pos.Y - _ghostOffset.Y);
             }
 
             UpdateDropIndicator(pos);
@@ -846,60 +825,65 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                // Unsubscribe and release capture
-                if (_dragCaptureControl != null)
+                try
                 {
-                    _dragCaptureControl.RemoveHandler(InputElement.PointerMovedEvent,   OnDragPointerMoved);
-                    _dragCaptureControl.RemoveHandler(InputElement.PointerReleasedEvent, OnDragPointerReleased);
-                    e.Pointer.Capture(null);
-                }
+                    // Unsubscribe and release capture
+                    if (_dragCaptureControl != null)
+                    {
+                        _dragCaptureControl.RemoveHandler(InputElement.PointerMovedEvent, OnDragPointerMoved);
+                        _dragCaptureControl.RemoveHandler(InputElement.PointerReleasedEvent, OnDragPointerReleased);
+                        e.Pointer.Capture(null);
+                    }
 
-                if (!_isDragging || _draggedGame == null)
+                    if (!_isDragging || _draggedGame == null)
+                    {
+                        CleanupDragState();
+                        return;
+                    }
+
+                    int srcDisplayIndex = _games.IndexOf(_draggedGame);
+                    int targetIndex = _currentDropIndex;
+                    var dragged = _draggedGame;
+
+                    // Fade out ghost
+                    if (_dragGhost != null)
+                    {
+                        _dragGhost.Transitions = new Avalonia.Animation.Transitions
+                        {
+                            new Avalonia.Animation.DoubleTransition
+                            {
+                                Property = Visual.OpacityProperty,
+                                Duration = TimeSpan.FromMilliseconds(140),
+                                Easing   = new Avalonia.Animation.Easings.CubicEaseIn()
+                            }
+                        };
+                        _dragGhost.Opacity = 0;
+                        await Task.Delay(140);
+                    }
+
+                    CleanupDragState();
+
+                    // Execute reorder (translate the display insertion slot into the backing list)
+                    bool noOp = targetIndex < 0 || srcDisplayIndex < 0
+                                || targetIndex == srcDisplayIndex || targetIndex == srcDisplayIndex + 1;
+                    if (!noOp)
+                    {
+                        int destDisplayIndex = targetIndex > srcDisplayIndex ? targetIndex - 1 : targetIndex;
+                        MoveGameToDisplayIndex(dragged, destDisplayIndex);
+                    }
+
+                    ApplyFilter(_txtSearch?.Text);
+                    Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
+                }
+                catch (Exception ex)
                 {
                     CleanupDragState();
-                    return;
+                    DebugWindow.Log($"[MainWindow] Drag/drop failed: {ex.Message}");
                 }
-
-                int srcIndex = _allGames.IndexOf(_draggedGame);
-                int targetIndex = _currentDropIndex;
-                var dragged = _draggedGame;
-
-                // Fade out ghost
-                if (_dragGhost != null)
-                {
-                    _dragGhost.Transitions = new Avalonia.Animation.Transitions
-                    {
-                        new Avalonia.Animation.DoubleTransition
-                        {
-                            Property = Visual.OpacityProperty,
-                            Duration = TimeSpan.FromMilliseconds(140),
-                            Easing   = new Avalonia.Animation.Easings.CubicEaseIn()
-                        }
-                    };
-                    _dragGhost.Opacity = 0;
-                    await Task.Delay(140);
-                }
-
-                CleanupDragState();
-
-                // Execute reorder
-                bool noOp = targetIndex < 0 || srcIndex < 0
-                            || targetIndex == srcIndex || targetIndex == srcIndex + 1;
-                if (!noOp)
-                {
-                    _allGames.RemoveAt(srcIndex);
-                    int insertAt = Math.Clamp(targetIndex > srcIndex ? targetIndex - 1 : targetIndex,
-                                              0, _allGames.Count);
-                    _allGames.Insert(insertAt, dragged);
-                }
-
-                ApplyFilter(_txtSearch?.Text);
-                Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
             }
-            catch (Exception ex)
+            catch (Exception handlerException)
             {
-                CleanupDragState();
-                DebugWindow.Log($"[MainWindow] Drag/drop failed: {ex.Message}");
+                SafeFireAndForget.Report(handlerException, context: nameof(OnDragPointerReleased));
             }
         }
 
@@ -907,11 +891,13 @@ namespace OptiscalerClient.Views
 
         public bool IsGamepadDragging => _isDragging && _draggedGame != null;
 
+        private ListBox? ActiveGameList => _isGridView ? _lstGamesGrid : _lstGames;
+
         public void GamepadBeginDrag(int itemIndex)
         {
             if (!_isEditMode || itemIndex < 0 || itemIndex >= _games.Count) return;
 
-            var list = _isGridView ? _lstGamesGrid : _lstGames;
+            var list = ActiveGameList;
             if (list == null) return;
 
             var container = list.ContainerFromIndex(itemIndex) as ListBoxItem;
@@ -920,7 +906,7 @@ namespace OptiscalerClient.Views
             if (_isGridView) MeasureGridLayout();
             else _itemLayoutHeight = container.Bounds.Height;
 
-            _draggedGame = _allGames[itemIndex];
+            _draggedGame = _games[itemIndex];
             _isDragging = true;
             _currentDropIndex = itemIndex;
             _originalGamepadDragIndex = itemIndex;
@@ -955,14 +941,10 @@ namespace OptiscalerClient.Views
             {
                 _currentDropIndex = newIndex;
 
-                var list = _isGridView ? _lstGamesGrid : _lstGames;
+                var list = ActiveGameList;
                 if (list != null)
                 {
-                    if (_isGridView)
-                        AnimateGridGap(_originalGamepadDragIndex, _currentDropIndex, true);
-                    else
-                        AnimateListGap(_originalGamepadDragIndex, _currentDropIndex, true);
-
+                    AnimateGap(_originalGamepadDragIndex, _currentDropIndex, animateSource: true);
                     list.ScrollIntoView(_currentDropIndex);
                 }
             }
@@ -983,32 +965,28 @@ namespace OptiscalerClient.Views
 
             if (commit && originalIndex >= 0 && finalIndex != originalIndex)
             {
-                int srcIdx = _allGames.IndexOf(gameToSave);
-                if (srcIdx >= 0)
-                {
-                    _allGames.RemoveAt(srcIdx);
-                    _allGames.Insert(finalIndex, gameToSave);
-                    _games.Move(originalIndex, finalIndex);
-
-                    var list = _isGridView ? _lstGamesGrid : _lstGames;
-                    if (list != null)
-                    {
-                        list.SelectedIndex = finalIndex;
-                        list.ScrollIntoView(finalIndex);
-
-                        Dispatcher.UIThread.Post(() =>
-                        {
-                            var newContainer = list.ContainerFromIndex(finalIndex) as ListBoxItem;
-                            newContainer?.Focus();
-                        }, DispatcherPriority.Loaded);
-                    }
-                }
+                MoveGameToDisplayIndex(gameToSave, finalIndex);
                 ApplyFilter(_txtSearch?.Text);
+                var newDisplayIndex = _games.IndexOf(gameToSave);
+                if (newDisplayIndex < 0) newDisplayIndex = finalIndex;
+
+                var list = ActiveGameList;
+                if (list != null)
+                {
+                    list.SelectedIndex = newDisplayIndex;
+                    list.ScrollIntoView(newDisplayIndex);
+
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        var newContainer = list.ContainerFromIndex(newDisplayIndex) as ListBoxItem;
+                        newContainer?.Focus();
+                    }, DispatcherPriority.Loaded);
+                }
                 Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
             }
             else
             {
-                var list = _isGridView ? _lstGamesGrid : _lstGames;
+                var list = ActiveGameList;
                 if (list != null && originalIndex >= 0)
                 {
                     list.ScrollIntoView(originalIndex);
@@ -1024,6 +1002,34 @@ namespace OptiscalerClient.Views
                     Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
                 }
             }
+        }
+
+        /// <summary>
+        /// Moves <paramref name="game"/> to <paramref name="destDisplayIndex"/> in the visible
+        /// <see cref="_games"/> list, translating that position into the backing
+        /// <see cref="_allGames"/> order so hidden/filtered games keep their relative order.
+        /// </summary>
+        private void MoveGameToDisplayIndex(Game game, int destDisplayIndex)
+        {
+            int srcIdx = _allGames.IndexOf(game);
+            if (srcIdx < 0) return;
+
+            var others = _games.Where(g => !ReferenceEquals(g, game)).ToList();
+            int insertAt;
+            if (others.Count == 0)
+                insertAt = _allGames.Count;
+            else if (destDisplayIndex <= 0)
+                insertAt = _allGames.IndexOf(others[0]);
+            else if (destDisplayIndex >= others.Count)
+                insertAt = _allGames.IndexOf(others[^1]) + 1;
+            else
+                insertAt = _allGames.IndexOf(others[destDisplayIndex]);
+
+            if (insertAt < 0) insertAt = _allGames.Count;
+            _allGames.RemoveAt(srcIdx);
+            if (insertAt > srcIdx) insertAt--;
+            insertAt = Math.Clamp(insertAt, 0, _allGames.Count);
+            _allGames.Insert(insertAt, game);
         }
 
         public void GamepadToggleHide(int itemIndex)
@@ -1047,7 +1053,7 @@ namespace OptiscalerClient.Views
             if (srcOrigin.HasValue)
             {
                 Canvas.SetLeft(_dragGhost, srcOrigin.Value.X);
-                Canvas.SetTop(_dragGhost,  srcOrigin.Value.Y);
+                Canvas.SetTop(_dragGhost, srcOrigin.Value.Y);
             }
             _dragGhost.ZIndex = 20;
             _dragGhostCanvas.Children.Add(_dragGhost);
@@ -1058,11 +1064,11 @@ namespace OptiscalerClient.Views
                 var accentBrush = this.FindResource("BrAccent") as IBrush ?? Brushes.MediumPurple;
                 _dragInsertLine = new Border
                 {
-                    Height          = 3,
-                    Width           = Math.Max(_lstGames.Bounds.Width - 24, 200),
-                    Background      = accentBrush,
-                    CornerRadius    = new CornerRadius(1.5),
-                    IsHitTestVisible= false
+                    Height = 3,
+                    Width = Math.Max(_lstGames.Bounds.Width - 24, 200),
+                    Background = accentBrush,
+                    CornerRadius = new CornerRadius(1.5),
+                    IsHitTestVisible = false
                 };
                 Canvas.SetLeft(_dragInsertLine, 12);
                 _dragInsertLine.ZIndex = 10;
@@ -1077,31 +1083,31 @@ namespace OptiscalerClient.Views
         private Border CreateDragGhost(Game game, ListBoxItem sourceItem)
         {
             var accentBrush = this.FindResource("BrAccent") as IBrush ?? Brushes.MediumPurple;
-            var textBrush   = this.FindResource("BrTextPrimary") as IBrush ?? Brushes.White;
+            var textBrush = this.FindResource("BrTextPrimary") as IBrush ?? Brushes.White;
             var secondaryBrush = this.FindResource("BrTextSecondary") as IBrush ?? Brushes.Gray;
 
             var ghost = new Border
             {
-                Background      = new SolidColorBrush(Color.FromArgb(0xEC, 0x16, 0x18, 0x2C)),
-                BorderBrush     = accentBrush,
+                Background = new SolidColorBrush(Color.FromArgb(0xEC, 0x16, 0x18, 0x2C)),
+                BorderBrush = accentBrush,
                 BorderThickness = new Thickness(1.5),
-                CornerRadius    = new CornerRadius(12),
-                IsHitTestVisible= false,
-                Opacity         = 0.96,
-                BoxShadow       = new BoxShadows(new BoxShadow
+                CornerRadius = new CornerRadius(12),
+                IsHitTestVisible = false,
+                Opacity = 0.96,
+                BoxShadow = new BoxShadows(new BoxShadow
                 {
-                    Blur         = 28,
-                    Color        = Color.FromArgb(120, 0, 0, 0),
-                    OffsetY      = 10
+                    Blur = 28,
+                    Color = Color.FromArgb(120, 0, 0, 0),
+                    OffsetY = 10
                 }),
-                RenderTransform       = new ScaleTransform(1.04, 1.04),
+                RenderTransform = new ScaleTransform(1.04, 1.04),
                 RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                Width   = sourceItem.Bounds.Width,
-                Height  = sourceItem.Bounds.Height,
-                Child   = new StackPanel
+                Width = sourceItem.Bounds.Width,
+                Height = sourceItem.Bounds.Height,
+                Child = new StackPanel
                 {
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                    VerticalAlignment   = Avalonia.Layout.VerticalAlignment.Center,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                     Spacing = 10,
                     Children =
                     {
@@ -1141,40 +1147,44 @@ namespace OptiscalerClient.Views
         {
             if (_dragGhostCanvas == null) return;
 
-            if (_isGridView && _lstGamesGrid != null)
+            int newDrop;
+            bool isGridDrop = _isGridView && _lstGamesGrid != null;
+            if (isGridDrop)
             {
-                var origin = _lstGamesGrid.TranslatePoint(new Point(0, 0), _dragGhostCanvas);
+                var origin = _lstGamesGrid!.TranslatePoint(new Point(0, 0), _dragGhostCanvas);
                 if (!origin.HasValue) return;
                 var posInGrid = new Point(posInCanvas.X - origin.Value.X, posInCanvas.Y - origin.Value.Y);
-                _currentDropIndex = GetDropIndexFromGridGeometry(posInGrid);
-
-                if (_currentDropIndex != _lastAnimatedDropIndex)
-                {
-                    _lastAnimatedDropIndex = _currentDropIndex;
-                    int srcIdx = _allGames.IndexOf(_draggedGame!);
-                    AnimateGridGap(srcIdx, _currentDropIndex);
-                }
+                newDrop = GetDropIndexFromGridGeometry(posInGrid);
             }
             else if (_lstGames != null && _itemLayoutTops.Count > 0)
             {
-                // Compute drop index from SNAPSHOT positions to avoid transform feedback loop
-                int newDrop = _games.Count;
-                for (int i = 0; i < _games.Count; i++)
-                {
-                    if (i >= _itemLayoutTops.Count || double.IsNaN(_itemLayoutTops[i])) continue;
-                    if (posInCanvas.Y < _itemLayoutTops[i] + _itemLayoutHeight / 2) { newDrop = i; break; }
-                }
-                _currentDropIndex = newDrop;
-
-                // Only re-animate when the target slot actually changes
-                if (_currentDropIndex != _lastAnimatedDropIndex)
-                {
-                    _lastAnimatedDropIndex = _currentDropIndex;
-                    int srcIdx = _allGames.IndexOf(_draggedGame!);
-                    AnimateListGap(srcIdx, _currentDropIndex);
-                    PositionInsertLine(_currentDropIndex);
-                }
+                newDrop = GetDropIndexFromListGeometry(posInCanvas.Y);
+                isGridDrop = false;
             }
+            else
+            {
+                return;
+            }
+
+            _currentDropIndex = newDrop;
+
+            // Only re-animate when the target slot actually changes
+            if (_currentDropIndex == _lastAnimatedDropIndex) return;
+            _lastAnimatedDropIndex = _currentDropIndex;
+            int srcIdx = _games.IndexOf(_draggedGame!);
+            AnimateGap(srcIdx, _currentDropIndex);
+            if (!isGridDrop) PositionInsertLine(_currentDropIndex);
+        }
+
+        // Compute list drop index from SNAPSHOT positions to avoid transform feedback loop.
+        private int GetDropIndexFromListGeometry(double yInCanvas)
+        {
+            for (int i = 0; i < _games.Count; i++)
+            {
+                if (i >= _itemLayoutTops.Count || double.IsNaN(_itemLayoutTops[i])) continue;
+                if (yInCanvas < _itemLayoutTops[i] + _itemLayoutHeight / 2) return i;
+            }
+            return _games.Count;
         }
 
         private void PositionInsertLine(int insertIndex)
@@ -1224,7 +1234,7 @@ namespace OptiscalerClient.Views
             var c0 = _lstGamesGrid.ContainerFromIndex(0) as ListBoxItem;
             if (c0 == null) return;
 
-            _gridItemWidth  = c0.Bounds.Width;
+            _gridItemWidth = c0.Bounds.Width;
             _gridItemHeight = c0.Bounds.Height;
 
             var p0 = c0.TranslatePoint(new Point(0, 0), _lstGamesGrid);
@@ -1263,37 +1273,25 @@ namespace OptiscalerClient.Views
             }
         }
 
+        private void AnimateGap(int srcIndex, int dropIndex, bool animateSource = false)
+        {
+            if (_isGridView)
+                AnimateGridGap(srcIndex, dropIndex, animateSource);
+            else
+                AnimateListGap(srcIndex, dropIndex, animateSource);
+        }
+
         private void AnimateGridGap(int srcIndex, int dropIndex, bool animateSource = false)
         {
             if (_lstGamesGrid == null || _gridColCount == 0) return;
-            int n = _games.Count;
-            double cellW = _gridItemWidth  + _gridHGap;
+            double cellW = _gridItemWidth + _gridHGap;
             double cellH = _gridItemHeight + _gridVGap;
             var ic = System.Globalization.CultureInfo.InvariantCulture;
 
-            for (int i = 0; i < n; i++)
+            ForEachDragContainer(_lstGamesGrid, srcIndex, animateSource, (container, i) =>
             {
-                var container = _lstGamesGrid.ContainerFromIndex(i) as ListBoxItem;
-                if (container == null) continue;
-                if (!animateSource && i == srcIndex) continue;
-
                 // Virtual index: where this item ends up if src is removed and re-inserted at dropIndex
-                int vIdx;
-                if (i == srcIndex)
-                {
-                    vIdx = dropIndex;
-                }
-                else if (dropIndex <= srcIndex)
-                {
-                    if      (i < dropIndex)  vIdx = i;     // before gap: stay
-                    else if (i < srcIndex)   vIdx = i + 1; // between drop and src: shift right
-                    else                     vIdx = i;     // after src: stay
-                }
-                else
-                {
-                    if      (i > srcIndex && i <= dropIndex) vIdx = i - 1; // between src and drop: shift left
-                    else                                     vIdx = i;     // outside range: stay
-                }
+                int vIdx = GetVirtualIndex(i, srcIndex, dropIndex);
 
                 // Natural grid position (based on original index)
                 double natX = (i % _gridColCount) * cellW;
@@ -1306,30 +1304,14 @@ namespace OptiscalerClient.Views
                 double dx = tgtX - natX;
                 double dy = tgtY - natY;
 
-                EnsureTransformTransition(container);
-                if (animateSource && i == srcIndex) container.ZIndex = 100;
+                BeginDragTransform(container, animateSource && i == srcIndex);
 
                 if (Math.Abs(dx) < 0.5 && Math.Abs(dy) < 0.5)
                     container.RenderTransform = TransformOperations.Parse("translateX(0px) translateY(0px)");
                 else
                     container.RenderTransform = TransformOperations.Parse(
                         $"translateX({dx.ToString("F1", ic)}px) translateY({dy.ToString("F1", ic)}px)");
-            }
-        }
-
-        private void ResetGridItemTransforms()
-        {
-            if (_lstGamesGrid == null || _gridColCount == 0) return;
-            var ic = System.Globalization.CultureInfo.InvariantCulture;
-            for (int i = 0; i < _games.Count; i++)
-            {
-                var container = _lstGamesGrid.ContainerFromIndex(i) as ListBoxItem;
-                if (container?.RenderTransform == null) continue;
-                EnsureTransformTransition(container);
-                container.RenderTransform = TransformOperations.Parse("translateX(0px) translateY(0px)");
-                container.ZIndex = 0;
-            }
-            _gridColCount = 0;
+            });
         }
 
         private void AnimateListGap(int srcIndex, int dropIndex, bool animateSource = false)
@@ -1338,63 +1320,84 @@ namespace OptiscalerClient.Views
             double gap = _itemLayoutHeight + 8;
             var ic = System.Globalization.CultureInfo.InvariantCulture;
 
-            for (int i = 0; i < _games.Count; i++)
+            ForEachDragContainer(_lstGames, srcIndex, animateSource, (container, i) =>
             {
-                var container = _lstGames.ContainerFromIndex(i) as ListBoxItem;
-                if (container == null) continue;
-                if (!animateSource && i == srcIndex) continue;
+                int vIdx = GetVirtualIndex(i, srcIndex, dropIndex);
+                double shift = (vIdx - i) * gap;
 
-                double shift = 0;
-                if (i == srcIndex)
-                {
-                    shift = (dropIndex - srcIndex) * gap;
-                }
-                else if (dropIndex <= srcIndex)
-                {
-                    shift = (i >= dropIndex && i < srcIndex) ? gap : 0;
-                }
-                else
-                {
-                    shift = (i > srcIndex && i <= dropIndex) ? -gap : 0;
-                }
-
-                EnsureTransformTransition(container);
-                if (animateSource && i == srcIndex) container.ZIndex = 100;
+                BeginDragTransform(container, animateSource && i == srcIndex);
 
                 if (Math.Abs(shift) < 0.5)
                     container.RenderTransform = TransformOperations.Parse("translateY(0px)");
                 else
                     container.RenderTransform = TransformOperations.Parse($"translateY({shift.ToString("F1", ic)}px)");
+            });
+        }
+
+        // Maps an item's original index to its slot after src is removed and re-inserted at dropIndex.
+        private static int GetVirtualIndex(int index, int srcIndex, int dropIndex)
+        {
+            if (index == srcIndex) return dropIndex;
+            if (dropIndex <= srcIndex)
+            {
+                if (index < dropIndex) return index;    // before gap: stay
+                return index < srcIndex ? index + 1 : index; // between drop and src: shift right
+            }
+            return index > srcIndex && index <= dropIndex ? index - 1 : index; // between src and drop: shift left
+        }
+
+        private void ForEachDragContainer(ListBox list, int srcIndex, bool animateSource, Action<ListBoxItem, int> apply)
+        {
+            for (int i = 0; i < _games.Count; i++)
+            {
+                var container = list.ContainerFromIndex(i) as ListBoxItem;
+                if (container == null) continue;
+                if (!animateSource && i == srcIndex) continue;
+                apply(container, i);
             }
         }
 
-        private static void EnsureTransformTransition(Control ctrl)
+        private static void BeginDragTransform(Control container, bool isAnimatedSource)
         {
-            if (ctrl.Transitions != null &&
-                ctrl.Transitions.Any(t => t is Avalonia.Animation.TransformOperationsTransition tot
-                                       && Equals(tot.Property, Visual.RenderTransformProperty)))
-                return;
-            ctrl.Transitions ??= new Avalonia.Animation.Transitions();
-            ctrl.Transitions.Add(new Avalonia.Animation.TransformOperationsTransition
-            {
-                Property = Visual.RenderTransformProperty,
-                Duration = TimeSpan.FromMilliseconds(130),
-                Easing   = new Avalonia.Animation.Easings.CubicEaseOut()
-            });
+            EnsureTransformTransition(container);
+            if (isAnimatedSource) container.ZIndex = 100;
+        }
+
+        private static void EnsureTransformTransition(Control ctrl) =>
+            EnsureTransition<Avalonia.Animation.TransformOperationsTransition>(ctrl,
+                t => Equals(t.Property, Visual.RenderTransformProperty),
+                () => new Avalonia.Animation.TransformOperationsTransition
+                {
+                    Property = Visual.RenderTransformProperty,
+                    Duration = TimeSpan.FromMilliseconds(130),
+                    Easing = new Avalonia.Animation.Easings.CubicEaseOut()
+                });
+
+        private void ResetGridItemTransforms()
+        {
+            if (_lstGamesGrid == null || _gridColCount == 0) return;
+            ResetContainerTransforms(_lstGamesGrid, "translateX(0px) translateY(0px)", ensureTransition: true);
+            _gridColCount = 0;
         }
 
         private void ResetItemTransforms()
         {
             if (_lstGames == null || _itemLayoutTops.Count == 0) return;
-            for (int i = 0; i < _games.Count; i++)
-            {
-                var container = _lstGames.ContainerFromIndex(i) as ListBoxItem;
-                if (container?.RenderTransform == null) continue;
-                container.RenderTransform = TransformOperations.Parse("translateY(0px)");
-                container.ZIndex = 0;
-            }
+            ResetContainerTransforms(_lstGames, "translateY(0px)", ensureTransition: false);
             _lastAnimatedDropIndex = -2;
             _itemLayoutTops.Clear();
+        }
+
+        private void ResetContainerTransforms(ListBox list, string zeroTransform, bool ensureTransition)
+        {
+            for (int i = 0; i < _games.Count; i++)
+            {
+                var container = list.ContainerFromIndex(i) as ListBoxItem;
+                if (container?.RenderTransform == null) continue;
+                if (ensureTransition) EnsureTransformTransition(container);
+                container.RenderTransform = TransformOperations.Parse(zeroTransform);
+                container.ZIndex = 0;
+            }
         }
 
         private void CleanupDragState()
@@ -1403,35 +1406,21 @@ namespace OptiscalerClient.Views
             ResetGridItemTransforms();
             if (_dragGhostCanvas != null)
             {
-                if (_dragGhost      != null) { _dragGhostCanvas.Children.Remove(_dragGhost);      _dragGhost      = null; }
+                if (_dragGhost != null) { _dragGhostCanvas.Children.Remove(_dragGhost); _dragGhost = null; }
                 if (_dragInsertLine != null) { _dragGhostCanvas.Children.Remove(_dragInsertLine); _dragInsertLine = null; }
             }
             if (_dragSourceContainer != null) { _dragSourceContainer.Opacity = 1.0; _dragSourceContainer = null; }
-            _isDragging         = false;
-            _draggedGame        = null;
+            _isDragging = false;
+            _draggedGame = null;
             _dragCaptureControl = null;
-            _currentDropIndex   = -1;
-        }
-
-        private int GetDropIndex(ListBox lb, Point posInLb)
-        {
-            for (int i = 0; i < _games.Count; i++)
-            {
-                var container = lb.ContainerFromIndex(i) as ListBoxItem;
-                if (container == null) continue;
-                var topLeft = container.TranslatePoint(new Point(0, 0), lb);
-                if (!topLeft.HasValue) continue;
-                if (posInLb.Y < topLeft.Value.Y + container.Bounds.Height / 2)
-                    return i;
-            }
-            return _games.Count;
+            _currentDropIndex = -1;
         }
 
         // Compute drop index from measured grid geometry (immune to RenderTransform feedback loop).
         private int GetDropIndexFromGridGeometry(Point posInGrid)
         {
             if (_gridColCount == 0) return _games.Count;
-            double cellW = _gridItemWidth  + _gridHGap;
+            double cellW = _gridItemWidth + _gridHGap;
             double cellH = _gridItemHeight + _gridVGap;
 
             double relX = posInGrid.X - _gridOriginX;
@@ -1454,10 +1443,17 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                var guide = new GuideWindow(this);
-                await guide.ShowDialog(this);
+                try
+                {
+                    var guide = new GuideWindow(this);
+                    await guide.ShowDialog(this);
+                }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Guide dialog failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Guide dialog failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(BtnGuide_Click2));
+            }
         }
     }
 }

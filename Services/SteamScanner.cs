@@ -63,15 +63,8 @@ public class SteamScanner : GameScannerBase
                 var manifestFiles = Directory.GetFiles(steamappsPath, "appmanifest_*.acf");
                 foreach (var file in manifestFiles)
                 {
-                    var game = ParseManifest(file);
-                    if (game != null)
-                    {
-                        // Verify install path exists
-                        if (Directory.Exists(game.InstallPath))
-                        {
-                            games.Add(game);
-                        }
-                    }
+                    // Verify install path exists
+                    TryAddInstalledGame(games, ParseManifest(file));
                 }
             }
             catch (Exception ex)

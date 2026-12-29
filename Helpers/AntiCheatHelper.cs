@@ -1,22 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-using System;
-using System.IO;
-using System.Linq;
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 namespace OptiscalerClient.Helpers
 {
@@ -60,17 +43,31 @@ namespace OptiscalerClient.Helpers
                     // falsely open the frame-generation gate for a clean game.
                     AttributesToSkip = FileAttributes.ReparsePoint
                 };
-                return Directory.EnumerateFiles(root, "*.vdf", options).Any(vdf =>
+                foreach (var vdf in Directory.EnumerateFiles(root, "*.vdf", options))
                 {
-                    var text = File.ReadAllText(vdf);
-                    return text.Contains("anticheat", StringComparison.OrdinalIgnoreCase) ||
-                           text.Contains("anti-cheat", StringComparison.OrdinalIgnoreCase) ||
-                           text.Contains("battleye", StringComparison.OrdinalIgnoreCase);
-                });
+                    string text;
+                    try
+                    {
+                        text = File.ReadAllText(vdf);
+                    }
+                    catch
+                    {
+                        // A script we cannot read might be the anti-cheat declaration: fail closed
+                        // instead of letting one locked/unreadable .vdf open the safety gate.
+                        return true;
+                    }
+
+                    if (text.Contains("anticheat", StringComparison.OrdinalIgnoreCase) ||
+                        text.Contains("anti-cheat", StringComparison.OrdinalIgnoreCase) ||
+                        text.Contains("battleye", StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                return false;
             }
             catch
             {
-                return false;
+                // Enumeration failure must not be mistaken for "no anti-cheat present".
+                return true;
             }
         }
 
@@ -86,12 +83,16 @@ namespace OptiscalerClient.Helpers
                     IgnoreInaccessible = true,
                     AttributesToSkip = FileAttributes.ReparsePoint
                 };
-                return Directory.EnumerateFiles(root, "*", options).Any(f => IsAntiCheatFile(Path.GetFileName(f)))
-                       || DeclaredInSteamScript(root);
+                foreach (var f in Directory.EnumerateFiles(root, "*", options))
+                {
+                    if (IsAntiCheatFile(Path.GetFileName(f))) return true;
+                }
+                return DeclaredInSteamScript(root);
             }
             catch
             {
-                return false;
+                // Fail closed: an incomplete scan must not report a protected game as clean.
+                return true;
             }
         }
     }

@@ -1,34 +1,15 @@
 // Phase 3 presentation split: MainWindow shell member group.
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
-using Avalonia.Media.Transformation;
-using Avalonia.Threading;
 using OptiscalerClient.Models;
-using OptiscalerClient.Services;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
-using System.Collections.ObjectModel;
-using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using System.IO;
-using System.Collections.Generic;
-using System.Threading;
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
-using OptiscalerClient.Models.Help;
-using OptiscalerClient.Views.Presentation;
 using Avalonia.Styling;
 using System.Text.Json;
 using System.Globalization;
-using System.Reflection;
 
 
 namespace OptiscalerClient.Views
@@ -36,8 +17,6 @@ namespace OptiscalerClient.Views
     public partial class MainWindow
     {
         private OptiScalerProfile? _editorProfile;
-
-        private bool _editorIsNewProfile;
 
         private bool _editorWasDefault;
 
@@ -55,8 +34,6 @@ namespace OptiscalerClient.Views
 
         private string _editorSearchText = string.Empty;
 
-        private StackPanel? _editorSidebarNav;
-
         private Dictionary<string, Border> _editorSectionBorders = new();
 
         private bool _editorIsEasyMode = true;
@@ -65,7 +42,6 @@ namespace OptiscalerClient.Views
         {
             IsProfileEditorOpen = true;
             _editorProfile = profile;
-            _editorIsNewProfile = isNewProfile;
             _editorWasDefault = wasDefault;
             _editorSettingControls = new();
             _editorSchema = null;
@@ -107,19 +83,23 @@ namespace OptiscalerClient.Views
             if (sectionsWrap == null || sidebarNav == null || _editorProfile == null) return;
 
             _editorSectionsWrap = sectionsWrap;
-            _editorSidebarNav = sidebarNav;
             sectionsWrap.Children.Clear();
 
             while (sidebarNav.Children.Count > 1)
                 sidebarNav.Children.RemoveAt(1);
 
             _editorSectionBorders.Clear();
+            _editorSettingControls.Clear();
 
             string schemaFileName = _editorIsEasyMode ? "easy_profile_editor_schema.json" : "profile_editor_schema.json";
             // Single asset loader also treats an unreadable/corrupt file as "not found".
             if (!AssetConfigLoader.Instance.TryRead(schemaFileName, out var json))
             {
-                sectionsWrap.Children.Add(new TextBlock { Text = $"Error: Settings schema file not found: {schemaFileName}" });
+                sectionsWrap.Children.Add(new TextBlock
+                {
+                    Text = string.Format(GetResourceString("TxtProfileSchemaNotFoundFormat",
+                        "Error: Settings schema file not found: {0}"), schemaFileName)
+                });
                 return;
             }
 
@@ -129,7 +109,10 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                sectionsWrap.Children.Add(new TextBlock { Text = $"Error parsing schema: {ex.Message}" });
+                sectionsWrap.Children.Add(new TextBlock
+                {
+                    Text = UserErrorFormatter.Format(GetResourceString("TxtProfileSchemaParseErrorFormat", "Error parsing schema: {0}"), ex)
+                });
                 return;
             }
 
@@ -219,14 +202,17 @@ namespace OptiscalerClient.Views
                     {
                         var tooltipIcon = new Border
                         {
-                            Width = 16, Height = 16,
+                            Width = 16,
+                            Height = 16,
                             CornerRadius = new CornerRadius(8),
                             BorderThickness = new Thickness(1),
                             BorderBrush = Application.Current?.FindResource("BrBorderSubtle") as Avalonia.Media.IBrush ?? Avalonia.Media.Brushes.DimGray,
                             Background = Application.Current?.FindResource("BrBgCard") as Avalonia.Media.IBrush ?? Avalonia.Media.Brushes.Transparent,
                             Child = new TextBlock
                             {
-                                Text = "?", FontSize = 10, FontWeight = Avalonia.Media.FontWeight.Bold,
+                                Text = "?",
+                                FontSize = 10,
+                                FontWeight = Avalonia.Media.FontWeight.Bold,
                                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                                 Foreground = Application.Current?.FindResource("BrTextSecondary") as Avalonia.Media.IBrush ?? Avalonia.Media.Brushes.Gray
@@ -264,11 +250,19 @@ namespace OptiscalerClient.Views
                         var browseBtn = new Button { Content = "Browse...", Padding = new Thickness(12, 6), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
                         browseBtn.Click += async (s, e) =>
                         {
-                            var tl = TopLevel.GetTopLevel(this);
-                            if (tl != null)
+                            try
                             {
+                                var tl = TopLevel.GetTopLevel(this);
+                                if (tl == null) return;
                                 var fp = await tl.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select Folder", AllowMultiple = false });
-                                if (fp.Count > 0) pathTb.Text = fp[0].Path.LocalPath;
+                                if (fp.Count == 0) return;
+                                var selectedPath = fp[0].Path.IsAbsoluteUri ? fp[0].Path.LocalPath : fp[0].TryGetLocalPath();
+                                if (!string.IsNullOrEmpty(selectedPath))
+                                    pathTb.Text = selectedPath;
+                            }
+                            catch (Exception ex)
+                            {
+                                DebugWindow.Log($"[ProfileEditor] Folder picker failed: {ex.Message}");
                             }
                         };
                         pathPanel.Children.Add(pathTb);
@@ -354,27 +348,34 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                if (sender is Button button && button.Tag is string sectionName && _editorSectionBorders.TryGetValue(sectionName, out var sectionBorder))
+                try
                 {
-                    var scrollViewer = this.FindControl<ScrollViewer>("SettingsScrollViewerEd");
-                    if (scrollViewer != null && _editorSectionsWrap != null)
+                    if (sender is Button button && button.Tag is string sectionName && _editorSectionBorders.TryGetValue(sectionName, out var sectionBorder))
                     {
-                        await Task.Delay(10);
-                        scrollViewer.InvalidateMeasure();
-                        scrollViewer.InvalidateArrange();
-                        _editorSectionsWrap.InvalidateMeasure();
-                        _editorSectionsWrap.InvalidateArrange();
-                        await Task.Delay(50);
-                        var transform = sectionBorder.TransformToVisual(_editorSectionsWrap);
-                        if (transform.HasValue)
+                        var scrollViewer = this.FindControl<ScrollViewer>("SettingsScrollViewerEd");
+                        if (scrollViewer != null && _editorSectionsWrap != null)
                         {
-                            var position = transform.Value.Transform(new Point(0, 0));
-                            scrollViewer.Offset = new Vector(0, Math.Max(0, position.Y - 20));
+                            await Task.Delay(10);
+                            scrollViewer.InvalidateMeasure();
+                            scrollViewer.InvalidateArrange();
+                            _editorSectionsWrap.InvalidateMeasure();
+                            _editorSectionsWrap.InvalidateArrange();
+                            await Task.Delay(50);
+                            var transform = sectionBorder.TransformToVisual(_editorSectionsWrap);
+                            if (transform.HasValue)
+                            {
+                                var position = transform.Value.Transform(new Point(0, 0));
+                                scrollViewer.Offset = new Vector(0, Math.Max(0, position.Y - 20));
+                            }
                         }
                     }
                 }
+                catch (Exception ex) { DebugWindow.Log($"[MainWindow] Editor nav scroll failed: {ex.Message}"); }
             }
-            catch (Exception ex) { DebugWindow.Log($"[MainWindow] Editor nav scroll failed: {ex.Message}"); }
+            catch (Exception handlerException)
+            {
+                SafeFireAndForget.Report(handlerException, context: nameof(EditorNavButton_Click));
+            }
         }
 
         public Control? GetFirstSettingControlForSection(string sectionName)
@@ -392,6 +393,8 @@ namespace OptiscalerClient.Views
         {
             if (sender is TextBox tb)
             {
+                // Rebuilding the controls would otherwise discard edits made since the last sync.
+                EditorFlushControlValues();
                 _editorSearchText = tb.Text?.Trim() ?? string.Empty;
                 BuildEditorSettingsUI();
             }
@@ -577,7 +580,9 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                _ = new ConfirmDialog(this, "Error", $"Failed to save profile: {ex.Message}").ShowDialog<object>(this);
+                SafeFireAndForget.Run(() => new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                    UserErrorFormatter.Format(GetResourceString("TxtProfileSaveErrorFormat", "Failed to save profile: {0}"), ex))
+                    .ShowDialog<object>(this), context: nameof(BtnEditorSave_Click));
             }
         }
 
@@ -638,15 +643,27 @@ namespace OptiscalerClient.Views
             if (key >= Key.F1 && key <= Key.F12) return $"0x{0x70 + (key - Key.F1):X2}";
             return key switch
             {
-                Key.Insert => "0x2D", Key.Home => "0x24", Key.End => "0x23",
-                Key.PageUp => "0x21", Key.PageDown => "0x22", Key.Back => "0x08",
-                Key.Tab => "0x09", Key.Enter => "0x0D", Key.Space => "0x20",
-                Key.Left => "0x25", Key.Up => "0x26", Key.Right => "0x27", Key.Down => "0x28",
-                Key.Delete => "0x2E", Key.Escape => "0x1B",
+                Key.Insert => "0x2D",
+                Key.Home => "0x24",
+                Key.End => "0x23",
+                Key.PageUp => "0x21",
+                Key.PageDown => "0x22",
+                Key.Back => "0x08",
+                Key.Tab => "0x09",
+                Key.Enter => "0x0D",
+                Key.Space => "0x20",
+                Key.Left => "0x25",
+                Key.Up => "0x26",
+                Key.Right => "0x27",
+                Key.Down => "0x28",
+                Key.Delete => "0x2E",
+                Key.Escape => "0x1B",
                 Key.LeftShift or Key.RightShift => "0x10",
                 Key.LeftCtrl or Key.RightCtrl => "0x11",
                 Key.LeftAlt or Key.RightAlt => "0x12",
-                Key.CapsLock => "0x14", Key.PrintScreen => "0x2C", Key.Pause => "0x13",
+                Key.CapsLock => "0x14",
+                Key.PrintScreen => "0x2C",
+                Key.Pause => "0x13",
                 _ => null
             };
         }
@@ -668,13 +685,27 @@ namespace OptiscalerClient.Views
             if (code >= 0x70 && code <= 0x7B) return $"F{code - 0x6F}";
             return code switch
             {
-                0x2D => "Insert", 0x24 => "Home", 0x23 => "End",
-                0x21 => "Page Up", 0x22 => "Page Down", 0x08 => "Backspace",
-                0x09 => "Tab", 0x0D => "Enter", 0x20 => "Space",
-                0x25 => "Left", 0x26 => "Up", 0x27 => "Right", 0x28 => "Down",
-                0x2E => "Delete", 0x1B => "Escape", 0x10 => "Shift",
-                0x11 => "Ctrl", 0x12 => "Alt", 0x14 => "Caps Lock",
-                0x2C => "Print Screen", 0x13 => "Pause",
+                0x2D => "Insert",
+                0x24 => "Home",
+                0x23 => "End",
+                0x21 => "Page Up",
+                0x22 => "Page Down",
+                0x08 => "Backspace",
+                0x09 => "Tab",
+                0x0D => "Enter",
+                0x20 => "Space",
+                0x25 => "Left",
+                0x26 => "Up",
+                0x27 => "Right",
+                0x28 => "Down",
+                0x2E => "Delete",
+                0x1B => "Escape",
+                0x10 => "Shift",
+                0x11 => "Ctrl",
+                0x12 => "Alt",
+                0x14 => "Caps Lock",
+                0x2C => "Print Screen",
+                0x13 => "Pause",
                 _ => $"Key {code:X2}"
             };
         }

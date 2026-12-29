@@ -1,25 +1,10 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.IO;
 using System.IO.Compression;
 using System.Formats.Tar;
-using System.Linq;
 using OptiscalerClient.Helpers;
+using OptiscalerClient.Services.Components;
 
 namespace OptiscalerClient.Services.DlssNr;
 
@@ -107,28 +92,9 @@ public static class ReleaseArchiveExtractor
     }
 
     /// <summary>Extracts a release zip flat into <paramref name="destDir"/>, dropping its single
-    /// top-level folder ("AMD-NR-bridge\"). The zip is written with backslash separators, which
-    /// ZipFile.ExtractToDirectory on Linux would turn into literal file names — so entries are
-    /// normalized by hand and validated by the shared SafeArchivePath guard (its old local
-    /// OrdinalIgnoreCase StartsWith check accepted case-variant siblings on Linux).</summary>
+    /// top-level folder ("AMD-NR-bridge\"). Validation/bounds/copying live in the shared
+    /// <see cref="SafeArchiveExtractor.ExtractFlatZip"/> path (SafeArchivePath guard, symlink
+    /// rejection, entry/size limits and backslash normalization).</summary>
     public static void ExtractZip(string zipPath, string destDir)
-    {
-        Directory.CreateDirectory(destDir);
-
-        using var archive = ZipFile.OpenRead(zipPath);
-        var entries = archive.Entries
-            .Select(e => (Entry: e, Key: e.FullName.Replace('\\', '/').TrimStart('/')))
-            .Where(e => e.Key.Length > 0 && !e.Key.EndsWith('/'))
-            .ToList();
-
-        var firstSegments = entries.Select(e => e.Key.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var stripPrefix = firstSegments.Count == 1 && entries.All(e => e.Key.Contains('/')) ? firstSegments[0] + "/" : "";
-
-        foreach (var (entry, key) in entries)
-        {
-            var destPath = SafeArchivePath.ResolveWithCommonPrefix(destDir, key, stripPrefix);
-            Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-            entry.ExtractToFile(destPath, overwrite: true);
-        }
-    }
+        => SafeArchiveExtractor.ExtractFlatZip(zipPath, destDir);
 }

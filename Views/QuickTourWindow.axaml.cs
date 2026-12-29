@@ -1,18 +1,5 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using Avalonia;
 using Avalonia.Animation;
@@ -23,8 +10,6 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
-using System;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views
@@ -33,7 +18,7 @@ namespace OptiscalerClient.Views
     /// Short step-by-step walkthrough shown once on startup (see MainWindow.ShowQuickTourIfNeededAsync)
     /// and reachable later from Help > Getting Started.
     /// </summary>
-    public partial class QuickTourWindow : Window, IGamepadInputHost
+    public partial class QuickTourWindow : DialogWindowBase, IGamepadInputHost
     {
         // Icon glyph (FontIcons), title key, paragraph keys. Steps 1-2 and the titles of 1-3 reuse the Getting Started help strings.
         // Each paragraph is split on line breaks; lines starting with "• " are rendered as bullet points.
@@ -54,29 +39,19 @@ namespace OptiscalerClient.Views
         private readonly Border[] _dots = new Border[Steps.Length];
         private int _currentStep;
         private int _transitionId;
-        private GamepadDialogNavigationHelper? _gamepadHelper;
 
-        GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
+        GamepadHelperBase? IGamepadInputHost.GamepadHelper => DialogGamepadHelper;
 
         public QuickTourWindow()
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
+            InitializeDialogBehavior();
         }
 
         public QuickTourWindow(Window owner)
         {
             InitializeComponent();
-            DialogDimHelper.Register(this);
-            WindowScreenFitHelper.FitToScreen(this);
-
-            // Flicker-free startup: start invisible, show after positioning
-            Opacity = 0;
-            DialogCenterHelper.Register(this, owner);
-
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-                titleBar.PointerPressed += (s, e) => BeginMoveDrag(e);
+            InitializeDialogBehavior(owner, centerOnOwner: true);
 
             // Start from an explicit transform so the first slide animates instead of jumping from null.
             var content = this.FindControl<StackPanel>("PnlStepContent");
@@ -84,32 +59,12 @@ namespace OptiscalerClient.Views
 
             BuildDots();
             ShowStep(0);
+            InitializeDialogPresentation(fitToScreen: true);
+        }
 
-            Opened += (s, e) =>
-            {
-                Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-
-                _gamepadHelper ??= new GamepadDialogNavigationHelper(this, null);
-                if (owner is IGamepadInputHost host)
-                    host.SuspendInput();
-
-                this.FindControl<Button>("BtnNext")?.Focus();
-            };
-
-            Closed += (s, e) =>
-            {
-                if (owner is IGamepadInputHost closedHost)
-                    closedHost.ResumeInput();
-
-                _gamepadHelper?.Dispose();
-                _gamepadHelper = null;
-            };
+        protected override void OnDialogOpened()
+        {
+            this.FindControl<Button>("BtnNext")?.Focus();
         }
 
         private void InitializeComponent()
@@ -268,31 +223,20 @@ namespace OptiscalerClient.Views
         private void BtnNext_Click(object? sender, RoutedEventArgs e)
         {
             if (_currentStep < Steps.Length - 1)
-                _ = GoToStepAsync(_currentStep + 1);
+                SafeFireAndForget.Run(() => GoToStepAsync(_currentStep + 1), context: nameof(BtnNext_Click));
             else
-                _ = CloseAnimated();
+                SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnNext_Click));
         }
 
         private void BtnBack_Click(object? sender, RoutedEventArgs e)
         {
             if (_currentStep > 0)
-                _ = GoToStepAsync(_currentStep - 1);
+                SafeFireAndForget.Run(() => GoToStepAsync(_currentStep - 1), context: nameof(BtnBack_Click));
         }
 
-        private void BtnSkip_Click(object? sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnSkip_Click(object? sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnSkip_Click));
 
-        private bool _isAnimatingClose = false;
-
-        private async Task CloseAnimated()
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            DialogDimHelper.HideDimNow(this);
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            Close();
-        }
+        private Task CloseAnimated() => DialogChromeHelper.CloseAnimatedAsync(this);
 
         private string GetResourceString(string key, string fallback)
         {

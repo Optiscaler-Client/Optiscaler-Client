@@ -1,9 +1,9 @@
-using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using OptiscalerClient.Services;
+
+using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views;
 
@@ -15,6 +15,7 @@ namespace OptiscalerClient.Views;
 /// </summary>
 public partial class AddRenodxAddonWindow : Window
 {
+    private IViewServices _viewServices = AppViewServices.Default;
     public string? SelectedFilePath { get; private set; }
     public string? GameName { get; private set; }
 
@@ -23,9 +24,10 @@ public partial class AddRenodxAddonWindow : Window
         InitializeComponent();
     }
 
-    public AddRenodxAddonWindow(Window owner)
+    public AddRenodxAddonWindow(Window owner, IViewServices? viewServices = null)
         : this()
     {
+        if (viewServices != null) _viewServices = viewServices;
         Owner = owner;
         PopulateGames();
     }
@@ -37,7 +39,7 @@ public partial class AddRenodxAddonWindow : Window
         var cmb = this.FindControl<ComboBox>("CmbGame");
         if (cmb == null) return;
 
-        var gameNames = new GamePersistenceService().LoadGames()
+        var gameNames = _viewServices.Persistence.LoadGames()
             .Select(g => g.Name)
             .Where(n => !string.IsNullOrWhiteSpace(n))
             .Distinct()
@@ -49,24 +51,31 @@ public partial class AddRenodxAddonWindow : Window
 
     private async void BtnBrowse_Click(object? sender, RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        try
         {
-            Title = "Select RenoDX addon",
-            AllowMultiple = false,
-            FileTypeFilter = new[]
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                new FilePickerFileType("RenoDX addon (.addon64, .addon32)")
+                Title = "Select RenoDX addon",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
                 {
-                    Patterns = new[] { "*.addon64", "*.addon32" }
+                    new FilePickerFileType("RenoDX addon (.addon64, .addon32)")
+                    {
+                        Patterns = new[] { "*.addon64", "*.addon32" }
+                    }
                 }
-            }
-        });
-        if (files.Count == 0) return;
+            });
+            if (files.Count == 0) return;
 
-        SelectedFilePath = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
-        var textBox = this.FindControl<TextBox>("TxtFilePath");
-        if (textBox != null) textBox.Text = SelectedFilePath;
-        UpdateAddEnabled();
+            SelectedFilePath = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
+            var textBox = this.FindControl<TextBox>("TxtFilePath");
+            if (textBox != null) textBox.Text = SelectedFilePath;
+            UpdateAddEnabled();
+        }
+        catch (Exception handlerException)
+        {
+            SafeFireAndForget.Report(handlerException, context: nameof(BtnBrowse_Click));
+        }
     }
 
     private void CmbGame_SelectionChanged(object? sender, SelectionChangedEventArgs e) => UpdateAddEnabled();

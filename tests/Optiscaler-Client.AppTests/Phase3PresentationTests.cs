@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Xml.Linq;
+using OptiscalerClient.Tests;
 using OptiscalerClient.Views.Presentation;
 using Xunit;
 
@@ -14,20 +15,7 @@ namespace OptiscalerClient.AppTests;
 /// </summary>
 public class Phase3PresentationTests
 {
-    private static string SourceRoot
-    {
-        get
-        {
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory is not null)
-            {
-                if (File.Exists(Path.Combine(directory.FullName, "OptiscalerClient.csproj")))
-                    return directory.FullName;
-                directory = directory.Parent;
-            }
-            throw new InvalidOperationException("Could not locate OptiscalerClient.csproj above the test assembly.");
-        }
-    }
+    private static string SourceRoot => TestRepositoryLayout.FindRepositoryRoot();
 
     private static string View(string relative) => File.ReadAllText(Path.Combine(SourceRoot, "Views", relative));
 

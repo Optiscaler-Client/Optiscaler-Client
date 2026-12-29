@@ -51,7 +51,7 @@ public class AddRenodxLinuxTests
 
         txtFilePath.Should().NotBeNull();
         btnAdd.Should().NotBeNull();
-        
+
         btnAdd!.IsEnabled.Should().BeFalse();
 
         window.Close();

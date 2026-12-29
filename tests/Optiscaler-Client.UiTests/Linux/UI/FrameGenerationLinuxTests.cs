@@ -23,7 +23,7 @@ public class FrameGenerationLinuxTests
         var pnlAdvancedOptions = window.FindControl<StackPanel>("PnlAdvancedOptions");
 
         cmbFgOutput.Should().NotBeNull();
-        
+
         // Select Disabled
         cmbFgOutput!.SelectedIndex = 0;
 
@@ -91,7 +91,7 @@ public class FrameGenerationLinuxTests
         var pnlDlssStreamlineRouteInfo = window.FindControl<Border>("PnlDlssStreamlineRouteInfo");
 
         chkAdvancedRoutes!.IsChecked = true;
-        
+
         SelectByTag(cmbFgRoute, FrameGenerationRoute.DlssGStreamline);
 
         pnlDlssStreamlineRouteInfo!.IsVisible.Should().BeTrue();
@@ -112,10 +112,10 @@ public class FrameGenerationLinuxTests
         SelectByTag(cmbFgNvngxReplacement, FrameGenerationNvngxReplacement.Arturs);
 
         var cmbDlssEnablerVersion = window.FindControl<ComboBox>("CmbDlssEnablerVersion");
-        
+
         // This simulates picking New/Import
         SelectByStringTag(cmbDlssEnablerVersion, "__new__");
-        
+
         // We cannot fully test async window opening easily in this simple test without delay, but selecting it shouldn't crash.
         cmbDlssEnablerVersion!.SelectedItem.Should().NotBeNull();
 

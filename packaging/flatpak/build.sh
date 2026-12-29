@@ -36,7 +36,7 @@ else
     rm -rf "$PUBLISH_DIR"
     dotnet publish "$REPO_ROOT/OptiscalerClient.csproj" \
         -c Release -r linux-x64 --self-contained true \
-        -p:PublishSingleFile=true -p:PublishReadyToRun=true \
+        -p:PublishSingleFile=true \
         -o "$PUBLISH_DIR"
     printf '%s\n' "$VERSION" > "$PUBLISH_DIR/optiscaler-client.version"
 fi

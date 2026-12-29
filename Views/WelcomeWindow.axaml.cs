@@ -1,27 +1,12 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using System;
 using System.Diagnostics;
-using System.Threading.Tasks;
 using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Views
@@ -44,9 +29,7 @@ namespace OptiscalerClient.Views
             this.Opacity = 0;
             DialogCenterHelper.Register(this, owner);
 
-            var titleBar = this.FindControl<Border>("TitleBar");
-            if (titleBar != null)
-                titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
+            DialogChromeHelper.AttachTitleBarDrag(this);
 
             var versionLabel = this.FindControl<TextBlock>("TxtVersionDisplay");
             if (versionLabel != null)
@@ -73,16 +56,7 @@ namespace OptiscalerClient.Views
                 }
             }
 
-            this.Opened += (s, e) =>
-            {
-                this.Opacity = 1;
-                var rootPanel = this.FindControl<Panel>("RootPanel");
-                if (rootPanel != null)
-                {
-                    AnimationHelper.SetupPanelTransition(rootPanel);
-                    rootPanel.Opacity = 1;
-                }
-            };
+            DialogChromeHelper.AttachFadeIn(this);
         }
 
         private void InitializeComponent()
@@ -90,9 +64,7 @@ namespace OptiscalerClient.Views
             AvaloniaXamlLoader.Load(this);
         }
 
-        private bool _isAnimatingClose = false;
-
-        private void BtnClose_Click(object sender, RoutedEventArgs e) => _ = CloseAnimated();
+        private void BtnClose_Click(object sender, RoutedEventArgs e) => SafeFireAndForget.Run(() => CloseAnimated(), context: nameof(BtnClose_Click));
 
         private void BtnOpenChangelog_Click(object sender, RoutedEventArgs e)
         {
@@ -107,16 +79,7 @@ namespace OptiscalerClient.Views
             catch { }
         }
 
-        private async Task CloseAnimated()
-        {
-            if (_isAnimatingClose) return;
-            _isAnimatingClose = true;
-            DialogDimHelper.HideDimNow(this);
-            var rootPanel = this.FindControl<Panel>("RootPanel");
-            if (rootPanel != null) rootPanel.Opacity = 0;
-            await Task.Delay(220);
-            Close();
-        }
+        private Task CloseAnimated() => DialogChromeHelper.CloseAnimatedAsync(this);
 
         private string GetResourceString(string key, string fallback)
         {

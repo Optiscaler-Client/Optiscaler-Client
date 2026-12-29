@@ -1,23 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using OptiscalerClient.Helpers;
 
 namespace OptiscalerClient.Services.Installation;
@@ -48,10 +31,17 @@ public class TransactionJournal : ITransactionJournal
 {
     private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
 
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+    private static readonly StringComparison PathComparison = OperatingSystem.IsWindows()
+        ? StringComparison.OrdinalIgnoreCase
+        : StringComparison.Ordinal;
+
     private readonly string _gameDir;
     private readonly string _stagingDir;
-    private readonly Dictionary<string, JournaledFile> _files = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, JournaledDirectory> _directories = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, JournaledFile> _files = new(PathComparer);
+    private readonly Dictionary<string, JournaledDirectory> _directories = new(PathComparer);
     private IReadOnlyList<string> _failedPaths = Array.Empty<string>();
 
     public TransactionJournal(string gameDir, IDiagnosticSink? diagnostics = null)
@@ -59,7 +49,7 @@ public class TransactionJournal : ITransactionJournal
         _diagnostics = diagnostics ?? AppServices.Diagnostics;
         _gameDir = Path.GetFullPath(gameDir)
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        _stagingDir = Path.Combine(Path.GetTempPath(), "OptiscalerClient", "install-transactions", Guid.NewGuid().ToString("N"));
+        _stagingDir = Path.Combine(AppPaths.GetPrivateTempDirectory("install-transactions"), Guid.NewGuid().ToString("N"));
     }
 
     public string GameDir => _gameDir;
@@ -92,7 +82,7 @@ public class TransactionJournal : ITransactionJournal
         var current = Path.GetFullPath(directoryPath)
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-        while (IsWithinGameDirectory(current) && !string.Equals(current, _gameDir, StringComparison.OrdinalIgnoreCase))
+        while (IsWithinGameDirectory(current) && !string.Equals(current, _gameDir, PathComparison))
         {
             var relativePath = Path.GetRelativePath(_gameDir, current);
             if (!_directories.ContainsKey(relativePath))
@@ -206,7 +196,7 @@ public class TransactionJournal : ITransactionJournal
     private string GetGamePath(string relativePath)
     {
         var path = Path.GetFullPath(Path.Combine(_gameDir, relativePath));
-        if (!IsWithinGameDirectory(path) && !string.Equals(path, _gameDir, StringComparison.OrdinalIgnoreCase))
+        if (!IsWithinGameDirectory(path) && !string.Equals(path, _gameDir, PathComparison))
             throw new InvalidOperationException("The transaction path escapes the game directory.");
         return path;
     }

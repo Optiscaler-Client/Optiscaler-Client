@@ -1,22 +1,6 @@
-// OptiScaler Client - A frontend for managing OptiScaler installations
 // Copyright (C) 2026 Agustín Montaña (Agustinm28)
-//
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace OptiscalerClient.Helpers
@@ -58,17 +42,8 @@ namespace OptiscalerClient.Helpers
 
         /// <summary>Short human label for the FidelityFX effect a known filename belongs to, used
         /// wherever the user picks which packaged file(s) to swap/copy (e.g. Fsr4SwapSelectionWindow).</summary>
-        public static string GetEffectDisplayName(string fileName)
-        {
-            if (string.Equals(fileName, LegacyFileName, System.StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(fileName, CurrentFileName, System.StringComparison.OrdinalIgnoreCase))
-                return "Upscaler";
-            if (string.Equals(fileName, RadianceCacheFileName, System.StringComparison.OrdinalIgnoreCase)) return "Radiance Cache";
-            if (string.Equals(fileName, LoaderFileName, System.StringComparison.OrdinalIgnoreCase)) return "Loader";
-            if (string.Equals(fileName, FrameGenerationFileName, System.StringComparison.OrdinalIgnoreCase)) return "Frame Generation";
-            if (string.Equals(fileName, DenoiserFileName, System.StringComparison.OrdinalIgnoreCase)) return "Denoiser";
-            return fileName;
-        }
+        public static string GetEffectDisplayName(string fileName) =>
+            GetLogicalKeyDisplayName(GetLogicalKey(fileName));
 
         /// <summary>
         /// Stable (non-localized, never renamed) identifiers for the 5 logical FSR4 file "slots" a
