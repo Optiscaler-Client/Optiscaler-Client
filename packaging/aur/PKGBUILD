@@ -27,10 +27,8 @@ source=(
     "optiscaler-client.png::https://raw.githubusercontent.com/Optiscaler-Client/Optiscaler-Client/OptiscalerClient-${pkgver}/assets/icon.png"
     "optiscaler-client.desktop"
 )
-# The tarball hash is a placeholder until the OptiscalerClient-1.2.0 GitHub release exists -
-# run `updpkgsums` once it's published.
 sha256sums=(
-    'SKIP'
+    '29be90ae4fc3c10835947964fa473c3a6c1edd6d329fbd75ca1eb8c2177b9667'
     'd556a34e307dd31ccf169ad3c01b688dd1a9c36f5a09fc96f016ae50063ccc21'
     'd6a68daed2c0b4ce81f63508339fefedf69adbd8bf04b3cbc3fbdf7669b93ff1'
 )
