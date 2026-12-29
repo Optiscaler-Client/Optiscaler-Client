@@ -457,7 +457,7 @@ jobs:
 
       # Keyless Sigstore provenance for every published artifact (verifiable with
       # `gh attestation verify <file> --repo Optiscaler-Client/Optiscaler-Client`).
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: "dist/*"
 
