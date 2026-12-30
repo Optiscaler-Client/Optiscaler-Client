@@ -225,7 +225,7 @@ public class GameScannerService
                             Name = gameName,
                             ExecutablePath = exePath,
                             InstallPath = gameFolder,
-                            Platform = GamePlatform.Custom,
+                            Platform = IsUbisoftInstall(gameFolder) ? GamePlatform.Ubisoft : GamePlatform.Custom,
                             // AppId uses raw folder name to uniquely identify the game (no double prefix)
                             AppId = rawFolderName
                         };
@@ -250,6 +250,14 @@ public class GameScannerService
 
         return games;
     }
+
+    /// <summary>
+    /// Ubisoft Connect leaves these files in every game it installs. Linux has no Windows registry to
+    /// ask, so they are the only way to tell its games apart inside a custom folder.
+    /// </summary>
+    private static bool IsUbisoftInstall(string gameFolder) =>
+        File.Exists(Path.Combine(gameFolder, "uplay_install.state")) ||
+        File.Exists(Path.Combine(gameFolder, "uplay_install.manifest"));
 
     /// <summary>
     /// Converts a raw scene/release folder name into a human-readable game display name.
