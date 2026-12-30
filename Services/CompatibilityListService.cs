@@ -46,6 +46,8 @@ namespace OptiscalerClient.Services
             internal CompatibilityListCache Cache = new();
             internal Dictionary<string, CompatibilityListEntry> ByNormalizedName = new();
             internal List<(CompatibilityListEntry Entry, HashSet<string> Tokens)> TokenizedEntries = new();
+            // Fuzzy results by game name (null = no match): the library filter looks up every game each time it runs.
+            internal Dictionary<string, CompatibilityListEntry?> FuzzyMatches = new();
             internal bool LoadedFromDisk;
             internal int RefreshInProgress;
             internal TaskCompletionSource? RefreshCompletion;
@@ -160,15 +162,15 @@ namespace OptiscalerClient.Services
                 if (_state.ByNormalizedName.TryGetValue(GameNameMatcher.Normalize(gameName), out entry))
                     return true;
 
-                if (GameNameMatcher.TryFuzzyMatch(gameName, _state.TokenizedEntries, out var fuzzyMatch) && fuzzyMatch != null)
+                if (!_state.FuzzyMatches.TryGetValue(gameName, out entry))
                 {
-                    entry = fuzzyMatch;
-                    _diagnostics.Log($"[CompatList] Fuzzy-matched '{gameName}' -> '{fuzzyMatch.GameName}'.");
-                    return true;
+                    if (GameNameMatcher.TryFuzzyMatch(gameName, _state.TokenizedEntries, out entry) && entry != null)
+                        _diagnostics.Log($"[CompatList] Fuzzy-matched '{gameName}' -> '{entry.GameName}'.");
+                    _state.FuzzyMatches[gameName] = entry;
                 }
             }
 
-            return false;
+            return entry != null;
         }
 
         /// <summary>
@@ -700,6 +702,7 @@ namespace OptiscalerClient.Services
 
                 _state.ByNormalizedName = map;
                 _state.TokenizedEntries = tokenized;
+                _state.FuzzyMatches.Clear();
             }
         }
 
