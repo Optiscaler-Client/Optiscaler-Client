@@ -61,9 +61,9 @@
       },
       "ValveKeyValue": {
         "type": "Direct",
-        "requested": "[0.70.0.499, )",
-        "resolved": "0.70.0.499",
-        "contentHash": "4s1Sj71jxgxAbqs1wzkN2CuikKPsUEZE3/ZV6wsbMWnkzwO0elIbnQH4wMUXnRmAYG5GaYcdZ80sUcD5BWkGyw=="
+        "requested": "[0.80.0.542, )",
+        "resolved": "0.80.0.542",
+        "contentHash": "tuM+//7kpcWQIQ5I/I5WoB0mSHmqY2ExicD/pzQUQHH2vAm+5FUMBoVzsUtRPe7Mo1Hi+LZTOGSnLPBP8S94/Q=="
       },
       "YamlDotNet": {
         "type": "Direct",
