@@ -16,6 +16,10 @@ updates:
           - "Microsoft.NET.Test.Sdk"
           - "Moq"
           - "xunit*"
+      # Everything else in one PR: each app update also needs nix-deps.json and nuget-sources.json by hand.
+      app-dependencies:
+        patterns:
+          - "*"
     ignore:
       # Avalonia 12 requires replacing the private render-timer reflection in Program.cs.
       - dependency-name: "Avalonia*"
@@ -23,6 +27,9 @@ updates:
       # FluentAssertions 8 switched to a license that is paid for commercial use.
       - dependency-name: "FluentAssertions"
         versions: [">=8.0.0"]
+      # Its major version follows .NET; the app targets .NET 10.
+      - dependency-name: "System.Management"
+        versions: [">=11.0.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
