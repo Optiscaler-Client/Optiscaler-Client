@@ -666,6 +666,10 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtFilterInstalledVersion">Version installée</x:String>
     <x:String x:Key="TxtFilterCompatibility">Compatibilité</x:String>
     <x:String x:Key="TxtFilterReset">Effacer</x:String>
+    <x:String x:Key="TxtSortBy">Trier par</x:String>
+    <x:String x:Key="TxtSortManual">Ordre manuel</x:String>
+    <x:String x:Key="TxtSortNameAscending">Nom (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Nom (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Actualisation des pochettes terminee — {0}/{1} pochettes trouvees.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Toutes les pochettes sont déjà disponibles.</x:String>
 

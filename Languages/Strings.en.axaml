@@ -698,6 +698,10 @@ This version is unavailable for download. Check your internet connection and try
     <x:String x:Key="TxtFilterInstalledVersion">Installed version</x:String>
     <x:String x:Key="TxtFilterCompatibility">Compatibility</x:String>
     <x:String x:Key="TxtFilterReset">Clear</x:String>
+    <x:String x:Key="TxtSortBy">Sort by</x:String>
+    <x:String x:Key="TxtSortManual">Manual order</x:String>
+    <x:String x:Key="TxtSortNameAscending">Name (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Name (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Cover refresh complete — {0}/{1} covers found.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">All game covers are already available.</x:String>
 

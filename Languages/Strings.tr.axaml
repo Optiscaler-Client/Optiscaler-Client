@@ -646,6 +646,10 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtFilterInstalledVersion">Yüklü sürüm</x:String>
     <x:String x:Key="TxtFilterCompatibility">Uyumluluk</x:String>
     <x:String x:Key="TxtFilterReset">Temizle</x:String>
+    <x:String x:Key="TxtSortBy">Sıralama</x:String>
+    <x:String x:Key="TxtSortManual">Elle sıralama</x:String>
+    <x:String x:Key="TxtSortNameAscending">Ad (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Ad (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Kapak yenileme tamamlandi — {0}/{1} kapak bulundu.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Tüm kapaklar zaten mevcut.</x:String>
 

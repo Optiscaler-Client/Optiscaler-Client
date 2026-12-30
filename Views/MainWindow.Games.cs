@@ -261,10 +261,13 @@ namespace OptiscalerClient.Views
             if (_componentService.Config.ShowOnlyFavorites)
                 source = source.Where(g => g.IsFavorite);
 
-            // Organize mode reorders the whole library, so the selectors don't apply there.
+            // Organize mode reorders the whole library, so neither the selectors nor the sorting apply there.
             if (!_isEditMode)
+            {
                 source = GameLibraryFilterService.Apply(source, AdvancedFilters,
                     game => _viewServices.CompatibilityList.TryGetForGame(game.Name, out var entry) ? entry?.Status : null);
+                source = GameLibraryFilterService.Sort(source, _componentService.Config.UiState.SortMode);
+            }
 
             var filtered = string.IsNullOrWhiteSpace(searchText)
                 ? source.ToList()
@@ -811,6 +814,12 @@ namespace OptiscalerClient.Views
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderByDescending(version => version, VersionComparer.Instance);
 
+                PopulateFilter("CmbSort", _componentService.Config.UiState.SortMode.ToString(),
+                [
+                    (nameof(LibrarySortMode.NameAscending), GetResourceString("TxtSortNameAscending", "Name (A-Z)")),
+                    (nameof(LibrarySortMode.NameDescending), GetResourceString("TxtSortNameDescending", "Name (Z-A)")),
+                    (nameof(LibrarySortMode.Platform), GetResourceString("TxtFilterPlatform", "Platform"))
+                ], GetResourceString("TxtSortManual", "Manual order"));
                 PopulateFilter("CmbFilterPlatform", filters.Platform?.ToString(),
                     Enum.GetNames<GamePlatform>().Select(name => (name, name)));
                 PopulateFilter("CmbFilterTechnology", filters.Technology?.ToString(),
@@ -832,12 +841,13 @@ namespace OptiscalerClient.Views
             finally { _refreshingFilters = false; }
         }
 
-        private void PopulateFilter(string comboName, string? selected, IEnumerable<(string Value, string Label)> entries)
+        private void PopulateFilter(string comboName, string? selected, IEnumerable<(string Value, string Label)> entries,
+            string? defaultLabel = null)
         {
             if (this.FindControl<ComboBox>(comboName) is not { } combo) return;
 
             combo.Items.Clear();
-            combo.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtComponentsShowAll", "Show all") });
+            combo.Items.Add(new ComboBoxItem { Content = defaultLabel ?? GetResourceString("TxtComponentsShowAll", "Show all") });
             foreach (var (value, label) in entries)
                 combo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
 
@@ -852,6 +862,7 @@ namespace OptiscalerClient.Views
             var value = (combo.SelectedItem as ComboBoxItem)?.Tag as string;
             switch (combo.Name)
             {
+                case "CmbSort": _componentService.Config.UiState.SortMode = Enum.TryParse<LibrarySortMode>(value, out var sort) ? sort : LibrarySortMode.Custom; break;
                 case "CmbFilterPlatform": AdvancedFilters.Platform = Enum.TryParse<GamePlatform>(value, out var platform) ? platform : null; break;
                 case "CmbFilterTechnology": AdvancedFilters.Technology = Enum.TryParse<LibraryTechnology>(value, out var technology) ? technology : null; break;
                 case "CmbFilterVersion": AdvancedFilters.InstalledVersion = value; break;

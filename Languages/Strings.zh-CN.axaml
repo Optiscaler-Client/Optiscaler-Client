@@ -652,6 +652,10 @@
     <x:String x:Key="TxtFilterInstalledVersion">已安装版本</x:String>
     <x:String x:Key="TxtFilterCompatibility">兼容性</x:String>
     <x:String x:Key="TxtFilterReset">清除</x:String>
+    <x:String x:Key="TxtSortBy">排序方式</x:String>
+    <x:String x:Key="TxtSortManual">手动排序</x:String>
+    <x:String x:Key="TxtSortNameAscending">名称 (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">名称 (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">封面刷新完成 - 找到 {0}/{1} 张封面</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">所有封面均已就绪。</x:String>
 

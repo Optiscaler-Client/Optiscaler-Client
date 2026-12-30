@@ -666,6 +666,10 @@ Ta wersja nie jest dostępna do pobrania. Sprawdź połączenie internetowe i sp
     <x:String x:Key="TxtFilterInstalledVersion">Zainstalowana wersja</x:String>
     <x:String x:Key="TxtFilterCompatibility">Kompatybilność</x:String>
     <x:String x:Key="TxtFilterReset">Wyczyść</x:String>
+    <x:String x:Key="TxtSortBy">Sortuj według</x:String>
+    <x:String x:Key="TxtSortManual">Kolejność ręczna</x:String>
+    <x:String x:Key="TxtSortNameAscending">Nazwa (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Nazwa (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Odswierzanie okladek zakonczone — znaleziono {0}/{1} okladek.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Wszystkie okładki są już dostępne.</x:String>
 

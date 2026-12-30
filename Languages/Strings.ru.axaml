@@ -646,6 +646,10 @@
     <x:String x:Key="TxtFilterInstalledVersion">Установленная версия</x:String>
     <x:String x:Key="TxtFilterCompatibility">Совместимость</x:String>
     <x:String x:Key="TxtFilterReset">Очистить</x:String>
+    <x:String x:Key="TxtSortBy">Сортировка</x:String>
+    <x:String x:Key="TxtSortManual">Ручной порядок</x:String>
+    <x:String x:Key="TxtSortNameAscending">Название (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Название (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Обновление обложек завершено — найдено {0}/{1} обложек.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Все обложки уже доступны.</x:String>
 

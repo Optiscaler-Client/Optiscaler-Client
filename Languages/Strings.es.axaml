@@ -693,6 +693,10 @@ Esta versión no está disponible para descarga. Verificá tu conexión a intern
     <x:String x:Key="TxtFilterInstalledVersion">Versión instalada</x:String>
     <x:String x:Key="TxtFilterCompatibility">Compatibilidad</x:String>
     <x:String x:Key="TxtFilterReset">Limpiar</x:String>
+    <x:String x:Key="TxtSortBy">Ordenar por</x:String>
+    <x:String x:Key="TxtSortManual">Orden manual</x:String>
+    <x:String x:Key="TxtSortNameAscending">Nombre (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Nombre (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Actualizacion de portadas completada — {0}/{1} portadas encontradas.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Todas las portadas ya están disponibles.</x:String>
 

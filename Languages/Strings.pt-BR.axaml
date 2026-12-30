@@ -666,6 +666,10 @@ Esta versão não está disponível para download. Verifique sua conexão com a 
     <x:String x:Key="TxtFilterInstalledVersion">Versão instalada</x:String>
     <x:String x:Key="TxtFilterCompatibility">Compatibilidade</x:String>
     <x:String x:Key="TxtFilterReset">Limpar</x:String>
+    <x:String x:Key="TxtSortBy">Ordenar por</x:String>
+    <x:String x:Key="TxtSortManual">Ordem manual</x:String>
+    <x:String x:Key="TxtSortNameAscending">Nome (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Nome (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Atualizacao de capas concluida — {0}/{1} capas encontradas.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Todas as capas já estão disponíveis.</x:String>
 

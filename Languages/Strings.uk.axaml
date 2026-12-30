@@ -698,6 +698,10 @@
     <x:String x:Key="TxtFilterInstalledVersion">Встановлена версія</x:String>
     <x:String x:Key="TxtFilterCompatibility">Сумісність</x:String>
     <x:String x:Key="TxtFilterReset">Очистити</x:String>
+    <x:String x:Key="TxtSortBy">Сортування</x:String>
+    <x:String x:Key="TxtSortManual">Ручний порядок</x:String>
+    <x:String x:Key="TxtSortNameAscending">Назва (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Назва (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Оновлення обкладинок завершено — знайдено {0}/{1} обкладинок.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Усі обкладинки ігор уже доступні.</x:String>
 

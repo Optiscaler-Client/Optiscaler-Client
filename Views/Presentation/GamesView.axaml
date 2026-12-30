@@ -114,6 +114,12 @@
                                  <Button.Flyout>
                                      <Flyout Placement="BottomEdgeAlignedLeft" Opened="FiltersFlyout_Opened">
                                          <StackPanel Spacing="6" Margin="4" MinWidth="250">
+                                             <Border Name="BdSort" Classes="FilterOption">
+                                                 <Grid ColumnDefinitions="*,Auto">
+                                                     <TextBlock Text="{DynamicResource TxtSortBy}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                     <ComboBox Grid.Column="1" Name="CmbSort" MinWidth="165" SelectionChanged="AdvancedFilter_SelectionChanged"/>
+                                                 </Grid>
+                                             </Border>
                                              <Border Name="BdFilterHideNoUpscaler" Classes="FilterOption">
                                                  <CheckBox Name="ChkHideNoUpscaler"
                                                            HorizontalAlignment="Stretch"

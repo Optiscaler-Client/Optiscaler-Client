@@ -24,6 +24,7 @@ namespace OptiscalerClient.Models
         public bool ShowOnlyInstalled { get; set; } = false;
         public bool ShowOnlyFavorites { get; set; } = false;
         public LibraryFilters AdvancedFilters { get; set; } = new();
+        public LibrarySortMode SortMode { get; set; } = LibrarySortMode.Custom;
         public string? DefaultGpuId { get; set; } = null;
         public bool HasShownInitialScanPrompt { get; set; } = false;
         public bool HasCompletedInitialScan { get; set; } = false;

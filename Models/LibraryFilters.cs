@@ -12,6 +12,16 @@ public enum LibraryTechnology
     FrameGeneration = 3
 }
 
+/// <summary>Order of the game list. Persisted as raw integers in ui-state.json, append only.</summary>
+public enum LibrarySortMode
+{
+    /// <summary>The library's own order, which the user arranges in organize mode.</summary>
+    Custom = 0,
+    NameAscending = 1,
+    NameDescending = 2,
+    Platform = 3
+}
+
 /// <summary>Selector filters of the game list. A null value means "show all".</summary>
 public sealed class LibraryFilters
 {

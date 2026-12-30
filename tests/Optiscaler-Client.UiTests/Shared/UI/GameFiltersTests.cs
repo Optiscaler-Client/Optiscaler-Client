@@ -87,6 +87,41 @@ public class GameFiltersTests
         });
     }
 
+    [AvaloniaFact]
+    public void Sorting_ReordersTheList_ButOrganizeModeAndTheSavedOrderStayCustom()
+    {
+        string[] custom = [WithUpscaler, Installed, Favorite, Plain];
+        WithWindow(window =>
+        {
+            void Choose(LibrarySortMode? mode)
+            {
+                window.RefreshAdvancedFilters();
+                var combo = window.FindControl<ComboBox>("CmbSort")!;
+                combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().Single(item => Equals(item.Tag, mode?.ToString()));
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Choose(LibrarySortMode.NameDescending);
+            VisibleGames(window).Should().Equal(WithUpscaler, Plain, Installed, Favorite);
+            Choose(LibrarySortMode.Platform);
+            VisibleGames(window).Should().Equal(Favorite, Installed, WithUpscaler, Plain);
+            Choose(LibrarySortMode.NameAscending);
+            VisibleGames(window).Should().Equal(Favorite, Installed, Plain, WithUpscaler);
+
+            window.BtnEditMode_Click(null, new());
+            VisibleGames(window).Should().Equal(custom);
+            window.BtnEditModeDone_Click(null, new());
+            VisibleGames(window).Should().Equal(Favorite, Installed, Plain, WithUpscaler);
+
+            // Clearing the filters is not meant to touch the order.
+            window.BtnResetFilters_Click(null, new());
+            VisibleGames(window).Should().Equal(Favorite, Installed, Plain, WithUpscaler);
+
+            Choose(null);
+            VisibleGames(window).Should().Equal(custom);
+        });
+    }
+
     [Fact]
     public void SelectorFilters_SurviveSavingUiState()
     {
@@ -100,8 +135,9 @@ public class GameFiltersTests
             InstalledVersion = "0.9.4"
         };
 
-        store.Save(new UiState { AdvancedFilters = filters });
+        store.Save(new UiState { AdvancedFilters = filters, SortMode = LibrarySortMode.Platform });
 
+        store.Load()!.SortMode.Should().Be(LibrarySortMode.Platform);
         store.Load()!.AdvancedFilters.Should().BeEquivalentTo(filters);
     }
 
@@ -163,6 +199,7 @@ public class GameFiltersTests
         config.ShowOnlyInstalled = value;
         config.ShowOnlyFavorites = value;
         config.UiState.AdvancedFilters = new();
+        config.UiState.SortMode = LibrarySortMode.Custom;
     }
 
     // Reached through the button like a user would, not through the window's name lookup.

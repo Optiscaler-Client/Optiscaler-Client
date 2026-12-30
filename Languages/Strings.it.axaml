@@ -666,6 +666,10 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtFilterInstalledVersion">Versione installata</x:String>
     <x:String x:Key="TxtFilterCompatibility">Compatibilità</x:String>
     <x:String x:Key="TxtFilterReset">Cancella</x:String>
+    <x:String x:Key="TxtSortBy">Ordina per</x:String>
+    <x:String x:Key="TxtSortManual">Ordine manuale</x:String>
+    <x:String x:Key="TxtSortNameAscending">Nome (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Nome (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Aggiornamento copertine completato — {0}/{1} copertine trovate.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Tutte le copertine sono già disponibili.</x:String>
 

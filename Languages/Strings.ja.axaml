@@ -653,6 +653,10 @@
     <x:String x:Key="TxtFilterInstalledVersion">インストール済みバージョン</x:String>
     <x:String x:Key="TxtFilterCompatibility">互換性</x:String>
     <x:String x:Key="TxtFilterReset">クリア</x:String>
+    <x:String x:Key="TxtSortBy">並べ替え</x:String>
+    <x:String x:Key="TxtSortManual">手動の並び順</x:String>
+    <x:String x:Key="TxtSortNameAscending">名前 (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">名前 (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">カバーの更新が完了しました — {0}/{1}件のカバーが見つかりました。</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">すべてのカバー画像はすでに利用可能です。</x:String>
 

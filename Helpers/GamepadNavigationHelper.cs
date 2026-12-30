@@ -262,6 +262,7 @@ public partial class GamepadNavigationHelper : GamepadHelperBase, IDisposable
         var items = new List<(Avalonia.Controls.Control, Avalonia.Controls.Border)>();
         foreach (var (controlName, borderName) in new[]
         {
+            ("CmbSort", "BdSort"),
             ("ChkHideNoUpscaler", "BdFilterHideNoUpscaler"),
             ("ChkOnlyInstalled", "BdFilterOnlyInstalled"),
             ("ChkOnlyFavorites", "BdFilterOnlyFavorites"),

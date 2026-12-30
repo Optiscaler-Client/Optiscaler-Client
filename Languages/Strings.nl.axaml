@@ -666,6 +666,10 @@ Deze versie is niet beschikbaar om te downloaden. Controleer uw internetverbindi
     <x:String x:Key="TxtFilterInstalledVersion">Geïnstalleerde versie</x:String>
     <x:String x:Key="TxtFilterCompatibility">Compatibiliteit</x:String>
     <x:String x:Key="TxtFilterReset">Wissen</x:String>
+    <x:String x:Key="TxtSortBy">Sorteren op</x:String>
+    <x:String x:Key="TxtSortManual">Handmatige volgorde</x:String>
+    <x:String x:Key="TxtSortNameAscending">Naam (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Naam (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Omslagvernieuwing voltooid — {0}/{1} omslagen gevonden.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Alle omslagen zijn al beschikbaar.</x:String>
 

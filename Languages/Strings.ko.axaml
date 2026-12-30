@@ -647,6 +647,10 @@
     <x:String x:Key="TxtFilterInstalledVersion">설치된 버전</x:String>
     <x:String x:Key="TxtFilterCompatibility">호환성</x:String>
     <x:String x:Key="TxtFilterReset">지우기</x:String>
+    <x:String x:Key="TxtSortBy">정렬 기준</x:String>
+    <x:String x:Key="TxtSortManual">수동 순서</x:String>
+    <x:String x:Key="TxtSortNameAscending">이름 (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">이름 (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">커버 새로 고침 완료 — {0}/{1}개의 커버를 찾았습니다.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">모든 커버 이미지가 이미 사용 가능합니다.</x:String>
 
