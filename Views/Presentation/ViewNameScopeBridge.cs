@@ -17,7 +17,7 @@ public static class ViewNameScopeBridge
     public static void Install(Window window)
     {
         var scope = new NameScope();
-        foreach (var control in window.GetLogicalDescendants().OfType<Control>())
+        foreach (var control in window.GetLogicalDescendants().OfType<Control>().SelectMany(WithFlyoutContent))
         {
             if (string.IsNullOrEmpty(control.Name)) continue;
             if (scope.Find(control.Name) != null) continue; // Names were unique in the old shell too.
@@ -26,4 +26,13 @@ public static class ViewNameScopeBridge
         scope.Complete();
         NameScope.SetNameScope(window, scope);
     }
+
+    /// <summary>
+    /// A flyout's content only joins the logical tree while it is open, so walk it explicitly.
+    /// Without this the game filter checkboxes were never found and the filters did nothing.
+    /// </summary>
+    private static IEnumerable<Control> WithFlyoutContent(Control control) =>
+        control is Button { Flyout: Flyout { Content: Control content } }
+            ? content.GetSelfAndLogicalDescendants().OfType<Control>().Prepend(control)
+            : [control];
 }

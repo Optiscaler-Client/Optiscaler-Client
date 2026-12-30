@@ -56,6 +56,67 @@ public class ScanGameListHelperTests
     }
 
     [Fact]
+    public void Merge_KeepsWhatTheUserSet_AndRefreshesWhatTheScanDetects()
+    {
+        var saved = Game("Renamed by user", GamePlatform.Steam, "/games/a", "old-id");
+        saved.IsFavorite = true;
+        saved.IsHidden = true;
+        saved.InstalledDlssNrOnAmdMode = "daniel-and-opti";
+        saved.UpscalingQualitySettings = new GameUpscalingQualitySettings();
+        saved.DlssVersion = "3.1";
+        var found = Game("Original name", GamePlatform.Steam, "/GAMES/a", "new-id");
+        found.FsrVersion = "3.1.4";
+
+        var result = Assert.Single(ScanGameListHelper.MergeIntoLibrary([saved], [found], hideWithoutUpscaler: false));
+
+        Assert.Equal("Renamed by user", result.Name);
+        Assert.True(result.IsFavorite);
+        Assert.True(result.IsHidden);
+        Assert.Equal("daniel-and-opti", result.InstalledDlssNrOnAmdMode);
+        Assert.NotNull(result.UpscalingQualitySettings);
+        Assert.Equal("new-id", result.AppId);
+        Assert.Equal("3.1.4", result.FsrVersion);
+        Assert.Null(result.DlssVersion);
+    }
+
+    [Fact]
+    public void Merge_KeepsTheLibraryOrder_AndPlacesNewGamesNextToTheirNeighbour()
+    {
+        var a = Game("A", GamePlatform.Steam, "/games/a");
+        var c = Game("C", GamePlatform.Steam, "/games/c");
+        var gone = Game("Gone", GamePlatform.Steam, "/games/gone");
+        var manual = Game("Manual", GamePlatform.Manual, "/games/manual");
+        Game[] scan =
+        [
+            Game("A", GamePlatform.Steam, "/games/a"),
+            Game("B", GamePlatform.Steam, "/games/b"),
+            Game("C", GamePlatform.Steam, "/games/c"),
+            Game("Manual again", GamePlatform.Steam, "/games/manual")
+        ];
+
+        string[] Names(params Game[] library) =>
+            ScanGameListHelper.MergeIntoLibrary(library, scan, false).Select(g => g.Name).ToArray();
+
+        Assert.Equal(["C", "Manual", "A", "B"], Names(c, gone, manual, a));
+        Assert.Equal(["Manual", "A", "B", "C"], Names(manual, a, c));
+        Assert.Equal(["A", "B", "C", "Manual again"], Names());
+    }
+
+    [Fact]
+    public void Merge_OnlyRevealsGamesThatTheScanItselfHid()
+    {
+        var byUser = Game("By user", GamePlatform.Steam, "/games/user");
+        byUser.IsHidden = true;
+        Game[] Scan() => [Game("By scan", GamePlatform.Steam, "/games/scan"), Game("By user", GamePlatform.Steam, "/games/user")];
+
+        var library = ScanGameListHelper.MergeIntoLibrary([byUser], Scan(), hideWithoutUpscaler: true);
+        Assert.All(library, game => Assert.True(game.IsHidden));
+
+        library = ScanGameListHelper.MergeIntoLibrary(library, Scan(), hideWithoutUpscaler: false);
+        Assert.Equal(["By user"], library.Where(game => game.IsHidden).Select(game => game.Name));
+    }
+
+    [Fact]
     public void Order_RestoresPlatformThenNameOrdering()
     {
         var games = new[]

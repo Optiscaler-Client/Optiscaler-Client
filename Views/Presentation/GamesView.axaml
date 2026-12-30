@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:OptiscalerClient"
+             xmlns:controls="clr-namespace:OptiscalerClient.Views.Controls"
              xmlns:models="clr-namespace:OptiscalerClient.Models"
              mc:Ignorable="d"
              x:Class="OptiscalerClient.Views.Presentation.GamesView">
@@ -111,8 +112,14 @@
                                                 Foreground="{StaticResource BrTextPrimary}"/>
                                  </StackPanel>
                                  <Button.Flyout>
-                                     <Flyout Placement="BottomEdgeAlignedLeft">
+                                     <Flyout Placement="BottomEdgeAlignedLeft" Opened="FiltersFlyout_Opened">
                                          <StackPanel Spacing="6" Margin="4" MinWidth="250">
+                                             <Border Name="BdSort" Classes="FilterOption">
+                                                 <Grid ColumnDefinitions="*,Auto">
+                                                     <TextBlock Text="{DynamicResource TxtSortBy}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                     <ComboBox Grid.Column="1" Name="CmbSort" MinWidth="165" SelectionChanged="AdvancedFilter_SelectionChanged"/>
+                                                 </Grid>
+                                             </Border>
                                              <Border Name="BdFilterHideNoUpscaler" Classes="FilterOption">
                                                  <CheckBox Name="ChkHideNoUpscaler"
                                                            HorizontalAlignment="Stretch"
@@ -133,6 +140,38 @@
                                                            Cursor="Hand"
                                                            Content="{DynamicResource TxtFilterOnlyFavorites}"
                                                            IsCheckedChanged="ChkFilters_IsCheckedChanged"/>
+                                             </Border>
+                                             <Border Name="BdFilterPlatform" Classes="FilterOption">
+                                                 <Grid ColumnDefinitions="*,Auto">
+                                                     <TextBlock Text="{DynamicResource TxtFilterPlatform}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                     <ComboBox Grid.Column="1" Name="CmbFilterPlatform" MinWidth="165" SelectionChanged="AdvancedFilter_SelectionChanged"/>
+                                                 </Grid>
+                                             </Border>
+                                             <Border Name="BdFilterTechnology" Classes="FilterOption">
+                                                 <Grid ColumnDefinitions="*,Auto">
+                                                     <TextBlock Text="{DynamicResource TxtFilterTechnology}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                     <ComboBox Grid.Column="1" Name="CmbFilterTechnology" MinWidth="165" SelectionChanged="AdvancedFilter_SelectionChanged"/>
+                                                 </Grid>
+                                             </Border>
+                                             <Border Name="BdFilterVersion" Classes="FilterOption">
+                                                 <Grid ColumnDefinitions="*,Auto">
+                                                     <TextBlock Text="{DynamicResource TxtFilterInstalledVersion}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                     <ComboBox Grid.Column="1" Name="CmbFilterVersion" MinWidth="165" SelectionChanged="AdvancedFilter_SelectionChanged"/>
+                                                 </Grid>
+                                             </Border>
+                                             <Border Name="BdFilterCompatibility" Classes="FilterOption">
+                                                 <Grid ColumnDefinitions="*,Auto">
+                                                     <TextBlock Text="{DynamicResource TxtFilterCompatibility}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                     <ComboBox Grid.Column="1" Name="CmbFilterCompatibility" MinWidth="165" SelectionChanged="AdvancedFilter_SelectionChanged"/>
+                                                 </Grid>
+                                             </Border>
+                                             <Border Name="BdFilterReset" Classes="FilterOption">
+                                                 <Button Name="BtnResetFilters"
+                                                         Classes="BtnBase"
+                                                         HorizontalAlignment="Stretch"
+                                                         HorizontalContentAlignment="Center"
+                                                         Content="{DynamicResource TxtFilterReset}"
+                                                         Click="BtnResetFilters_Click"/>
                                              </Border>
                                          </StackPanel>
                                      </Flyout>
@@ -719,7 +758,7 @@
                               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                          <ListBox.ItemsPanel>
                              <ItemsPanelTemplate>
-                                 <WrapPanel Orientation="Horizontal" ItemWidth="217" HorizontalAlignment="Center"/>
+                                 <controls:VirtualizingGameGrid HorizontalAlignment="Center"/>
                              </ItemsPanelTemplate>
                          </ListBox.ItemsPanel>
                          <ListBox.Styles>

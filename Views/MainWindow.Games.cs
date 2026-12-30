@@ -1,6 +1,7 @@
 // Phase 3 presentation split: MainWindow shell member group.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
@@ -9,6 +10,8 @@ using OptiscalerClient.Models;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
+using OptiscalerClient.Services;
+using OptiscalerClient.Views.Controls;
 using Avalonia.Styling;
 
 
@@ -257,6 +260,14 @@ namespace OptiscalerClient.Views
 
             if (_componentService.Config.ShowOnlyFavorites)
                 source = source.Where(g => g.IsFavorite);
+
+            // Organize mode reorders the whole library, so neither the selectors nor the sorting apply there.
+            if (!_isEditMode)
+            {
+                source = GameLibraryFilterService.Apply(source, AdvancedFilters,
+                    game => _viewServices.CompatibilityList.TryGetForGame(game.Name, out var entry) ? entry?.Status : null);
+                source = GameLibraryFilterService.Sort(source, _componentService.Config.UiState.SortMode);
+            }
 
             var filtered = string.IsNullOrWhiteSpace(searchText)
                 ? source.ToList()
@@ -578,6 +589,7 @@ namespace OptiscalerClient.Views
         internal void BtnEditMode_Click(object? sender, RoutedEventArgs e)
         {
             _isEditMode = !_isEditMode;
+            UpdateGridPanel();
             if (_editModeBanner != null) _editModeBanner.IsVisible = _isEditMode;
 
             if (_btnEditMode != null)
@@ -599,16 +611,41 @@ namespace OptiscalerClient.Views
         internal void BtnEditModeDone_Click(object? sender, RoutedEventArgs e)
         {
             _isEditMode = false;
+            UpdateGridPanel();
             if (_editModeBanner != null) _editModeBanner.IsVisible = false;
             if (_btnEditMode != null) _btnEditMode.Classes.Remove("BtnActive");
             _lstGames?.Classes.Remove("EditMode");
             _lstGamesGrid?.Classes.Remove("EditMode");
 
-            for (int i = 0; i < _allGames.Count; i++) _allGames[i].DisplayOrder = i;
+            UpdateDisplayOrder();
             _persistenceService.SaveGames(_allGames);
 
             ApplyFilter(_txtSearch?.Text);
             Dispatcher.UIThread.Post(() => ApplyEditModeToCards(false), DispatcherPriority.Loaded);
+        }
+
+        private void UpdateDisplayOrder()
+        {
+            for (int i = 0; i < _allGames.Count; i++) _allGames[i].DisplayOrder = i;
+        }
+
+        private ITemplate<Panel?>? _virtualizedGridPanel;
+
+        /// <summary>
+        /// Drag and drop measures every card, so organize mode needs all of them to exist. The normal
+        /// view only creates the visible ones.
+        /// </summary>
+        private void UpdateGridPanel()
+        {
+            if (_lstGamesGrid == null) return;
+            _virtualizedGridPanel ??= _lstGamesGrid.ItemsPanel;
+            _lstGamesGrid.ItemsPanel = _isEditMode
+                ? new FuncTemplate<Panel?>(() => new WrapPanel
+                {
+                    ItemWidth = VirtualizingGameGrid.CardWidth,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
+                })
+                : _virtualizedGridPanel;
         }
 
         private void ApplyEditModeToCards(bool editMode)
@@ -703,6 +740,7 @@ namespace OptiscalerClient.Views
             if (sender is Button btn && btn.DataContext is Game game)
             {
                 game.IsHidden = !game.IsHidden;
+                game.HiddenByScan = false;
                 Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
             }
         }
@@ -758,8 +796,99 @@ namespace OptiscalerClient.Views
             UpdateFavoriteButton(button, _games[e.Index]);
         }
 
+        private bool _refreshingFilters;
+
+        private LibraryFilters AdvancedFilters => _componentService.Config.UiState.AdvancedFilters ??= new();
+
+        /// <summary>Fills the filter selectors; done every time the flyout opens so the installed versions are current.</summary>
+        internal void RefreshAdvancedFilters()
+        {
+            _refreshingFilters = true;
+            try
+            {
+                var filters = AdvancedFilters;
+                var versions = _allGames.Select(game => game.OptiscalerVersion)
+                    .Append(filters.InstalledVersion)
+                    .OfType<string>()
+                    .Where(version => version.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderByDescending(version => version, VersionComparer.Instance);
+
+                PopulateFilter("CmbSort", _componentService.Config.UiState.SortMode.ToString(),
+                [
+                    (nameof(LibrarySortMode.NameAscending), GetResourceString("TxtSortNameAscending", "Name (A-Z)")),
+                    (nameof(LibrarySortMode.NameDescending), GetResourceString("TxtSortNameDescending", "Name (Z-A)")),
+                    (nameof(LibrarySortMode.Platform), GetResourceString("TxtFilterPlatform", "Platform"))
+                ], GetResourceString("TxtSortManual", "Manual order"));
+                PopulateFilter("CmbFilterPlatform", filters.Platform?.ToString(),
+                    Enum.GetNames<GamePlatform>().Select(name => (name, name)));
+                PopulateFilter("CmbFilterTechnology", filters.Technology?.ToString(),
+                [
+                    (nameof(LibraryTechnology.Dlss), "DLSS"),
+                    (nameof(LibraryTechnology.Fsr), "FSR"),
+                    (nameof(LibraryTechnology.Xess), "XeSS"),
+                    (nameof(LibraryTechnology.FrameGeneration), GetResourceString("TxtFrameGeneration", "Frame Generation"))
+                ]);
+                PopulateFilter("CmbFilterVersion", filters.InstalledVersion, versions.Select(version => (version, version)));
+                PopulateFilter("CmbFilterCompatibility", filters.Compatibility?.ToString(),
+                [
+                    (nameof(CompatibilityStatus.Compatible), GetResourceString("TxtCompatSidebarStatusCompatible", "Compatible with OptiScaler")),
+                    (nameof(CompatibilityStatus.NotCompatible), GetResourceString("TxtCompatSidebarStatusNotCompatible", "Not compatible")),
+                    (nameof(CompatibilityStatus.SingleOsOnly), GetResourceString("TxtCompatSidebarStatusSingleOs", "Compatible (single OS only)")),
+                    (nameof(CompatibilityStatus.Unconfirmed), GetResourceString("TxtCompatSidebarStatusUnconfirmed", "Unconfirmed"))
+                ]);
+            }
+            finally { _refreshingFilters = false; }
+        }
+
+        private void PopulateFilter(string comboName, string? selected, IEnumerable<(string Value, string Label)> entries,
+            string? defaultLabel = null)
+        {
+            if (this.FindControl<ComboBox>(comboName) is not { } combo) return;
+
+            combo.Items.Clear();
+            combo.Items.Add(new ComboBoxItem { Content = defaultLabel ?? GetResourceString("TxtComponentsShowAll", "Show all") });
+            foreach (var (value, label) in entries)
+                combo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
+
+            combo.SelectedItem = combo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => item.Tag is string value && value == selected) ?? combo.Items[0];
+        }
+
+        internal void AdvancedFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_refreshingFilters || sender is not ComboBox combo) return;
+
+            var value = (combo.SelectedItem as ComboBoxItem)?.Tag as string;
+            switch (combo.Name)
+            {
+                case "CmbSort": _componentService.Config.UiState.SortMode = Enum.TryParse<LibrarySortMode>(value, out var sort) ? sort : LibrarySortMode.Custom; break;
+                case "CmbFilterPlatform": AdvancedFilters.Platform = Enum.TryParse<GamePlatform>(value, out var platform) ? platform : null; break;
+                case "CmbFilterTechnology": AdvancedFilters.Technology = Enum.TryParse<LibraryTechnology>(value, out var technology) ? technology : null; break;
+                case "CmbFilterVersion": AdvancedFilters.InstalledVersion = value; break;
+                case "CmbFilterCompatibility": AdvancedFilters.Compatibility = Enum.TryParse<CompatibilityStatus>(value, out var status) ? status : null; break;
+            }
+            _componentService.SaveConfiguration();
+            ApplyFilter(_txtSearch?.Text);
+        }
+
+        internal void BtnResetFilters_Click(object? sender, RoutedEventArgs e)
+        {
+            _componentService.Config.UiState.AdvancedFilters = new();
+            RefreshAdvancedFilters();
+
+            _refreshingFilters = true;
+            if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = false;
+            if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = false;
+            if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = false;
+            _refreshingFilters = false;
+
+            ChkFilters_IsCheckedChanged(sender, e); // Saves and applies everything once.
+        }
+
         internal void ChkFilters_IsCheckedChanged(object? sender, RoutedEventArgs e)
         {
+            if (_refreshingFilters) return;
             _componentService.Config.HideGamesWithoutUpscaler = _chkHideNoUpscaler?.IsChecked == true;
             _componentService.Config.ShowOnlyInstalled = _chkOnlyInstalled?.IsChecked == true;
             _componentService.Config.ShowOnlyFavorites = _chkOnlyFavorites?.IsChecked == true;
@@ -1037,6 +1166,7 @@ namespace OptiscalerClient.Views
             if (!_isEditMode || _isDragging || itemIndex < 0 || itemIndex >= _games.Count) return;
             var game = _games[itemIndex];
             game.IsHidden = !game.IsHidden;
+            game.HiddenByScan = false;
             Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
         }
 

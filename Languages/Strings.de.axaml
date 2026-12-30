@@ -661,6 +661,15 @@ Diese Version steht nicht zum Herunterladen zur Verfügung. Überprüfen Sie Ihr
     <x:String x:Key="TxtFilterHideNoUpscaler">Spiele ohne Upscaler-Unterstützung ausblenden</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Nur mit installiertem OptiScaler</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Nur Favoriten</x:String>
+    <x:String x:Key="TxtFilterPlatform">Plattform</x:String>
+    <x:String x:Key="TxtFilterTechnology">Technologie</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Installierte Version</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Kompatibilität</x:String>
+    <x:String x:Key="TxtFilterReset">Löschen</x:String>
+    <x:String x:Key="TxtSortBy">Sortieren nach</x:String>
+    <x:String x:Key="TxtSortManual">Manuelle Reihenfolge</x:String>
+    <x:String x:Key="TxtSortNameAscending">Name (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Name (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Cover-Aktualisierung abgeschlossen — {0}/{1} Cover gefunden.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Alle Cover sind bereits verfügbar.</x:String>
 
@@ -967,11 +976,11 @@ Diese Version steht nicht zum Herunterladen zur Verfügung. Überprüfen Sie Ihr
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Das Programm wurde aufgrund mehrfacher wiederkehrender Abstürze in den Software-Rendering-Modus versetzt.&#x0a;&#x0a;Du kannst in den Einstellungen zum Hardware-Rendering (empfohlen) zurückkehren.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Render-Modus geändert</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Neu: Über die itch.io-App installierte Spiele werden jetzt automatisch erkannt, mit eigenem Schalter in den Scanquellen.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Verbessert: API-Schlüssel und das Proxy-Passwort werden jetzt im Schlüsselbund des Systems gespeichert. Vorhandene werden automatisch übernommen.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbessert: Fehlermeldungen und Dialoge sind jetzt in alle 15 Sprachen übersetzt, und die App benötigt weniger Speicherplatz.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Behoben: Beim Verschieben oder Ändern der Fenstergröße wird die Konfigurationsdatei nicht mehr ständig neu geschrieben.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …und weitere Verbesserungen bei Downloads, Stabilität und Anti-Cheat-Erkennung. Vollständiges Changelog auf GitHub ansehen.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Behoben: Die Filter der Spieleliste funktionieren wieder und bleiben zwischen Sitzungen erhalten.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Neu: Spiele nach Plattform, Technologie, installierter Version und Kompatibilität filtern sowie nach Name oder Plattform sortieren.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbessert: Das Filtern großer Bibliotheken in der Rasteransicht friert die App nicht mehr ein.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Behoben: Beim erneuten Scannen bleiben Favoriten, ausgeblendete Spiele, manuelle Reihenfolge und spielspezifische Einstellungen erhalten.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …und eine bessere Erkennung von Ubisoft-Connect-Spielen unter Linux. Vollständiges Changelog auf GitHub ansehen.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

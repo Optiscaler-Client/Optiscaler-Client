@@ -230,61 +230,16 @@ namespace OptiscalerClient.Views
                     scanResults = new List<Game>();
                 }
 
-                var manualGames = _allGames.Where(g => g.Platform == GamePlatform.Manual).ToList();
-
-                var existingGames = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
-                foreach (var g in _allGames)
-                {
-                    if (!string.IsNullOrEmpty(g.InstallPath) && !existingGames.ContainsKey(g.InstallPath))
-                    {
-                        existingGames[g.InstallPath] = g;
-                    }
-                }
-
-                var newAllGames = new List<Game>();
-
-                foreach (var manualGame in manualGames)
-                {
+                foreach (var manualGame in _allGames.Where(g => g.IsManual))
                     _analyzerService.AnalyzeGame(manualGame);
-                    newAllGames.Add(manualGame);
-                }
 
-                foreach (var scannedGame in scanResults)
-                {
-                    if (!newAllGames.Any(g => g.InstallPath.Equals(scannedGame.InstallPath, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        bool lacksUpscaler = !scannedGame.HasUpscaler;
+                // SkipWithoutUpscaler: do not add the game at all
+                if (upscalerFilter == UpscalerFilterMode.SkipWithoutUpscaler)
+                    scanResults = scanResults.Where(g => g.HasUpscaler).ToList();
 
-                        // SkipWithoutUpscaler: do not add the game at all
-                        if (upscalerFilter == UpscalerFilterMode.SkipWithoutUpscaler && lacksUpscaler)
-                            continue;
-
-                        if (existingGames.TryGetValue(scannedGame.InstallPath, out var existing))
-                        {
-                            if (!string.IsNullOrWhiteSpace(existing.Name))
-                            {
-                                scannedGame.Name = existing.Name;
-                            }
-
-                            if (!string.IsNullOrEmpty(existing.CoverImageUrl) &&
-                                !existing.CoverImageUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
-                                File.Exists(existing.CoverImageUrl))
-                            {
-                                scannedGame.CoverImageUrl = existing.CoverImageUrl;
-                            }
-
-                            scannedGame.IconImagePath = existing.IconImagePath;
-                        }
-
-                        // HideWithoutUpscaler: add the game but mark it hidden
-                        if (upscalerFilter == UpscalerFilterMode.HideWithoutUpscaler && lacksUpscaler)
-                            scannedGame.IsHidden = true;
-
-                        newAllGames.Add(scannedGame);
-                    }
-                }
-
-                _allGames = newAllGames;
+                _allGames = ScanGameListHelper.MergeIntoLibrary(_allGames, scanResults,
+                    hideWithoutUpscaler: upscalerFilter == UpscalerFilterMode.HideWithoutUpscaler);
+                UpdateDisplayOrder();
                 _hasScanned = true;
                 ApplyFilter(_txtSearch?.Text);
                 SafeFireAndForget.Run(() => ResolveGameIconsAsync(_allGames.ToList()), context: nameof(RunScanAsync));
@@ -529,6 +484,7 @@ namespace OptiscalerClient.Views
             if (sender is Button button && button.DataContext is Game game)
             {
                 UpdateFastInstallButton(button, game);
+                button.IsEnabled = !_quickInstallsRunning.Contains(game);
             }
         }
 
@@ -673,6 +629,7 @@ namespace OptiscalerClient.Views
             try
             {
                 if (sender is not Button button || button.DataContext is not Game selectedGame) return;
+                if (!_quickInstallsRunning.Add(selectedGame)) return;
                 try
                 {
                     // Always refresh install state from disk before deciding install/uninstall path.
@@ -703,7 +660,10 @@ namespace OptiscalerClient.Views
                 }
                 finally
                 {
+                    _quickInstallsRunning.Remove(selectedGame);
                     ClearQuickInstallLoading(button, selectedGame);
+                    // The card was recreated while working: repaint the one now on screen.
+                    if (TopLevel.GetTopLevel(button) == null) RefreshGameLists();
                 }
             }
             catch (Exception handlerException)

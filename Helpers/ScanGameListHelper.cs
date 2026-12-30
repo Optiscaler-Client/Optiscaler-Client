@@ -40,6 +40,62 @@ public static class ScanGameListHelper
     public static List<Game> Order(IEnumerable<Game> games) =>
         games.OrderBy(g => g.Platform).ThenBy(g => g.Name).ToList();
 
+    /// <summary>
+    /// Merges a scan into the current library. Known games keep their own object, so everything the
+    /// scan can't know (favorite, hidden, per-game settings, NR mod records) survives; only what the
+    /// scan detects is refreshed. The library order is kept, and each new game goes right after the
+    /// one that precedes it in the scan. Manual games always stay; other games not scanned are dropped.
+    /// </summary>
+    public static List<Game> MergeIntoLibrary(IReadOnlyList<Game> library, IEnumerable<Game> scanned, bool hideWithoutUpscaler)
+    {
+        var known = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
+        foreach (var game in library)
+        {
+            if (!string.IsNullOrEmpty(game.InstallPath)) known.TryAdd(game.InstallPath, game);
+        }
+
+        var merged = library.Where(g => g.IsManual).ToList();
+        var paths = merged.Select(g => g.InstallPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var found in scanned)
+        {
+            if (!paths.Add(found.InstallPath)) continue;
+
+            var game = found;
+            if (known.TryGetValue(found.InstallPath, out var existing))
+            {
+                game = existing;
+                UpdateFromScan(game, found);
+            }
+
+            if (game.HiddenByScan) game.IsHidden = game.HiddenByScan = false;
+            if (hideWithoutUpscaler && !game.HasUpscaler && !game.IsHidden) game.IsHidden = game.HiddenByScan = true;
+
+            merged.Add(game);
+        }
+
+        var kept = merged.ToHashSet();
+        var result = library.Where(kept.Contains).ToList();
+        var placed = result.ToHashSet();
+        for (int i = 0; i < merged.Count; i++)
+        {
+            if (placed.Add(merged[i]))
+                result.Insert(i == 0 ? 0 : result.IndexOf(merged[i - 1]) + 1, merged[i]);
+        }
+
+        return result;
+    }
+
+    private static void UpdateFromScan(Game game, Game found)
+    {
+        game.Platform = found.Platform;
+        game.AppId = found.AppId;
+        game.ExecutablePath = found.ExecutablePath;
+        if (string.IsNullOrWhiteSpace(game.Name)) game.Name = found.Name;
+        if (string.IsNullOrEmpty(game.CoverImageUrl) || !File.Exists(game.CoverImageUrl)) game.CoverImageUrl = found.CoverImageUrl;
+        ScanAnalysisCacheEntry.FromGame(found, default).ApplyTo(game);
+    }
+
     private static string Identity(Game game)
     {
         // Case-insensitive like EpicScanner's existing cross-launcher dedupe: the same NTFS game

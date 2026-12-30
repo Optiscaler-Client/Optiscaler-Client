@@ -642,6 +642,15 @@
     <x:String x:Key="TxtFilterHideNoUpscaler">업스케일러를 지원하지 않는 게임 숨기기</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">OptiScaler 설치된 게임만</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">즐겨찾기만</x:String>
+    <x:String x:Key="TxtFilterPlatform">플랫폼</x:String>
+    <x:String x:Key="TxtFilterTechnology">기술</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">설치된 버전</x:String>
+    <x:String x:Key="TxtFilterCompatibility">호환성</x:String>
+    <x:String x:Key="TxtFilterReset">지우기</x:String>
+    <x:String x:Key="TxtSortBy">정렬 기준</x:String>
+    <x:String x:Key="TxtSortManual">수동 순서</x:String>
+    <x:String x:Key="TxtSortNameAscending">이름 (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">이름 (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">커버 새로 고침 완료 — {0}/{1}개의 커버를 찾았습니다.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">모든 커버 이미지가 이미 사용 가능합니다.</x:String>
 
@@ -963,11 +972,11 @@
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">렌더링 모드 변경됨</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">출력 해상도로부터 내부 입력 해상도를 계산할 때 사용할 배율을 선택하세요.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">사용자 지정 업스케일링 품질</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 신규: itch.io 앱으로 설치한 게임을 이제 자동으로 감지하며, 스캔 소스에 전용 토글이 추가되었습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 개선: API 키와 프록시 비밀번호를 이제 시스템 키링에 저장합니다. 기존 항목은 자동으로 이전됩니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 개선: 오류 메시지와 대화 상자가 이제 15개 언어 모두로 번역되었으며, 앱 용량이 줄었습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: 창을 이동하거나 크기를 조정할 때 구성 파일이 계속 다시 기록되던 문제를 수정했습니다.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 밖에 다운로드, 안정성, 안티치트 감지를 개선했습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 수정: 게임 목록 필터가 다시 작동하며, 다음 실행 시에도 유지됩니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 신규: 플랫폼, 기술, 설치된 버전, 호환성으로 게임을 필터링하고 이름이나 플랫폼으로 정렬할 수 있습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 개선: 그리드 보기에서 큰 라이브러리를 필터링해도 앱이 더 이상 멈추지 않습니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 수정: 다시 스캔해도 즐겨찾기, 숨긴 게임, 수동 순서, 게임별 설정이 유지됩니다.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …그 밖에 Linux에서 Ubisoft Connect 게임 감지를 개선했습니다. 전체 변경 내역은 GitHub에서 확인하세요.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

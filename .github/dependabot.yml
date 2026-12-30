@@ -3,31 +3,31 @@ updates:
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
     open-pull-requests-limit: 5
     groups:
       avalonia:
         patterns:
           - "Avalonia*"
+      test-dependencies:
+        patterns:
+          - "coverlet*"
+          - "FluentAssertions"
+          - "Microsoft.NET.Test.Sdk"
+          - "Moq"
+          - "xunit*"
     ignore:
       # Avalonia 12 requires replacing the private render-timer reflection in Program.cs.
       - dependency-name: "Avalonia*"
         versions: [">=12.0.0"]
-
-  - package-ecosystem: "nuget"
-    directory: "/tests/Optiscaler-Client.Tests"
-    schedule:
-      interval: "weekly"
-    groups:
-      test-dependencies:
-        patterns:
-          - "*"
+      # FluentAssertions 8 switched to a license that is paid for commercial use.
+      - dependency-name: "FluentAssertions"
+        versions: [">=8.0.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     groups:
       actions:
         patterns:

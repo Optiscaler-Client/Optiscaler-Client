@@ -688,6 +688,15 @@ Esta versión no está disponible para descarga. Verificá tu conexión a intern
     <x:String x:Key="TxtFilterHideNoUpscaler">Ocultar juegos sin soporte de upscaler</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Solo con OptiScaler instalado</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Solo favoritos</x:String>
+    <x:String x:Key="TxtFilterPlatform">Plataforma</x:String>
+    <x:String x:Key="TxtFilterTechnology">Tecnología</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Versión instalada</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Compatibilidad</x:String>
+    <x:String x:Key="TxtFilterReset">Limpiar</x:String>
+    <x:String x:Key="TxtSortBy">Ordenar por</x:String>
+    <x:String x:Key="TxtSortManual">Orden manual</x:String>
+    <x:String x:Key="TxtSortNameAscending">Nombre (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">Nombre (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Actualizacion de portadas completada — {0}/{1} portadas encontradas.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Todas las portadas ya están disponibles.</x:String>
 
@@ -971,11 +980,11 @@ Esta versión no está disponible para descarga. Verificá tu conexión a intern
     <x:String x:Key="TxtCompatSidebarWikiFgInputs">Entradas de FG</x:String>
     <x:String x:Key="TxtCompatSidebarWikiFilename">Método de inyección</x:String>
     <x:String x:Key="TxtCompatSidebarWikiKnownIssues">⚠ {0} problema(s) conocido(s) reportado(s) — consulta la página wiki para más detalles.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nuevo: Los juegos instalados con la app de itch.io ahora se detectan automáticamente, con su propio interruptor en las fuentes de escaneo.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Mejorado: Las claves de API y la contraseña del proxy ahora se guardan en el llavero del sistema. Las existentes se migran automáticamente.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Mejorado: Los mensajes de error y los diálogos ahora están traducidos a los 15 idiomas, y la app ocupa menos espacio.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Corregido: Mover o redimensionar la ventana ya no reescribe el archivo de configuración continuamente.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …y más mejoras en descargas, estabilidad y detección de anti-cheat. Ver el changelog completo en GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Corregido: Los filtros de la lista de juegos vuelven a funcionar y se recuerdan entre sesiones.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Nuevo: Filtra los juegos por plataforma, tecnología, versión instalada y compatibilidad, y ordénalos por nombre o plataforma.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Mejorado: Filtrar bibliotecas grandes en la vista de cuadrícula ya no congela la app.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Corregido: Volver a escanear conserva tus favoritos, juegos ocultos, orden manual y ajustes de cada juego.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …y mejor detección de los juegos de Ubisoft Connect en Linux. Ver el changelog completo en GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restaurar valores</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restaurar valor original</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Guardar</x:String>

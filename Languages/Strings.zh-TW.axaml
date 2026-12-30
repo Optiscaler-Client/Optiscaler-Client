@@ -649,6 +649,15 @@
     <x:String x:Key="TxtFilterHideNoUpscaler">隱藏不支援升頻的遊戲</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">僅顯示已安裝 OptiScaler</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">僅顯示最愛</x:String>
+    <x:String x:Key="TxtFilterPlatform">平台</x:String>
+    <x:String x:Key="TxtFilterTechnology">技術</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">已安裝版本</x:String>
+    <x:String x:Key="TxtFilterCompatibility">相容性</x:String>
+    <x:String x:Key="TxtFilterReset">清除</x:String>
+    <x:String x:Key="TxtSortBy">排序方式</x:String>
+    <x:String x:Key="TxtSortManual">手動排序</x:String>
+    <x:String x:Key="TxtSortNameAscending">名稱 (A-Z)</x:String>
+    <x:String x:Key="TxtSortNameDescending">名稱 (Z-A)</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">封面重新整理完成 — 找到 {0}/{1} 個封面。</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">所有封面均已就緒。</x:String>
 
@@ -712,11 +721,11 @@
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">更新日誌</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：現在可自動偵測透過 itch.io 應用程式安裝的遊戲，並在掃描來源中提供獨立的開關。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 改進：API 金鑰和代理伺服器密碼現在儲存於系統金鑰圈，既有的會自動移轉。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 改進：錯誤訊息和對話方塊現已翻譯為全部 15 種語言，應用程式占用的空間也更小。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正：移動視窗或調整其大小時，不再持續重寫設定檔案。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …以及下載、穩定性和反作弊偵測方面的更多改進。完整更新日誌請查看 GitHub。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 修正：遊戲清單的篩選器恢復正常，並會在下次啟動時保留。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 新增：可依平台、技術、已安裝版本和相容性篩選遊戲，並依名稱或平台排序。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 改進：在格狀檢視中篩選大型遊戲庫時，應用程式不再凍結。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正：重新掃描會保留最愛、隱藏的遊戲、手動排序以及每個遊戲的設定。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …以及在 Linux 上更準確地識別 Ubisoft Connect 遊戲。完整更新日誌請查看 GitHub。</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">此版本的完整變更和新功能列表可在 GitHub 上查看。</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; 在 GitHub 上查看更新日誌</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">快速入門</x:String>

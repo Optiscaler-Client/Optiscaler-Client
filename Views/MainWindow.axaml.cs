@@ -37,6 +37,8 @@ namespace OptiscalerClient.Views
         private readonly Dictionary<Button, DispatcherTimer> _quickInstallDotTimers = new();
         private readonly Dictionary<Button, double> _quickInstallDotPhases = new();
         private readonly Dictionary<Button, double> _quickInstallOriginalMinWidths = new();
+        // By game, not by button: scrolling away destroys the card and coming back creates another one.
+        private readonly HashSet<Game> _quickInstallsRunning = new();
         private readonly CancellationTokenSource _windowLifetimeCts = new();
         private bool _suppressConfigSaveOnClose;
         // Started as soon as the window loads so it runs alongside the very first scan; awaited
@@ -394,9 +396,15 @@ namespace OptiscalerClient.Views
                     _chkOnlyFavorites = this.FindControl<CheckBox>("ChkOnlyFavorites");
                     UpdateGamesHeaderLayout();
 
-                    if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = _componentService.Config.HideGamesWithoutUpscaler;
-                    if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = _componentService.Config.ShowOnlyInstalled;
-                    if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = _componentService.Config.ShowOnlyFavorites;
+                    // Read all three first: checking one box saves the state of every box, including
+                    // the ones not restored yet.
+                    var (hideNoUpscaler, onlyInstalled, onlyFavorites) = (
+                        _componentService.Config.HideGamesWithoutUpscaler,
+                        _componentService.Config.ShowOnlyInstalled,
+                        _componentService.Config.ShowOnlyFavorites);
+                    if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = hideNoUpscaler;
+                    if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = onlyInstalled;
+                    if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = onlyFavorites;
 
                     if (_lstGames != null) _lstGames.ItemsSource = _games;
                     if (_lstGamesGrid != null) _lstGamesGrid.ItemsSource = _games;
