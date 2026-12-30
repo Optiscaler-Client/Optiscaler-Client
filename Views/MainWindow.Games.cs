@@ -614,11 +614,16 @@ namespace OptiscalerClient.Views
             _lstGames?.Classes.Remove("EditMode");
             _lstGamesGrid?.Classes.Remove("EditMode");
 
-            for (int i = 0; i < _allGames.Count; i++) _allGames[i].DisplayOrder = i;
+            UpdateDisplayOrder();
             _persistenceService.SaveGames(_allGames);
 
             ApplyFilter(_txtSearch?.Text);
             Dispatcher.UIThread.Post(() => ApplyEditModeToCards(false), DispatcherPriority.Loaded);
+        }
+
+        private void UpdateDisplayOrder()
+        {
+            for (int i = 0; i < _allGames.Count; i++) _allGames[i].DisplayOrder = i;
         }
 
         private ITemplate<Panel?>? _virtualizedGridPanel;
@@ -732,6 +737,7 @@ namespace OptiscalerClient.Views
             if (sender is Button btn && btn.DataContext is Game game)
             {
                 game.IsHidden = !game.IsHidden;
+                game.HiddenByScan = false;
                 Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
             }
         }
@@ -1149,6 +1155,7 @@ namespace OptiscalerClient.Views
             if (!_isEditMode || _isDragging || itemIndex < 0 || itemIndex >= _games.Count) return;
             var game = _games[itemIndex];
             game.IsHidden = !game.IsHidden;
+            game.HiddenByScan = false;
             Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
         }
 

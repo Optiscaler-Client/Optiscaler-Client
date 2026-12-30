@@ -759,7 +759,7 @@ namespace OptiscalerClient.Views
             // Honour persisted display order on startup
             _allGames = savedGames.OrderBy(g => g.DisplayOrder).ToList();
             // Normalise DisplayOrder so it's 0-based and gapless
-            for (int i = 0; i < _allGames.Count; i++) _allGames[i].DisplayOrder = i;
+            UpdateDisplayOrder();
 
             // Check if Covers folder exists and whether it contains any cover images
             var coversDir = System.IO.Path.Combine(AppPaths.GetAppDataRoot(), "Covers");

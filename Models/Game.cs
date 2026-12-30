@@ -180,6 +180,8 @@ public class Game
 
     // UI customization (not set by scanner)
     public bool IsHidden { get; set; } = false;
+    /// <summary>Hidden by the "hide games without upscalers" scan option, not by the user.</summary>
+    public bool HiddenByScan { get; set; } = false;
     public bool IsFavorite { get; set; } = false;
     public int DisplayOrder { get; set; } = 0;
 }
