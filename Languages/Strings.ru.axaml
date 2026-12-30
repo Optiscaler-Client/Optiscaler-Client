@@ -641,6 +641,11 @@
     <x:String x:Key="TxtFilterHideNoUpscaler">Скрыть игры без поддержки апскейлера</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Только с установленным OptiScaler</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Только избранное</x:String>
+    <x:String x:Key="TxtFilterPlatform">Платформа</x:String>
+    <x:String x:Key="TxtFilterTechnology">Технология</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Установленная версия</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Совместимость</x:String>
+    <x:String x:Key="TxtFilterReset">Очистить</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Обновление обложек завершено — найдено {0}/{1} обложек.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Все обложки уже доступны.</x:String>
 

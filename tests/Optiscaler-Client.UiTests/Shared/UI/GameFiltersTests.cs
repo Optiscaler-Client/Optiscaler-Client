@@ -61,6 +61,73 @@ public class GameFiltersTests
         });
     }
 
+    [AvaloniaTheory]
+    [InlineData("CmbFilterPlatform", nameof(GamePlatform.GOG), new[] { Plain })]
+    [InlineData("CmbFilterTechnology", nameof(LibraryTechnology.Dlss), new[] { WithUpscaler })]
+    [InlineData("CmbFilterVersion", "0.9.4", new[] { Installed })]
+    public void ChoosingASelector_NarrowsTheList_AndResetRestoresIt(string comboName, string value, string[] expected)
+    {
+        WithWindow(window =>
+        {
+            window.RefreshAdvancedFilters();
+            var combo = window.FindControl<ComboBox>(comboName)!;
+
+            combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().Single(item => Equals(item.Tag, value));
+            Dispatcher.UIThread.RunJobs();
+            VisibleGames(window).Should().BeEquivalentTo(expected);
+
+            // Reopening the flyout rebuilds the entries and must keep the choice.
+            window.RefreshAdvancedFilters();
+            ((ComboBoxItem)combo.SelectedItem!).Tag.Should().Be(value);
+
+            window.BtnResetFilters_Click(null, new());
+            Dispatcher.UIThread.RunJobs();
+            VisibleGames(window).Should().BeEquivalentTo(WithUpscaler, Installed, Favorite, Plain);
+            combo.SelectedIndex.Should().Be(0);
+        });
+    }
+
+    [Fact]
+    public void SelectorFilters_SurviveSavingUiState()
+    {
+        using var folder = new TempDirectoryFixture("ui-filters");
+        var store = new UiStateStore(Path.Combine(folder.Root, "ui-state.json"));
+        var filters = new LibraryFilters
+        {
+            Platform = GamePlatform.Steam,
+            Technology = LibraryTechnology.Xess,
+            Compatibility = CompatibilityStatus.Unconfirmed,
+            InstalledVersion = "0.9.4"
+        };
+
+        store.Save(new UiState { AdvancedFilters = filters });
+
+        store.Load()!.AdvancedFilters.Should().BeEquivalentTo(filters);
+    }
+
+    [Fact]
+    public void SelectorFilters_Combine_AndUnknownGamesCountAsUnconfirmed()
+    {
+        var match = new Game { Name = "match", Platform = GamePlatform.Steam, FsrVersion = "3.1" };
+        var games = new[]
+        {
+            match,
+            new Game { Name = "listed", Platform = GamePlatform.Steam, FsrVersion = "3.1" },
+            new Game { Name = "other platform", Platform = GamePlatform.Epic, FsrVersion = "3.1" },
+            new Game { Name = "other technology", Platform = GamePlatform.Steam, DlssVersion = "3.7" },
+        };
+        var filters = new LibraryFilters
+        {
+            Platform = GamePlatform.Steam,
+            Technology = LibraryTechnology.Fsr,
+            Compatibility = CompatibilityStatus.Unconfirmed
+        };
+
+        GameLibraryFilterService.Apply(games, filters,
+                game => game.Name == "listed" ? CompatibilityStatus.Compatible : null)
+            .Should().Equal(match);
+    }
+
     private static void WithWindow(Action<MainWindow> test)
     {
         var window = new MainWindow(new FakeGpuDetectionService());
@@ -75,9 +142,9 @@ public class GameFiltersTests
             games.AddRange(
             [
                 new Game { Name = WithUpscaler, DlssVersion = "3.7.0" },
-                new Game { Name = Installed, IsOptiscalerInstalled = true },
+                new Game { Name = Installed, IsOptiscalerInstalled = true, OptiscalerVersion = "0.9.4" },
                 new Game { Name = Favorite, IsFavorite = true },
-                new Game { Name = Plain },
+                new Game { Name = Plain, Platform = GamePlatform.GOG },
             ]);
 
             test(window);
@@ -95,6 +162,7 @@ public class GameFiltersTests
         config.HideGamesWithoutUpscaler = value;
         config.ShowOnlyInstalled = value;
         config.ShowOnlyFavorites = value;
+        config.UiState.AdvancedFilters = new();
     }
 
     // Reached through the button like a user would, not through the window's name lookup.
@@ -102,7 +170,7 @@ public class GameFiltersTests
     {
         var flyout = (Flyout)window.FindControl<Button>("BtnFilters")!.Flyout!;
         return ((StackPanel)flyout.Content!).Children.OfType<Border>()
-            .Select(border => (CheckBox)border.Child!)
+            .Select(border => border.Child).OfType<CheckBox>()
             .Single(checkBox => checkBox.Name == name);
     }
 

@@ -459,6 +459,9 @@
         <!-- Flyouts (e.g. the game-list filter dropdown) — match the app's dark theme instead
              of Fluent's default light chrome. -->
         <Style Selector="FlyoutPresenter">
+            <Setter Property="FontFamily"      Value="{StaticResource FontPrimary}"/>
+            <Setter Property="FontSize"        Value="{StaticResource FontSizeBody}"/>
+            <Setter Property="Foreground"      Value="{StaticResource BrTextPrimary}"/>
             <Setter Property="Background"      Value="{StaticResource BrBgElevated}"/>
             <Setter Property="BorderBrush"     Value="{StaticResource BrBorderDefault}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -466,7 +469,7 @@
             <Setter Property="Padding"         Value="4"/>
         </Style>
 
-        <!-- Flyout Filter Options: full-row focus and hover highlight -->
+        <!-- Flyout Filter Options: full-row highlight for gamepad only (no row hover) -->
         <Style Selector="Border.FilterOption">
             <Setter Property="Background"      Value="Transparent"/>
             <Setter Property="BorderBrush"     Value="Transparent"/>
@@ -481,14 +484,35 @@
             </Setter>
         </Style>
 
-        <Style Selector="Border.FilterOption:pointerover">
-            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
-        </Style>
-
-        <Style Selector="Border.FilterOption.ActiveFocus, Border.FilterOption:focus-within">
+        <Style Selector="Border.FilterOption.ActiveFocus">
             <Setter Property="Background"  Value="{StaticResource BrBgElevated}"/>
             <Setter Property="BorderBrush" Value="#8B73F8"/>
             <Setter Property="BoxShadow"   Value="0 0 10 1 #508B73F8"/>
+        </Style>
+
+        <!-- Filter selectors: replace Fluent's light hover/pressed/focus backgrounds. -->
+        <Style Selector="Border.FilterOption ComboBox:pointerover /template/ Border#Background,
+                         Border.FilterOption ComboBox:pressed /template/ Border#Background,
+                         Border.FilterOption ComboBox:focus /template/ Border#Background">
+            <Setter Property="Background"  Value="{StaticResource BrBgCard}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+        </Style>
+        <Style Selector="Border.FilterOption ComboBox /template/ Border#HighlightBackground">
+            <Setter Property="Background"  Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrAccent}"/>
+        </Style>
+        <Style Selector="Border.FilterOption ComboBox:focus /template/ ContentControl#ContentPresenter,
+                         Border.FilterOption ComboBox:focus /template/ PathIcon#DropDownGlyph">
+            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
+        </Style>
+        <Style Selector="Border.FilterOption ComboBoxItem:pointerover /template/ ContentPresenter,
+                         Border.FilterOption ComboBoxItem:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrBgElevated}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrTextPrimary}"/>
+        </Style>
+        <Style Selector="Border.FilterOption ComboBoxItem:selected:pointerover /template/ ContentPresenter,
+                         Border.FilterOption ComboBoxItem:selected:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrAccent}"/>
         </Style>
 
         <Style Selector="ListBox">

@@ -642,6 +642,11 @@
     <x:String x:Key="TxtFilterHideNoUpscaler">업스케일러를 지원하지 않는 게임 숨기기</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">OptiScaler 설치된 게임만</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">즐겨찾기만</x:String>
+    <x:String x:Key="TxtFilterPlatform">플랫폼</x:String>
+    <x:String x:Key="TxtFilterTechnology">기술</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">설치된 버전</x:String>
+    <x:String x:Key="TxtFilterCompatibility">호환성</x:String>
+    <x:String x:Key="TxtFilterReset">지우기</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">커버 새로 고침 완료 — {0}/{1}개의 커버를 찾았습니다.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">모든 커버 이미지가 이미 사용 가능합니다.</x:String>
 

@@ -661,6 +661,11 @@ Ta wersja nie jest dostępna do pobrania. Sprawdź połączenie internetowe i sp
     <x:String x:Key="TxtFilterHideNoUpscaler">Ukryj gry bez obsługi upscalera</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Tylko z zainstalowanym OptiScaler</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Tylko ulubione</x:String>
+    <x:String x:Key="TxtFilterPlatform">Platforma</x:String>
+    <x:String x:Key="TxtFilterTechnology">Technologia</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Zainstalowana wersja</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Kompatybilność</x:String>
+    <x:String x:Key="TxtFilterReset">Wyczyść</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Odswierzanie okladek zakonczone — znaleziono {0}/{1} okladek.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Wszystkie okładki są już dostępne.</x:String>
 

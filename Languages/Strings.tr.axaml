@@ -641,6 +641,11 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtFilterHideNoUpscaler">Yükseltici desteği olmayan oyunları gizle</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Yalnızca OptiScaler kurulu olanlar</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Yalnızca favoriler</x:String>
+    <x:String x:Key="TxtFilterPlatform">Platform</x:String>
+    <x:String x:Key="TxtFilterTechnology">Teknoloji</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Yüklü sürüm</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Uyumluluk</x:String>
+    <x:String x:Key="TxtFilterReset">Temizle</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Kapak yenileme tamamlandi — {0}/{1} kapak bulundu.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Tüm kapaklar zaten mevcut.</x:String>
 

@@ -661,6 +661,11 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtFilterHideNoUpscaler">Nascondi giochi senza supporto upscaler</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Solo con OptiScaler installato</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Solo preferiti</x:String>
+    <x:String x:Key="TxtFilterPlatform">Piattaforma</x:String>
+    <x:String x:Key="TxtFilterTechnology">Tecnologia</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Versione installata</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Compatibilità</x:String>
+    <x:String x:Key="TxtFilterReset">Cancella</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Aggiornamento copertine completato — {0}/{1} copertine trovate.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Tutte le copertine sono già disponibili.</x:String>
 

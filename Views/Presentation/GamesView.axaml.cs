@@ -31,6 +31,9 @@ public partial class GamesView : UserControl
     private void BtnViewGrid_Click(object sender, RoutedEventArgs e) => Shell?.BtnViewGrid_Click(sender, e);
     private void BtnViewList_Click(object sender, RoutedEventArgs e) => Shell?.BtnViewList_Click(sender, e);
     private void ChkFilters_IsCheckedChanged(object? sender, RoutedEventArgs e) => Shell?.ChkFilters_IsCheckedChanged(sender, e);
+    private void AdvancedFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e) => Shell?.AdvancedFilter_SelectionChanged(sender, e);
+    private void BtnResetFilters_Click(object? sender, RoutedEventArgs e) => Shell?.BtnResetFilters_Click(sender, e);
+    private void FiltersFlyout_Opened(object? sender, EventArgs e) => Shell?.RefreshAdvancedFilters();
     private void DragHandle_PointerPressed(object? sender, PointerPressedEventArgs e) => Shell?.DragHandle_PointerPressed(sender, e);
     private void GameGridCard_PointerEntered(object? sender, PointerEventArgs e) => Shell?.GameGridCard_PointerEntered(sender, e);
     private void GameGridCard_PointerExited(object? sender, PointerEventArgs e) => Shell?.GameGridCard_PointerExited(sender, e);

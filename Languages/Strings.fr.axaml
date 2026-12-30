@@ -661,6 +661,11 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtFilterHideNoUpscaler">Masquer les jeux sans prise en charge de l'upscaling</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Uniquement avec OptiScaler installé</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Favoris uniquement</x:String>
+    <x:String x:Key="TxtFilterPlatform">Plateforme</x:String>
+    <x:String x:Key="TxtFilterTechnology">Technologie</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Version installée</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Compatibilité</x:String>
+    <x:String x:Key="TxtFilterReset">Effacer</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Actualisation des pochettes terminee — {0}/{1} pochettes trouvees.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Toutes les pochettes sont déjà disponibles.</x:String>
 

@@ -661,6 +661,11 @@ Deze versie is niet beschikbaar om te downloaden. Controleer uw internetverbindi
     <x:String x:Key="TxtFilterHideNoUpscaler">Games zonder upscaler-ondersteuning verbergen</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Alleen met OptiScaler geïnstalleerd</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Alleen favorieten</x:String>
+    <x:String x:Key="TxtFilterPlatform">Platform</x:String>
+    <x:String x:Key="TxtFilterTechnology">Technologie</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Geïnstalleerde versie</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Compatibiliteit</x:String>
+    <x:String x:Key="TxtFilterReset">Wissen</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Omslagvernieuwing voltooid — {0}/{1} omslagen gevonden.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Alle omslagen zijn al beschikbaar.</x:String>
 

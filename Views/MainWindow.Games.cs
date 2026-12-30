@@ -9,6 +9,7 @@ using OptiscalerClient.Models;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
+using OptiscalerClient.Services;
 using Avalonia.Styling;
 
 
@@ -257,6 +258,11 @@ namespace OptiscalerClient.Views
 
             if (_componentService.Config.ShowOnlyFavorites)
                 source = source.Where(g => g.IsFavorite);
+
+            // Organize mode reorders the whole library, so the selectors don't apply there.
+            if (!_isEditMode)
+                source = GameLibraryFilterService.Apply(source, AdvancedFilters,
+                    game => _viewServices.CompatibilityList.TryGetForGame(game.Name, out var entry) ? entry?.Status : null);
 
             var filtered = string.IsNullOrWhiteSpace(searchText)
                 ? source.ToList()
@@ -758,8 +764,91 @@ namespace OptiscalerClient.Views
             UpdateFavoriteButton(button, _games[e.Index]);
         }
 
+        private bool _refreshingFilters;
+
+        private LibraryFilters AdvancedFilters => _componentService.Config.UiState.AdvancedFilters ??= new();
+
+        /// <summary>Fills the filter selectors; done every time the flyout opens so the installed versions are current.</summary>
+        internal void RefreshAdvancedFilters()
+        {
+            _refreshingFilters = true;
+            try
+            {
+                var filters = AdvancedFilters;
+                var versions = _allGames.Select(game => game.OptiscalerVersion)
+                    .Append(filters.InstalledVersion)
+                    .OfType<string>()
+                    .Where(version => version.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderByDescending(version => version, VersionComparer.Instance);
+
+                PopulateFilter("CmbFilterPlatform", filters.Platform?.ToString(),
+                    Enum.GetNames<GamePlatform>().Select(name => (name, name)));
+                PopulateFilter("CmbFilterTechnology", filters.Technology?.ToString(),
+                [
+                    (nameof(LibraryTechnology.Dlss), "DLSS"),
+                    (nameof(LibraryTechnology.Fsr), "FSR"),
+                    (nameof(LibraryTechnology.Xess), "XeSS"),
+                    (nameof(LibraryTechnology.FrameGeneration), GetResourceString("TxtFrameGeneration", "Frame Generation"))
+                ]);
+                PopulateFilter("CmbFilterVersion", filters.InstalledVersion, versions.Select(version => (version, version)));
+                PopulateFilter("CmbFilterCompatibility", filters.Compatibility?.ToString(),
+                [
+                    (nameof(CompatibilityStatus.Compatible), GetResourceString("TxtCompatSidebarStatusCompatible", "Compatible with OptiScaler")),
+                    (nameof(CompatibilityStatus.NotCompatible), GetResourceString("TxtCompatSidebarStatusNotCompatible", "Not compatible")),
+                    (nameof(CompatibilityStatus.SingleOsOnly), GetResourceString("TxtCompatSidebarStatusSingleOs", "Compatible (single OS only)")),
+                    (nameof(CompatibilityStatus.Unconfirmed), GetResourceString("TxtCompatSidebarStatusUnconfirmed", "Unconfirmed"))
+                ]);
+            }
+            finally { _refreshingFilters = false; }
+        }
+
+        private void PopulateFilter(string comboName, string? selected, IEnumerable<(string Value, string Label)> entries)
+        {
+            if (this.FindControl<ComboBox>(comboName) is not { } combo) return;
+
+            combo.Items.Clear();
+            combo.Items.Add(new ComboBoxItem { Content = GetResourceString("TxtComponentsShowAll", "Show all") });
+            foreach (var (value, label) in entries)
+                combo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
+
+            combo.SelectedItem = combo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => item.Tag is string value && value == selected) ?? combo.Items[0];
+        }
+
+        internal void AdvancedFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (_refreshingFilters || sender is not ComboBox combo) return;
+
+            var value = (combo.SelectedItem as ComboBoxItem)?.Tag as string;
+            switch (combo.Name)
+            {
+                case "CmbFilterPlatform": AdvancedFilters.Platform = Enum.TryParse<GamePlatform>(value, out var platform) ? platform : null; break;
+                case "CmbFilterTechnology": AdvancedFilters.Technology = Enum.TryParse<LibraryTechnology>(value, out var technology) ? technology : null; break;
+                case "CmbFilterVersion": AdvancedFilters.InstalledVersion = value; break;
+                case "CmbFilterCompatibility": AdvancedFilters.Compatibility = Enum.TryParse<CompatibilityStatus>(value, out var status) ? status : null; break;
+            }
+            _componentService.SaveConfiguration();
+            ApplyFilter(_txtSearch?.Text);
+        }
+
+        internal void BtnResetFilters_Click(object? sender, RoutedEventArgs e)
+        {
+            _componentService.Config.UiState.AdvancedFilters = new();
+            RefreshAdvancedFilters();
+
+            _refreshingFilters = true;
+            if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = false;
+            if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = false;
+            if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = false;
+            _refreshingFilters = false;
+
+            ChkFilters_IsCheckedChanged(sender, e); // Saves and applies everything once.
+        }
+
         internal void ChkFilters_IsCheckedChanged(object? sender, RoutedEventArgs e)
         {
+            if (_refreshingFilters) return;
             _componentService.Config.HideGamesWithoutUpscaler = _chkHideNoUpscaler?.IsChecked == true;
             _componentService.Config.ShowOnlyInstalled = _chkOnlyInstalled?.IsChecked == true;
             _componentService.Config.ShowOnlyFavorites = _chkOnlyFavorites?.IsChecked == true;

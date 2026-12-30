@@ -661,6 +661,11 @@ Diese Version steht nicht zum Herunterladen zur Verfügung. Überprüfen Sie Ihr
     <x:String x:Key="TxtFilterHideNoUpscaler">Spiele ohne Upscaler-Unterstützung ausblenden</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Nur mit installiertem OptiScaler</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Nur Favoriten</x:String>
+    <x:String x:Key="TxtFilterPlatform">Plattform</x:String>
+    <x:String x:Key="TxtFilterTechnology">Technologie</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Installierte Version</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Kompatibilität</x:String>
+    <x:String x:Key="TxtFilterReset">Löschen</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Cover-Aktualisierung abgeschlossen — {0}/{1} Cover gefunden.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Alle Cover sind bereits verfügbar.</x:String>
 

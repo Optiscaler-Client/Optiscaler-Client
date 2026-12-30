@@ -688,6 +688,11 @@ Esta versión no está disponible para descarga. Verificá tu conexión a intern
     <x:String x:Key="TxtFilterHideNoUpscaler">Ocultar juegos sin soporte de upscaler</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">Solo con OptiScaler instalado</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Solo favoritos</x:String>
+    <x:String x:Key="TxtFilterPlatform">Plataforma</x:String>
+    <x:String x:Key="TxtFilterTechnology">Tecnología</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Versión instalada</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Compatibilidad</x:String>
+    <x:String x:Key="TxtFilterReset">Limpiar</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Actualizacion de portadas completada — {0}/{1} portadas encontradas.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">Todas las portadas ya están disponibles.</x:String>
 

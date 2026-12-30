@@ -102,9 +102,7 @@ public partial class GamepadNavigationHelper : GamepadHelperBase, IDisposable
             {
                 fb.Closed += (_, _) =>
                 {
-                    _window.FindControl<Avalonia.Controls.Border>("BdFilterHideNoUpscaler")?.Classes.Remove("ActiveFocus");
-                    _window.FindControl<Avalonia.Controls.Border>("BdFilterOnlyInstalled")?.Classes.Remove("ActiveFocus");
-                    _window.FindControl<Avalonia.Controls.Border>("BdFilterOnlyFavorites")?.Classes.Remove("ActiveFocus");
+                    foreach (var (_, border) in GetGameFilterItems()) border.Classes.Remove("ActiveFocus");
                 };
             }
         }, DispatcherPriority.Loaded);
@@ -258,6 +256,29 @@ public partial class GamepadNavigationHelper : GamepadHelperBase, IDisposable
     // Content zone — top-level dispatcher
     // ──────────────────────────────────────────────────────────────────────
 
+    /// <summary>Filter flyout rows in navigation order, with the border that highlights each one.</summary>
+    private List<(Avalonia.Controls.Control Control, Avalonia.Controls.Border Border)> GetGameFilterItems()
+    {
+        var items = new List<(Avalonia.Controls.Control, Avalonia.Controls.Border)>();
+        foreach (var (controlName, borderName) in new[]
+        {
+            ("ChkHideNoUpscaler", "BdFilterHideNoUpscaler"),
+            ("ChkOnlyInstalled", "BdFilterOnlyInstalled"),
+            ("ChkOnlyFavorites", "BdFilterOnlyFavorites"),
+            ("CmbFilterPlatform", "BdFilterPlatform"),
+            ("CmbFilterTechnology", "BdFilterTechnology"),
+            ("CmbFilterVersion", "BdFilterVersion"),
+            ("CmbFilterCompatibility", "BdFilterCompatibility"),
+            ("BtnResetFilters", "BdFilterReset")
+        })
+        {
+            if (_window.FindControl<Avalonia.Controls.Control>(controlName) is { } control &&
+                _window.FindControl<Avalonia.Controls.Border>(borderName) is { } border)
+                items.Add((control, border));
+        }
+        return items;
+    }
+
     private void HandleContentInput(GamepadButton button)
     {
         var topLevel = TopLevel.GetTopLevel(_window);
@@ -301,23 +322,21 @@ public partial class GamepadNavigationHelper : GamepadHelperBase, IDisposable
         var btnFilters = _window.FindControl<Avalonia.Controls.Button>("BtnFilters");
         if (btnFilters?.Flyout is Avalonia.Controls.Primitives.FlyoutBase filtersFlyout && filtersFlyout.IsOpen)
         {
-            var chkHide = _window.FindControl<Avalonia.Controls.CheckBox>("ChkHideNoUpscaler");
-            var chkInstalled = _window.FindControl<Avalonia.Controls.CheckBox>("ChkOnlyInstalled");
-            var chkFavorites = _window.FindControl<Avalonia.Controls.CheckBox>("ChkOnlyFavorites");
+            var items = GetGameFilterItems();
+            var filterItems = items.Select(item => item.Control).ToList();
+            var borderItems = items.Select(item => item.Border).ToList();
 
-            var filterItems = new Avalonia.Controls.CheckBox?[] { chkHide, chkInstalled, chkFavorites }
-                .Where(x => x != null)
-                .Select(x => x!)
-                .ToList();
-
-            var bdHide = _window.FindControl<Avalonia.Controls.Border>("BdFilterHideNoUpscaler");
-            var bdInstalled = _window.FindControl<Avalonia.Controls.Border>("BdFilterOnlyInstalled");
-            var bdFavorites = _window.FindControl<Avalonia.Controls.Border>("BdFilterOnlyFavorites");
-
-            var borderItems = new Avalonia.Controls.Border?[] { bdHide, bdInstalled, bdFavorites }
-                .Where(x => x != null)
-                .Select(x => x!)
-                .ToList();
+            // The flyout is its own popup, so the open-selector check above doesn't see these.
+            if (filterItems.OfType<Avalonia.Controls.ComboBox>().FirstOrDefault(combo => combo.IsDropDownOpen) is { } filterCombo)
+            {
+                if (button is GamepadButton.DPadDown or GamepadButton.ThumbLeftDown)
+                    filterCombo.SelectedIndex = Math.Min(filterCombo.ItemCount - 1, filterCombo.SelectedIndex + 1);
+                else if (button is GamepadButton.DPadUp or GamepadButton.ThumbLeftUp)
+                    filterCombo.SelectedIndex = Math.Max(0, filterCombo.SelectedIndex - 1);
+                else if (button is GamepadButton.A or GamepadButton.B)
+                    filterCombo.IsDropDownOpen = false;
+                return;
+            }
 
             void SetActiveFilterFocus(int index)
             {
@@ -364,14 +383,14 @@ public partial class GamepadNavigationHelper : GamepadHelperBase, IDisposable
 
                 case GamepadButton.A:
                     {
-                        if (currentIdx >= 0 && currentIdx < filterItems.Count)
+                        if (filterItems.Count == 0) return;
+                        int index = Math.Max(0, currentIdx);
+                        SetActiveFilterFocus(index);
+                        switch (filterItems[index])
                         {
-                            filterItems[currentIdx].IsChecked = !(filterItems[currentIdx].IsChecked ?? false);
-                        }
-                        else if (filterItems.Count > 0)
-                        {
-                            SetActiveFilterFocus(0);
-                            filterItems[0].IsChecked = !(filterItems[0].IsChecked ?? false);
+                            case Avalonia.Controls.CheckBox check: check.IsChecked = check.IsChecked != true; break;
+                            case Avalonia.Controls.ComboBox combo: combo.IsDropDownOpen = true; break;
+                            case Avalonia.Controls.Button action: action.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent)); break;
                         }
                         return;
                     }

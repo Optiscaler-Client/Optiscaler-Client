@@ -107,6 +107,7 @@ namespace OptiscalerClient.Views
             {
                 if (_windowLifetimeCts.IsCancellationRequested) return;
                 SafeFireAndForget.Run(() => HideToastAfterAsync(1200), context: nameof(CompatibilityListService_RefreshCompleted));
+                if (AdvancedFilters.Compatibility != null) ApplyFilter(_txtSearch?.Text);
             });
         }
 

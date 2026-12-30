@@ -693,6 +693,11 @@ This version is unavailable for download. Check your internet connection and try
     <x:String x:Key="TxtFilterHideNoUpscaler">Hide games without upscaler support</x:String>
     <x:String x:Key="TxtFilterOnlyInstalled">OptiScaler installed only</x:String>
     <x:String x:Key="TxtFilterOnlyFavorites">Favorites only</x:String>
+    <x:String x:Key="TxtFilterPlatform">Platform</x:String>
+    <x:String x:Key="TxtFilterTechnology">Technology</x:String>
+    <x:String x:Key="TxtFilterInstalledVersion">Installed version</x:String>
+    <x:String x:Key="TxtFilterCompatibility">Compatibility</x:String>
+    <x:String x:Key="TxtFilterReset">Clear</x:String>
     <x:String x:Key="TxtCoverRefreshToastFmt">Cover refresh complete — {0}/{1} covers found.</x:String>
     <x:String x:Key="TxtAllCoversAvailableToast">All game covers are already available.</x:String>
 
