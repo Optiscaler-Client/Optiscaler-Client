@@ -1,8 +1,8 @@
 [
   {
     "pname": "Avalonia",
-    "version": "11.3.12",
-    "hash": "sha256-T2y8aoKUSfXqmV2RL1QStytzJkc/SZYfIdJihB5UWR0="
+    "version": "11.3.24",
+    "hash": "sha256-yHomUjoyS1utjoqwvaH3Zr0JpQreO40JDn1hIchnGI0="
   },
   {
     "pname": "Avalonia.Angle.Windows.Natives",
@@ -16,48 +16,48 @@
   },
   {
     "pname": "Avalonia.Desktop",
-    "version": "11.3.12",
-    "hash": "sha256-IY6TkpVh0GiCkKbestdwH8KEJ0Embxy+JYe7lww0xBA="
+    "version": "11.3.24",
+    "hash": "sha256-u+zIXoceyvrfmOT0+7PVG4Fd+195Ly2l7dg0erSaVRA="
   },
   {
     "pname": "Avalonia.Fonts.Inter",
-    "version": "11.3.12",
-    "hash": "sha256-yr4/zpUbmQuVzdupV5v87qNO24sPOVhnnJ1SeiLxMx8="
+    "version": "11.3.24",
+    "hash": "sha256-JsdqEQ+nm25DVFOU8eoYSv3crJNa3CVxpD+ITbvF6Hk="
   },
   {
     "pname": "Avalonia.FreeDesktop",
-    "version": "11.3.12",
-    "hash": "sha256-NTcYVHn13lFQjTNezmpmPGjxsBzryXorK0K6hl4ZZto="
+    "version": "11.3.24",
+    "hash": "sha256-G6S+rlSOwNRyaALs6XHSsOFPQwKE7hztYJoeEYgM2xc="
   },
   {
     "pname": "Avalonia.Native",
-    "version": "11.3.12",
-    "hash": "sha256-1ujLmYaL1zTgtlsNerBDtTuoaJX7c7HukNLJIalrB4Q="
+    "version": "11.3.24",
+    "hash": "sha256-OIYBBK5luw6HLW1Y8jOK5BI6DEKmlHxAGrDj+uOfbuU="
   },
   {
     "pname": "Avalonia.Remote.Protocol",
-    "version": "11.3.12",
-    "hash": "sha256-dF93nP1Cd7ZdzrO7ScGHchxYxCjWN45AjiqiO1J+cmU="
+    "version": "11.3.24",
+    "hash": "sha256-GC/FBIEcaWdy70VzH/nkSWMMxhmehq+RpaThpp5JbFU="
   },
   {
     "pname": "Avalonia.Skia",
-    "version": "11.3.12",
-    "hash": "sha256-gRMjH7igRIm22zQV0WxtwFHe8AiMTcaPlR0sC5lJy+w="
+    "version": "11.3.24",
+    "hash": "sha256-Yizgy3+/pQd+FcGZluTmKVF/6flCotEQgmB2sCN0/3c="
   },
   {
     "pname": "Avalonia.Themes.Fluent",
-    "version": "11.3.12",
-    "hash": "sha256-4TTsW7zLF0Z9C1lzPsPfekHpHrSx7RB7I63j/cKUX8U="
+    "version": "11.3.24",
+    "hash": "sha256-pKv/9/+WGl2eau3iQ7ToSVQNXdMlS0Re33ADnUanxEs="
   },
   {
     "pname": "Avalonia.Win32",
-    "version": "11.3.12",
-    "hash": "sha256-haIKvJ1SD17+EUJHILoFJMy+WJJtXr9I+ZYMFtwEuTc="
+    "version": "11.3.24",
+    "hash": "sha256-pQ7pqjitO4AwFHySRI1PBD3/08XxSGnA0ljl37PTico="
   },
   {
     "pname": "Avalonia.X11",
-    "version": "11.3.12",
-    "hash": "sha256-SEc0GaZTh1eGNFWHT6lGiN6LD0qE+ubTK7Efl0H/Q2w="
+    "version": "11.3.24",
+    "hash": "sha256-zNPYQM91shDnJVkyR+uzaqatdNI+iTjUBAUbs+ONqds="
   },
   {
     "pname": "HarfBuzzSharp",
@@ -91,8 +91,8 @@
   },
   {
     "pname": "SharpCompress",
-    "version": "0.49.1",
-    "hash": "sha256-o2IpO605TKJ2mJLKnxWBHtCFnFJPnRj6zMQJBCGgNGw="
+    "version": "0.50.12",
+    "hash": "sha256-08c8h2kA+WCyl/a/0kTlI5xfh2lGXT9vvekcdzmDn0M="
   },
   {
     "pname": "SkiaSharp",
@@ -131,13 +131,13 @@
   },
   {
     "pname": "Tmds.DBus.Protocol",
-    "version": "0.21.2",
-    "hash": "sha256-gaK/5aAummyin6ptnhaJbnA0ih4+2xADrtrLfFbHwYI="
+    "version": "0.21.3",
+    "hash": "sha256-HVEIHSeSe29ergHxsNvWYu3o7Ai8VZKo09yFn+miTnI="
   },
   {
     "pname": "ValveKeyValue",
-    "version": "0.70.0.499",
-    "hash": "sha256-HMMO3hXpCK7D+xXJ6RfA/sPPmjDubbZN4fWdv7kTBhg="
+    "version": "0.80.0.542",
+    "hash": "sha256-wVskhRYuRhUh/BCbWaq0xzEAAmRqfrwlGBqOCks6XK0="
   },
   {
     "pname": "YamlDotNet",
