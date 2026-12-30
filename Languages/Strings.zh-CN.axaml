@@ -719,11 +719,11 @@
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">更新日志</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 新增：现在可自动检测通过 itch.io 应用安装的游戏，并在扫描来源中提供单独的开关。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 改进：API 密钥和代理密码现在保存在系统密钥环中，已有的会自动迁移。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 改进：错误消息和对话框现已翻译为全部 15 种语言，应用占用的空间也更小。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 修复：移动窗口或调整其大小时，不再持续重写配置文件。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …以及下载、稳定性和反作弊检测方面的更多改进。完整更新日志请查看 GitHub。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 修复：游戏列表的筛选器恢复正常，并会在下次启动时保留。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 新增：可按平台、技术、已安装版本和兼容性筛选游戏，并按名称或平台排序。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 改进：在网格视图中筛选大型游戏库时，应用不再卡死。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 修复：重新扫描会保留收藏、隐藏的游戏、手动排序以及每个游戏的设置。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …以及在 Linux 上更好地识别 Ubisoft Connect 游戏。完整更新日志请查看 GitHub。</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">此版本的完整更改和新功能列表可在 GitHub 上查看。</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; 在 GitHub 上查看更新日志</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">快速上手</x:String>

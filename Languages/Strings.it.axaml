@@ -976,11 +976,11 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Il programma è passato alla modalità di rendering software a causa di più arresti anomali ricorrenti.&#x0a;&#x0a;Puoi tornare al rendering hardware (consigliato) dalle Impostazioni.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Modalità di rendering modificata</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Novità: I giochi installati tramite l'app itch.io vengono ora rilevati automaticamente, con un'opzione dedicata nelle sorgenti di scansione.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Migliorato: Le chiavi API e la password del proxy sono ora salvate nel portachiavi di sistema. Quelle esistenti vengono migrate automaticamente.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Migliorato: I messaggi di errore e le finestre di dialogo sono ora tradotti in tutte le 15 lingue e l'app occupa meno spazio.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Corretto: Spostare o ridimensionare la finestra non riscrive più continuamente il file di configurazione.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …e altri miglioramenti a download, stabilità e rilevamento anti-cheat. Consulta il changelog completo su GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Corretto: I filtri dell'elenco dei giochi funzionano di nuovo e vengono ricordati tra una sessione e l'altra.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Novità: Filtra i giochi per piattaforma, tecnologia, versione installata e compatibilità, e ordinali per nome o piattaforma.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Migliorato: Filtrare librerie di grandi dimensioni nella vista a griglia non blocca più l'app.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Corretto: Una nuova scansione mantiene preferiti, giochi nascosti, ordine manuale e impostazioni di ogni gioco.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …e un migliore rilevamento dei giochi Ubisoft Connect su Linux. Consulta il changelog completo su GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

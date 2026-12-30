@@ -720,11 +720,11 @@
 
     <!-- Welcome popup -->
     <x:String x:Key="TxtWelcomeChangelogTitle">変更履歴</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• 新機能: itch.ioアプリでインストールしたゲームを自動検出できるようになり、スキャンソースに専用の切り替えを追加しました。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• 改善: APIキーとプロキシのパスワードをシステムのキーリングに保存するようになりました。既存のものは自動的に移行されます。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• 改善: エラーメッセージとダイアログを全15言語に翻訳し、アプリの容量も削減しました。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正: ウィンドウの移動やサイズ変更のたびに設定ファイルが書き換えられ続ける問題を修正。</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …その他、ダウンロード・安定性・アンチチート検出を改善しました。完全な変更履歴はGitHubをご覧ください。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• 修正: ゲーム一覧のフィルターが再び機能するようになり、次回起動時にも保持されます。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• 新機能: プラットフォーム、技術、インストール済みバージョン、互換性でゲームを絞り込み、名前やプラットフォームで並べ替えできます。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• 改善: グリッド表示で大規模なライブラリを絞り込んでもアプリが固まらなくなりました。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• 修正: 再スキャンしても、お気に入り、非表示のゲーム、手動の並び順、ゲームごとの設定が保持されます。</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …その他、LinuxでのUbisoft Connectゲームの検出を改善しました。完全な変更履歴はGitHubをご覧ください。</x:String>
     <x:String x:Key="TxtWelcomeChangelogContent">このバージョンの変更点と新機能の完全なリストはGitHubで確認できます。</x:String>
     <x:String x:Key="TxtWelcomeChangelogLink">&#x2197; GitHubで変更履歴を見る</x:String>
     <x:String x:Key="TxtWelcomeGuideTitle">はじめに</x:String>

@@ -976,11 +976,11 @@ Esta versão não está disponível para download. Verifique sua conexão com a 
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Modo de renderização alterado</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Escolha o divisor usado para calcular a resolução interna de entrada a partir da resolução de saída.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Qualidade de upscaling personalizada</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Novo: Jogos instalados pelo app do itch.io agora são detectados automaticamente, com opção própria nas fontes de verificação.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Melhorado: As chaves de API e a senha do proxy agora são guardadas no chaveiro do sistema. As existentes são migradas automaticamente.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Melhorado: Mensagens de erro e diálogos agora estão traduzidos para os 15 idiomas, e o app ocupa menos espaço.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Corrigido: Mover ou redimensionar a janela não regrava mais o arquivo de configuração continuamente.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …e mais melhorias em downloads, estabilidade e detecção de anti-cheat. Veja o changelog completo no GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Corrigido: Os filtros da lista de jogos voltaram a funcionar e são lembrados entre sessões.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Novo: Filtre os jogos por plataforma, tecnologia, versão instalada e compatibilidade, e ordene-os por nome ou plataforma.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Melhorado: Filtrar bibliotecas grandes na visualização em grade não trava mais o app.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Corrigido: Uma nova verificação mantém seus favoritos, jogos ocultos, ordem manual e configurações de cada jogo.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …e melhor detecção dos jogos do Ubisoft Connect no Linux. Veja o changelog completo no GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

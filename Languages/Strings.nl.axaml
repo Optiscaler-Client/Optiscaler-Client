@@ -976,11 +976,11 @@ Deze versie is niet beschikbaar om te downloaden. Controleer uw internetverbindi
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Rendermodus gewijzigd</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomDescription">Kies de deler die wordt gebruikt om de interne invoerresolutie te berekenen op basis van de outputresolutie.</x:String>
     <x:String x:Key="TxtUpscalingQualityCustomTitle">Aangepaste upscaling-kwaliteit</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nieuw: Games die via de itch.io-app zijn geïnstalleerd, worden nu automatisch gedetecteerd, met een eigen schakelaar bij de scanbronnen.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Verbeterd: API-sleutels en het proxywachtwoord worden nu in de sleutelhanger van het systeem opgeslagen. Bestaande worden automatisch gemigreerd.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbeterd: Foutmeldingen en dialoogvensters zijn nu in alle 15 talen vertaald en de app neemt minder ruimte in.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Opgelost: Het verplaatsen of wijzigen van de venstergrootte herschrijft het configuratiebestand niet langer voortdurend.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …en meer verbeteringen aan downloads, stabiliteit en anti-cheatdetectie. Bekijk de volledige changelog op GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Opgelost: De filters van de gamelijst werken weer en worden tussen sessies onthouden.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Nieuw: Filter games op platform, technologie, geïnstalleerde versie en compatibiliteit, en sorteer ze op naam of platform.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Verbeterd: Het filteren van grote bibliotheken in de rasterweergave laat de app niet meer vastlopen.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Opgelost: Opnieuw scannen behoudt je favorieten, verborgen games, handmatige volgorde en instellingen per game.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …en betere detectie van Ubisoft Connect-games op Linux. Bekijk de volledige changelog op GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

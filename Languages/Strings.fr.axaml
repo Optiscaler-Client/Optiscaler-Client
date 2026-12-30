@@ -976,11 +976,11 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtOptiScalerLbl">OptiScaler</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeMessage">Le programme est passé en mode de rendu logiciel en raison de plusieurs plantages récurrents.&#x0a;&#x0a;Vous pouvez revenir au rendu matériel (recommandé) depuis les paramètres.</x:String>
     <x:String x:Key="TxtSoftwareRenderingNoticeTitle">Mode de rendu modifié</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew1">• Nouveau : Les jeux installés via l'application itch.io sont désormais détectés automatiquement, avec leur propre option dans les sources d'analyse.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew2">• Amélioré : Les clés API et le mot de passe du proxy sont désormais stockés dans le trousseau du système. Ceux existants sont migrés automatiquement.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew3">• Amélioré : Les messages d'erreur et les boîtes de dialogue sont désormais traduits dans les 15 langues, et l'application prend moins de place.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew4">• Corrigé : Déplacer ou redimensionner la fenêtre ne réécrit plus en continu le fichier de configuration.</x:String>
-    <x:String x:Key="TxtWelcomeWhatsNew5">• …et d'autres améliorations des téléchargements, de la stabilité et de la détection anti-triche. Voir le changelog complet sur GitHub.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew1">• Corrigé : Les filtres de la liste des jeux fonctionnent à nouveau et sont conservés d'une session à l'autre.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew2">• Nouveau : Filtrez les jeux par plateforme, technologie, version installée et compatibilité, et triez-les par nom ou plateforme.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew3">• Amélioré : Filtrer de grandes bibliothèques en vue grille ne fige plus l'application.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew4">• Corrigé : Une nouvelle analyse conserve vos favoris, les jeux masqués, l'ordre manuel et les réglages propres à chaque jeu.</x:String>
+    <x:String x:Key="TxtWelcomeWhatsNew5">• …et une meilleure détection des jeux Ubisoft Connect sous Linux. Voir le changelog complet sur GitHub.</x:String>
     <x:String x:Key="TxtViewIniRestoreAll">Restore values</x:String>
     <x:String x:Key="TxtViewIniRestoreRowTooltip">Restore original value</x:String>
     <x:String x:Key="TxtViewIniSavePlaceholder">Save</x:String>

@@ -1,3 +1,34 @@
+#### [1.2.1] ####
+
+# What’s Changed
+
+This update fixes the **game list filters**, which had stopped working in 1.1.0, and expands them with **four new filters** and **sorting options**. It also removes the freezes when filtering large libraries in grid view, and stops a rescan from discarding your **favorites, hidden games, custom order, and per-game settings**.
+
+# Changelog
+
+## Added
+
+- **Game List Filters**
+  - Added filters by platform, technology, installed OptiScaler version, and compatibility, plus a button to clear them all. They are remembered between sessions (#153).
+- **Sorting**
+  - The game list can now be sorted by name or platform. Manual order, the one arranged in Organize mode, remains the default (#155).
+
+## Improvements
+
+- **Large Libraries**
+  - Grid view now only creates the visible cards, so filtering or searching a library with many games no longer freezes the app (#154).
+
+## Fixes
+
+- **Game List Filters**
+  - Fixed the filters having no effect and not being restored on startup (#153).
+- **Rescanning**
+  - Fixed every scan discarding favorites, hidden games, the manual order, and the settings and mod information saved for each game. Data lost in earlier scans cannot be recovered (#155).
+- **Ubisoft Connect Games**
+  - Fixed Ubisoft Connect games inside custom folders being listed as Custom on Linux (#155).
+- **Quick Install**
+  - Fixed Quick Install being able to start twice on the same game.
+
 #### [1.2.0] ####
 
 # What’s Changed

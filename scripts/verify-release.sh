@@ -26,8 +26,8 @@ already contains them), then run:
   3. gh attestation verify on every asset in the directory
 
 Options:
-  -t, --tag TAG          Release tag to download, e.g. OptiscalerClient-1.2.0.
-                         A bare version such as 1.2.0 is normalized to the tag.
+  -t, --tag TAG          Release tag to download, e.g. OptiscalerClient-1.2.1.
+                         A bare version such as 1.2.1 is normalized to the tag.
                          Without a tag, the latest release is downloaded.
   -d, --dir DIR          Directory containing the assets. If DIR already has
                          SHA256SUMS and no --tag is given, it is verified in place
@@ -42,8 +42,8 @@ Environment:
   RELEASE_REPO           Default value for --repo.
 
 Examples:
-  scripts/verify-release.sh 1.2.0
-  scripts/verify-release.sh --tag OptiscalerClient-1.2.0 --dir ./release-assets
+  scripts/verify-release.sh 1.2.1
+  scripts/verify-release.sh --tag OptiscalerClient-1.2.1 --dir ./release-assets
   scripts/verify-release.sh --dir ./release-assets
 
 Requirements: gh, cosign and sha256sum on PATH. The identity check expects the
