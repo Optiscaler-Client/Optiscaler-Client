@@ -263,7 +263,7 @@
           "Avalonia.Desktop": "[11.3.12, )",
           "Avalonia.Fonts.Inter": "[11.3.12, )",
           "Avalonia.Themes.Fluent": "[11.3.12, )",
-          "SharpCompress": "[0.49.1, )",
+          "SharpCompress": "[0.50.12, )",
           "System.Management": "[10.0.0, )",
           "ValveKeyValue": "[0.70.0.499, )",
           "YamlDotNet": "[18.1.2, )"
@@ -313,9 +313,9 @@
       },
       "SharpCompress": {
         "type": "CentralTransitive",
-        "requested": "[0.49.1, )",
-        "resolved": "0.49.1",
-        "contentHash": "Meygd8HAnUgqYzxvCsaYR5XnZAG2xBmxkQHVGi/HkCjrvEq+tiM+VPQRvYLxsbse3KUmec65ccdMiOXv8CkjsA=="
+        "requested": "[0.50.12, )",
+        "resolved": "0.50.12",
+        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
       },
       "System.Management": {
         "type": "CentralTransitive",
