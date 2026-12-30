@@ -529,6 +529,7 @@ namespace OptiscalerClient.Views
             if (sender is Button button && button.DataContext is Game game)
             {
                 UpdateFastInstallButton(button, game);
+                button.IsEnabled = !_quickInstallsRunning.Contains(game);
             }
         }
 
@@ -673,6 +674,7 @@ namespace OptiscalerClient.Views
             try
             {
                 if (sender is not Button button || button.DataContext is not Game selectedGame) return;
+                if (!_quickInstallsRunning.Add(selectedGame)) return;
                 try
                 {
                     // Always refresh install state from disk before deciding install/uninstall path.
@@ -703,7 +705,10 @@ namespace OptiscalerClient.Views
                 }
                 finally
                 {
+                    _quickInstallsRunning.Remove(selectedGame);
                     ClearQuickInstallLoading(button, selectedGame);
+                    // The card was recreated while working: repaint the one now on screen.
+                    if (TopLevel.GetTopLevel(button) == null) RefreshGameLists();
                 }
             }
             catch (Exception handlerException)

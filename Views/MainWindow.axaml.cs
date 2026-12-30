@@ -37,6 +37,8 @@ namespace OptiscalerClient.Views
         private readonly Dictionary<Button, DispatcherTimer> _quickInstallDotTimers = new();
         private readonly Dictionary<Button, double> _quickInstallDotPhases = new();
         private readonly Dictionary<Button, double> _quickInstallOriginalMinWidths = new();
+        // By game, not by button: scrolling away destroys the card and coming back creates another one.
+        private readonly HashSet<Game> _quickInstallsRunning = new();
         private readonly CancellationTokenSource _windowLifetimeCts = new();
         private bool _suppressConfigSaveOnClose;
         // Started as soon as the window loads so it runs alongside the very first scan; awaited

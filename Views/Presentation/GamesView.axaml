@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:OptiscalerClient"
+             xmlns:controls="clr-namespace:OptiscalerClient.Views.Controls"
              xmlns:models="clr-namespace:OptiscalerClient.Models"
              mc:Ignorable="d"
              x:Class="OptiscalerClient.Views.Presentation.GamesView">
@@ -751,7 +752,7 @@
                               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                          <ListBox.ItemsPanel>
                              <ItemsPanelTemplate>
-                                 <WrapPanel Orientation="Horizontal" ItemWidth="217" HorizontalAlignment="Center"/>
+                                 <controls:VirtualizingGameGrid HorizontalAlignment="Center"/>
                              </ItemsPanelTemplate>
                          </ListBox.ItemsPanel>
                          <ListBox.Styles>

@@ -340,6 +340,8 @@ public partial class GamepadNavigationHelper
     /// </summary>
     private static int CountGridColumns(ListBox listBox)
     {
+        if (listBox.ItemsPanelRoot is Views.Controls.VirtualizingGameGrid grid) return grid.ColumnCount;
+
         var items = listBox.GetVisualDescendants()
                            .OfType<ListBoxItem>()
                            .ToList();
@@ -396,6 +398,7 @@ public partial class GamepadNavigationHelper
 
         // Virtualized containers may not exist yet right after selection changes.
         // Refresh layout and retry on UI queue.
+        listBox.ScrollIntoView(index);
         listBox.UpdateLayout();
         if (TryFocusListContainer(listBox, index))
             return;

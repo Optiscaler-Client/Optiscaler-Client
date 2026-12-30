@@ -1,6 +1,7 @@
 // Phase 3 presentation split: MainWindow shell member group.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
@@ -10,6 +11,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using OptiscalerClient.Helpers;
 using OptiscalerClient.Services;
+using OptiscalerClient.Views.Controls;
 using Avalonia.Styling;
 
 
@@ -584,6 +586,7 @@ namespace OptiscalerClient.Views
         internal void BtnEditMode_Click(object? sender, RoutedEventArgs e)
         {
             _isEditMode = !_isEditMode;
+            UpdateGridPanel();
             if (_editModeBanner != null) _editModeBanner.IsVisible = _isEditMode;
 
             if (_btnEditMode != null)
@@ -605,6 +608,7 @@ namespace OptiscalerClient.Views
         internal void BtnEditModeDone_Click(object? sender, RoutedEventArgs e)
         {
             _isEditMode = false;
+            UpdateGridPanel();
             if (_editModeBanner != null) _editModeBanner.IsVisible = false;
             if (_btnEditMode != null) _btnEditMode.Classes.Remove("BtnActive");
             _lstGames?.Classes.Remove("EditMode");
@@ -615,6 +619,25 @@ namespace OptiscalerClient.Views
 
             ApplyFilter(_txtSearch?.Text);
             Dispatcher.UIThread.Post(() => ApplyEditModeToCards(false), DispatcherPriority.Loaded);
+        }
+
+        private ITemplate<Panel?>? _virtualizedGridPanel;
+
+        /// <summary>
+        /// Drag and drop measures every card, so organize mode needs all of them to exist. The normal
+        /// view only creates the visible ones.
+        /// </summary>
+        private void UpdateGridPanel()
+        {
+            if (_lstGamesGrid == null) return;
+            _virtualizedGridPanel ??= _lstGamesGrid.ItemsPanel;
+            _lstGamesGrid.ItemsPanel = _isEditMode
+                ? new FuncTemplate<Panel?>(() => new WrapPanel
+                {
+                    ItemWidth = VirtualizingGameGrid.CardWidth,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
+                })
+                : _virtualizedGridPanel;
         }
 
         private void ApplyEditModeToCards(bool editMode)
