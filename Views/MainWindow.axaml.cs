@@ -394,9 +394,15 @@ namespace OptiscalerClient.Views
                     _chkOnlyFavorites = this.FindControl<CheckBox>("ChkOnlyFavorites");
                     UpdateGamesHeaderLayout();
 
-                    if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = _componentService.Config.HideGamesWithoutUpscaler;
-                    if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = _componentService.Config.ShowOnlyInstalled;
-                    if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = _componentService.Config.ShowOnlyFavorites;
+                    // Read all three first: checking one box saves the state of every box, including
+                    // the ones not restored yet.
+                    var (hideNoUpscaler, onlyInstalled, onlyFavorites) = (
+                        _componentService.Config.HideGamesWithoutUpscaler,
+                        _componentService.Config.ShowOnlyInstalled,
+                        _componentService.Config.ShowOnlyFavorites);
+                    if (_chkHideNoUpscaler != null) _chkHideNoUpscaler.IsChecked = hideNoUpscaler;
+                    if (_chkOnlyInstalled != null) _chkOnlyInstalled.IsChecked = onlyInstalled;
+                    if (_chkOnlyFavorites != null) _chkOnlyFavorites.IsChecked = onlyFavorites;
 
                     if (_lstGames != null) _lstGames.ItemsSource = _games;
                     if (_lstGamesGrid != null) _lstGamesGrid.ItemsSource = _games;
