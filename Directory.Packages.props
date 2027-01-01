@@ -14,8 +14,8 @@
     <PackageVersion Include="Avalonia.Desktop" Version="11.3.24" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="11.3.24" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="11.3.24" />
-    <PackageVersion Include="SharpCompress" Version="0.50.12" />
-    <PackageVersion Include="System.Management" Version="10.0.0" />
+    <PackageVersion Include="SharpCompress" Version="0.51.0" />
+    <PackageVersion Include="System.Management" Version="10.0.16" />
     <PackageVersion Include="ValveKeyValue" Version="0.80.0.542" />
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
