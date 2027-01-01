@@ -235,8 +235,8 @@
       },
       "System.CodeDom": {
         "type": "Transitive",
-        "resolved": "10.0.0",
-        "contentHash": "QWERdKi/tQAx+MbrPxTGcpchqMANnVXNiv2r2tILBBB38E74buD+fABSUhozZ1G9kjbadFB0m+HPFMkhJPeFvA=="
+        "resolved": "10.0.16",
+        "contentHash": "h9R3zkggJXXxK5O4tR1Ile66oqBcGrK30HOF4dku4AflxJTU+suDFUIhBNAl39/w1z0868eRs5OOKZlQaIuZ/A=="
       },
       "System.Configuration.ConfigurationManager": {
         "type": "Transitive",
@@ -333,8 +333,8 @@
           "Avalonia.Desktop": "[11.3.24, )",
           "Avalonia.Fonts.Inter": "[11.3.24, )",
           "Avalonia.Themes.Fluent": "[11.3.24, )",
-          "SharpCompress": "[0.50.12, )",
-          "System.Management": "[10.0.0, )",
+          "SharpCompress": "[0.51.0, )",
+          "System.Management": "[10.0.16, )",
           "ValveKeyValue": "[0.80.0.542, )",
           "YamlDotNet": "[18.1.2, )"
         }
@@ -383,17 +383,17 @@
       },
       "SharpCompress": {
         "type": "CentralTransitive",
-        "requested": "[0.50.12, )",
-        "resolved": "0.50.12",
-        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
+        "requested": "[0.51.0, )",
+        "resolved": "0.51.0",
+        "contentHash": "1PVdZDzcM9ZK+i0xf/KgEUKiN8pmPy8NSKvtYVZnPdndVr06j+V169igahTiaEIEzHTW5yLEX2S5RJ5/AWKsug=="
       },
       "System.Management": {
         "type": "CentralTransitive",
-        "requested": "[10.0.0, )",
-        "resolved": "10.0.0",
-        "contentHash": "LE3rDZoPzulou78Tsq+3ALhUs4vatQ03v2QWbYVIenVPneUH/+LTUmHyyl098OxIFLQI6sNkZs8YHbUnT/sm3A==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "x6pnKN/1OSWUGo5PHHvu6ataKhHfUmAEZMfjrlvyF7y7bOIdOXhEXDDHOo47LfzS2QMO+sjdghMwr7hjlUTy4Q==",
         "dependencies": {
-          "System.CodeDom": "10.0.0"
+          "System.CodeDom": "10.0.16"
         }
       },
       "ValveKeyValue": {
